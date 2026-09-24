@@ -1,0 +1,3 @@
+# >>> @lumina-w/dev-standards >>>
+"__LUMINA_HOOKS__/guard_commit_format.sh" "$1" || exit 1
+# <<< @lumina-w/dev-standards <<<

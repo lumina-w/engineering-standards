@@ -1,0 +1,5 @@
+# >>> @lumina-w/dev-standards >>>
+lumina_refs="$(mktemp)" && cat >"$lumina_refs"
+"__LUMINA_HOOKS__/guard_push_chain.sh" "$@" <"$lumina_refs" || { rm -f "$lumina_refs"; exit 1; }
+exec <"$lumina_refs" && rm -f "$lumina_refs"
+# <<< @lumina-w/dev-standards <<<
