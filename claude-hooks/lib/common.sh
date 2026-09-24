@@ -3,9 +3,10 @@
 #
 # The adapters have no branch rules of their own: they extract from the
 # command which git commit / push / merge / gh pr merge will run, call the
-# matching script in hooks/ and translate its exit code (1 = deny). They never
-# emit "allow": if the script passes there is no decision and Claude Code's
-# normal permission flow applies.
+# matching script in hooks/ and translate its exit code (1 = deny). The only
+# rules kept here are the working tree ones in guard_branch_scoped_git.sh,
+# which have no native git hook. They never emit "allow": if the script passes
+# there is no decision and Claude Code's normal permission flow applies.
 
 LW_US=$'\x1f'
 LW_ZERO=0000000000000000000000000000000000000000
@@ -22,6 +23,7 @@ LW_NET_COMMIT="${LW_GIT_PREFIX}commit${LW_END}"
 LW_NET_PUSH="${LW_GIT_PREFIX}push${LW_END}"
 LW_NET_MERGE="${LW_GIT_PREFIX}merge${LW_END}"
 LW_NET_GH_MERGE="(^|[^[:alnum:]_-])gh[[:space:]]+pr[[:space:]]+merge${LW_END}"
+LW_NET_BRANCH_SCOPED="${LW_GIT_PREFIX}(stash|checkout|switch|reset|branch|worktree|commit|push)${LW_END}"
 
 lw_json_str() {
   local s="$1"
@@ -81,11 +83,20 @@ lw_hooks_dir() {
   return 1
 }
 
-lw_prepare() {
+lw_require_parsed() {
   [ "$LW_PARSED" = 1 ] ||
     lw_decide ask "Could not read the command (jq is missing or the JSON is invalid) and it looks like a $1. Confirm it manually."
+}
+
+lw_require_hooks() {
+  [ -z "${LW_HOOKS:-}" ] || return 0
   LW_HOOKS="$(lw_hooks_dir)" ||
     lw_decide ask "The hooks/ scripts of @lumina-w/dev-standards were not found; this $1 cannot be validated."
+}
+
+lw_prepare() {
+  lw_require_parsed "$1"
+  lw_require_hooks "$1"
 }
 
 # Absolute path of $2 relative to $1, or failure if it cannot be known
@@ -156,8 +167,9 @@ lw_git_action() {
   done
   [ $# -gt 0 ] || return 0
   case "$1" in
-    commit | push | merge) lw_add "$1" "$dir" "$conf" "${@:2}" ;;
-    checkout | switch) lw_add switch "$dir" "$conf" ;;
+    commit | push | merge | checkout | switch | stash | reset | branch | worktree)
+      lw_add "$1" "$dir" "$conf" "${@:2}"
+      ;;
   esac
 }
 
@@ -166,7 +178,7 @@ lw_git_action() {
 lw_moved_before() {
   local j
   for ((j = 0; j < $1; j++)); do
-    [ "${LW_ACTION_KIND[j]}" = switch ] && return 0
+    case "${LW_ACTION_KIND[j]}" in checkout | switch) return 0 ;; esac
   done
   return 1
 }
@@ -206,9 +218,9 @@ lw_segment() {
   esac
 }
 
-# Walks the command and fills LW_ACTION_* with each git commit/push/merge and
-# gh pr merge, with the directory it runs in and whether it sets the
-# confirmation.
+# Walks the command and fills LW_ACTION_* with each git subcommand the
+# adapters look at and each gh pr merge, with the directory it runs in and
+# whether it sets the confirmation.
 lw_parse() {
   local tok op seg=() skip=0 hd="" hd_state=0 line=""
   LW_DIR_CUR="$LW_CWD"

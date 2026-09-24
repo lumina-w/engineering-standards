@@ -15,7 +15,7 @@ The package does not replace each repository's hook manager (lefthook, native ho
 
 ## Architecture
 
-The rules live in one place, layer 1. Layer 2 has no rules of its own: it translates.
+The branch rules live in one place, layer 1. Layer 2 translates them; its only rules of its own are the working tree rules in `guard_branch_scoped_git.sh`, which have no native git hook.
 
 **Layer 1: native git hooks (`hooks/`).** Each script is a git hook and can also run on its own (standalone); `exit 0` allows and `exit 1` blocks.
 
@@ -33,15 +33,27 @@ LUMINA_MERGE_CONFIRMED=1 git merge --no-ff feature/x
 **Layer 2: Claude Code adapters (`claude-hooks/`).** `PreToolUse` hooks with the `Bash` matcher. They read the Claude Code JSON, locate each `git commit`, `git push`, `git merge` or `gh pr merge` in the command, call the matching layer 1 script and translate its result:
 
 - `guard_protected_commit.sh`: `git commit` -> `guard_protected_commit.sh`.
-- `guard_branch_scoped_git.sh`: `git push` -> `guard_push_chain.sh`, with the refs the push would send.
+- `guard_branch_scoped_git.sh`: `git push` -> `guard_push_chain.sh`, with the refs the push would send, plus the working tree rules below.
 - `guard_merge_confirmation.sh`: `git merge` and `gh pr merge` -> `guard_merge_confirmation.sh`.
 
 Result:
 
 - Script with `exit 1`: `deny`, with the script's message as the reason.
 - Script with `exit 0`: no decision; Claude Code's normal permission flow applies. They never emit `allow`.
-- `ask` only when the result cannot be known without running the command (variables, `bash -c`, a branch change earlier in the same command) and when the command itself sets `LUMINA_MERGE_CONFIRMED=1`, because an agent cannot confirm its own merge.
+- `ask` when the result cannot be known without running the command (variables, `bash -c`, a branch change earlier in the same command), when the command itself sets `LUMINA_MERGE_CONFIRMED=1`, because an agent cannot confirm its own merge, and for the working tree rules.
 - `gh pr merge` only goes through the confirmation; its base branch is validated by `validate-pr-base.yml` in CI.
+
+Working tree rules of `guard_branch_scoped_git.sh`. They always `ask`, never `deny`: they are legitimate commands that must not run without a person seeing which branch they land on.
+
+- `git stash`, except `list` and `show`.
+- `git checkout` / `git switch` that changes branch. Creating a branch (`-b`, `-c`) or restoring files after `--` does not count.
+- `git reset --hard`, `--merge` or `--keep`.
+- `git branch -d` / `-D` and `git worktree remove`.
+- Creating a branch (`checkout -b`, `switch -c`, `branch <name>`, `worktree add -b`) while other worktrees are active, or from a start point other than `dev`, in repos that have a `dev` branch.
+- `git commit` while other worktrees are active.
+- Repos under `$HOME/Projects/fluidattacks` are always out of scope.
+
+When a command triggers both a `deny` and an `ask`, `deny` wins.
 
 The adapters apply the rules even when the command uses `--no-verify`, which skips layer 1. They require `jq`.
 
