@@ -1,2 +1,33 @@
-// Placeholder: la configuración de commitlint se implementa en una fase posterior.
-module.exports = {};
+module.exports = {
+  extends: ['@commitlint/config-conventional'],
+  rules: {
+    'type-enum': [
+      2,
+      'always',
+      ['feat', 'fix', 'docs', 'style', 'refactor', 'perf', 'test', 'build', 'ci', 'chore', 'revert'],
+    ],
+    'scope-empty': [2, 'never'],
+    'scope-enum': [
+      2,
+      'always',
+      [
+        'api',
+        'ui',
+        'db',
+        'auth',
+        'ci',
+        'deploy',
+        'docs',
+        'config',
+        'tests',
+        'security',
+        'deps',
+        'core',
+        'seo',
+        'a11y',
+      ],
+    ],
+    'header-max-length': [2, 'always', 72],
+    'body-max-line-length': [0],
+  },
+};

@@ -10,5 +10,8 @@
     "husky-templates/",
     "README.md"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@commitlint/config-conventional": "^21.2.3"
+  }
 }
