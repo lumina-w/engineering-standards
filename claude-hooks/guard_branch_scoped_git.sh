@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Adaptador PreToolUse/Bash de Claude Code para `git push`.
-# La regla vive en hooks/guard_push_chain.sh. Aquí se calcula, sin ejecutar el
-# push, qué refs enviaría (mismo formato que stdin de pre-push) y se traduce
-# el resultado (exit 1 = deny). Si no se puede saber qué empuja: ask.
+# Claude Code PreToolUse/Bash adapter for `git push`.
+# The rule lives in hooks/guard_push_chain.sh. This computes, without running
+# the push, which refs it would send (same format as pre-push stdin) and
+# translates the result (exit 1 = deny). If what it pushes cannot be known: ask.
 set -uo pipefail
 
 p="${BASH_SOURCE[0]}"
@@ -19,8 +19,8 @@ lw_mentions "$LW_NET_PUSH" || exit 0
 lw_prepare "git push"
 lw_parse
 
-# push_plan <dir> <args...>: deja en PLAN_REMOTE y PLAN_LINES lo que git
-# pasaría a pre-push. Falla si el destino no se puede saber sin ejecutar.
+# push_plan <dir> <args...>: sets PLAN_REMOTE and PLAN_LINES to what git
+# would pass to pre-push. Fails if the target cannot be known without running.
 push_plan() {
   local dir="$1"
   shift
@@ -97,7 +97,7 @@ push_plan() {
       refs/heads/*) dst="${dst#refs/heads/}" ;;
       refs/* | '') continue ;;
     esac
-    # Un tag empujado por nombre no es una rama.
+    # A tag pushed by name is not a branch.
     if [ "$src" = "$dst" ] &&
       ! git -C "$dir" show-ref --verify --quiet "refs/heads/$src" &&
       git -C "$dir" show-ref --verify --quiet "refs/tags/$src"; then
@@ -128,12 +128,12 @@ for i in "${!LW_ACTION_KIND[@]}"; do
   found=1
   dir="${LW_ACTION_DIR[i]}"
   if [ -z "$dir" ] || lw_moved_before "$i"; then
-    lw_want_ask "No se puede determinar qué empuja este git push sin ejecutarlo; confirma que respeta dev -> stg -> main."
+    lw_want_ask "Cannot tell what this git push sends without running it; confirm it follows dev -> stg -> main."
     continue
   fi
   lw_args "$i"
   if ! push_plan "$dir" ${LW_ARGV[@]+"${LW_ARGV[@]}"}; then
-    lw_want_ask "No se puede saber qué refs empuja este git push sin ejecutarlo; confirma que respeta dev -> stg -> main."
+    lw_want_ask "Cannot tell which refs this git push sends without running it; confirm it follows dev -> stg -> main."
     continue
   fi
   [ -n "$PLAN_LINES" ] || continue
@@ -141,5 +141,5 @@ for i in "${!LW_ACTION_KIND[@]}"; do
   lw_verdict $? "git push"
 done
 
-[ "$found" = 1 ] || lw_want_ask "El comando menciona git push pero no se pudo analizar; confirma que respeta dev -> stg -> main."
+[ "$found" = 1 ] || lw_want_ask "The command mentions git push but could not be parsed; confirm it follows dev -> stg -> main."
 lw_finish

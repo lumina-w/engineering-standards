@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# guard_merge_confirmation.sh: hook pre-merge-commit de git.
-# Todo merge se bloquea salvo que el entorno tenga LUMINA_MERGE_CONFIRMED=1.
-# Antes valida la cadena de ramas con guard_push_chain.sh --merge (stg solo
-# desde dev, main solo desde stg); la confirmación no levanta esa regla.
+# guard_merge_confirmation.sh: git pre-merge-commit hook.
+# Every merge is blocked unless the environment has LUMINA_MERGE_CONFIRMED=1.
+# It first validates the branch chain with guard_push_chain.sh --merge (stg
+# only from dev, main only from stg); the confirmation does not lift that rule.
 #
-# Origen del merge, en orden: argumentos, MERGE_HEAD (merge con conflictos que
-# se concluye con git commit), GIT_REFLOG_ACTION (git merge) y FETCH_HEAD
-# (git pull). pre-merge-commit no ve MERGE_HEAD, por eso los dos últimos.
+# Merge source, in order: arguments, MERGE_HEAD (a conflicted merge concluded
+# with git commit), GIT_REFLOG_ACTION (git merge) and FETCH_HEAD (git pull).
+# pre-merge-commit does not see MERGE_HEAD, hence the last two.
 #
 # Standalone:
-#   guard_merge_confirmation.sh                  detecta el origen como arriba
-#   guard_merge_confirmation.sh <rev>...         valida mergear <rev> en la rama actual
-#   guard_merge_confirmation.sh --confirm-only   solo verifica la confirmación
-# exit 0 permite, exit 1 bloquea.
+#   guard_merge_confirmation.sh                  detects the source as above
+#   guard_merge_confirmation.sh <rev>...         validates merging <rev> into the current branch
+#   guard_merge_confirmation.sh --confirm-only   only checks the confirmation
+# exit 0 allows, exit 1 blocks.
 
 set -u
 
@@ -41,7 +41,7 @@ detect_sources() {
       return
       ;;
     pull*)
-      # Líneas sin "not-for-merge" en el segundo campo son las que se mergean.
+      # Lines without "not-for-merge" in the second field are the ones merged.
       f="$(git rev-parse --git-path FETCH_HEAD 2>/dev/null)"
       [ -f "$f" ] && awk -F '\t' '$2 == "" { print $1 }' "$f"
       ;;
@@ -69,9 +69,9 @@ fi
 
 if [ "${LUMINA_MERGE_CONFIRMED:-}" != "1" ]; then
   {
-    echo "[guard_merge_confirmation] Merge bloqueado: requiere confirmación explícita."
-    echo "  Si una persona lo confirmó, repite el comando con LUMINA_MERGE_CONFIRMED=1, por ejemplo:"
-    echo "    LUMINA_MERGE_CONFIRMED=1 git merge <rama>"
+    echo "[guard_merge_confirmation] Merge blocked: explicit confirmation required."
+    echo "  If a person confirmed it, rerun the command with LUMINA_MERGE_CONFIRMED=1, for example:"
+    echo "    LUMINA_MERGE_CONFIRMED=1 git merge <branch>"
   } >&2
   exit 1
 fi

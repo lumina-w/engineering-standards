@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# guard_push_chain.sh: hook pre-push de git.
-# Cadena de promoción: dev acepta cualquier rama, stg solo desde dev y main
-# solo desde stg.
+# guard_push_chain.sh: git pre-push hook.
+# Promotion chain: dev accepts any branch, stg only from dev and main only
+# from stg.
 #
-# Push: el origen debe ser la rama requerida (dev:stg, stg:main). Si se empuja
-# la misma rama (stg:stg, main:main), todo commit nuevo que no sea de merge debe
-# existir ya en la rama requerida, local o remota. Borrar stg o main se bloquea.
-# Merge (--merge): lo que se mergea debe existir ya en la rama requerida.
+# Push: the source must be the required branch (dev:stg, stg:main). When the
+# same branch is pushed (stg:stg, main:main), every new non-merge commit must
+# already exist in the required branch, local or remote. Deleting stg or main
+# is blocked.
+# Merge (--merge): what is being merged must already exist in the required
+# branch.
 #
-# Como hook: git pasa <remoto> <url> y por stdin una línea por ref:
-#   <ref local> <sha local> <ref remota> <sha remota>
+# As a hook: git passes <remote> <url> and, on stdin, one line per ref:
+#   <local ref> <local sha> <remote ref> <remote sha>
 # Standalone:
-#   guard_push_chain.sh <remoto> [<url>] < refs         mismo formato del hook
-#   guard_push_chain.sh --merge <rama-destino> <rev>...  valida un merge
-# exit 0 permite, exit 1 bloquea.
+#   guard_push_chain.sh <remote> [<url>] < refs            same format as the hook
+#   guard_push_chain.sh --merge <target-branch> <rev>...   validates a merge
+# exit 0 allows, exit 1 blocks.
 
 set -u
 
@@ -32,14 +34,14 @@ fail() {
   for line in "$@"; do echo "  $line" >&2; done
 }
 
-# Refs locales y remotas (refs/remotes/<remoto>/<rama>) de una rama.
+# Local and remote refs (refs/remotes/<remote>/<branch>) of a branch.
 branch_refs() {
   git for-each-ref --format='%(refname)' "refs/heads/$1" "refs/remotes/" |
     grep -E "^refs/heads/$1\$|^refs/remotes/[^/]+/$1\$"
 }
 
-# foreign_commits <sha> <rama-requerida> [<excluir>...]: commits (no merge)
-# alcanzables desde <sha> que no están en la rama requerida ni en lo excluido.
+# foreign_commits <sha> <required-branch> [<exclude>...]: non-merge commits
+# reachable from <sha> that are neither in the required branch nor excluded.
 foreign_commits() {
   local tip="$1" src="$2"
   shift 2
@@ -53,11 +55,11 @@ report_foreign() {
   local action="$1" target="$2" src="$3" label="$4" foreign="$5"
   local count
   count="$(printf '%s\n' "$foreign" | wc -l | tr -d ' ')"
-  fail "$action rechazado: $target solo acepta cambios que ya estén en $src." \
-    "Origen: $label -> destino: $target" \
-    "$count commit(s) no están en $src:"
+  fail "$action rejected: $target only accepts changes that are already in $src." \
+    "Source: $label -> target: $target" \
+    "$count commit(s) not in $src:"
   printf '%s\n' "$foreign" | head -5 | xargs git log --no-walk --format='    %h %s' >&2
-  echo "  Integra primero en $src (PR contra $src) y promueve desde ahí." >&2
+  echo "  Integrate into $src first (PR against $src) and promote from there." >&2
 }
 
 check_merge() {
@@ -66,19 +68,19 @@ check_merge() {
   local src rev sha foreign rc status=0
   src="$(required_source "$target")" || return 0
   if [ -z "$(branch_refs "$src")" ]; then
-    fail "Merge rechazado: $target solo acepta merges desde $src y no existe la rama $src."
+    fail "Merge rejected: $target only accepts merges from $src, and branch $src does not exist."
     return 1
   fi
   for rev in "$@"; do
     if ! sha="$(git rev-parse --verify --quiet "$rev^{commit}")"; then
-      fail "Merge rechazado: no se pudo resolver '$rev'."
+      fail "Merge rejected: could not resolve '$rev'."
       status=1
       continue
     fi
     foreign="$(foreign_commits "$sha" "$src" HEAD)"
     rc=$?
     if [ "$rc" -ne 0 ]; then
-      fail "Merge rechazado: no se pudo analizar '$rev'."
+      fail "Merge rejected: could not analyze '$rev'."
       status=1
     elif [ -n "$foreign" ]; then
       report_foreign "Merge" "$target" "$src" "$rev" "$foreign"
@@ -100,27 +102,27 @@ check_push() {
     esac
     src="$(required_source "$target")" || continue
     label="${lref#refs/heads/}"
-    # `git push <remoto> HEAD:<rama>` llega como HEAD: es la rama actual.
+    # `git push <remote> HEAD:<branch>` arrives as HEAD: it is the current branch.
     if [ "$label" = HEAD ]; then
       label="$(git symbolic-ref --quiet --short HEAD 2>/dev/null)" || label=HEAD
     fi
 
     if [[ $lsha =~ $zero_re ]]; then
-      fail "Push rechazado: borrar $target no está permitido."
+      fail "Push rejected: deleting $target is not allowed."
       status=1
       continue
     fi
     [ "$label" = "$src" ] && continue
 
     if [ "$label" != "$target" ]; then
-      fail "Push rechazado: $target solo recibe push desde $src." \
-        "Origen: $label -> destino: $target" \
-        "Integra primero en $src y promueve con: git push <remoto> $src:$target"
+      fail "Push rejected: $target only accepts pushes from $src." \
+        "Source: $label -> target: $target" \
+        "Integrate into $src first and promote with: git push <remote> $src:$target"
       status=1
       continue
     fi
 
-    # Misma rama (stg:stg, main:main): se permite si no trae nada ajeno a $src.
+    # Same branch (stg:stg, main:main): allowed if it brings nothing foreign to $src.
     local exclude=()
     if ! [[ $rsha =~ $zero_re ]] && git cat-file -e "$rsha^{commit}" 2>/dev/null; then
       exclude=("$rsha")
@@ -128,12 +130,12 @@ check_push() {
       exclude=("refs/remotes/$remote/$target")
     fi
     if [ -z "$(branch_refs "$src")" ]; then
-      fail "Push rechazado: $target solo recibe push desde $src y no existe la rama $src."
+      fail "Push rejected: $target only accepts pushes from $src, and branch $src does not exist."
       status=1
       continue
     fi
     if ! foreign="$(foreign_commits "$lsha" "$src" ${exclude[@]+"${exclude[@]}"})"; then
-      fail "Push rechazado: no se pudo analizar $label."
+      fail "Push rejected: could not analyze $label."
       status=1
     elif [ -n "$foreign" ]; then
       report_foreign "Push" "$target" "$src" "$label" "$foreign"
@@ -144,7 +146,7 @@ check_push() {
 }
 
 if [ "${1:-}" = "--merge" ]; then
-  [ $# -ge 3 ] || { fail "Uso: guard_push_chain.sh --merge <rama-destino> <rev>..."; exit 1; }
+  [ $# -ge 3 ] || { fail "Usage: guard_push_chain.sh --merge <target-branch> <rev>..."; exit 1; }
   target="$2"
   shift 2
   check_merge "$target" "$@"

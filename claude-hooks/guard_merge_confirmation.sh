@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Adaptador PreToolUse/Bash de Claude Code para `git merge` y `gh pr merge`.
-# La regla vive en hooks/guard_merge_confirmation.sh (cadena de ramas y
+# Claude Code PreToolUse/Bash adapter for `git merge` and `gh pr merge`.
+# The rule lives in hooks/guard_merge_confirmation.sh (branch chain and
 # LUMINA_MERGE_CONFIRMED=1).
 #
-# Si el script falla: deny. Si pasa, es porque el propio comando fijó
-# LUMINA_MERGE_CONFIRMED=1, y un agente no puede confirmar su propio merge:
-# ask, para que la confirmación la dé una persona.
-# gh pr merge solo pasa por la confirmación; su rama base la valida
-# validate-pr-base.yml en CI.
+# If the script fails: deny. If it passes, it is because the command itself set
+# LUMINA_MERGE_CONFIRMED=1, and an agent cannot confirm its own merge: ask, so
+# the confirmation comes from a person.
+# gh pr merge only goes through the confirmation; its base branch is validated
+# by validate-pr-base.yml in CI.
 set -uo pipefail
 
 p="${BASH_SOURCE[0]}"
@@ -24,8 +24,9 @@ lw_mentions "$LW_NET_MERGE" || lw_mentions "$LW_NET_GH_MERGE" || exit 0
 lw_prepare "merge"
 lw_parse
 
-# merge_plan <dir> <args...>: deja en PLAN_MODE (skip|continue|check) y
-# PLAN_SOURCES lo que el merge integraría. Falla si algo no se puede resolver.
+# merge_plan <dir> <args...>: sets PLAN_MODE (skip|continue|check) and
+# PLAN_SOURCES to what the merge would integrate. Fails if something cannot be
+# resolved.
 merge_plan() {
   local dir="$1" skip_next=0 a
   shift
@@ -67,12 +68,12 @@ for i in "${!LW_ACTION_KIND[@]}"; do
     merge)
       found=1
       if [ -z "$dir" ] || lw_moved_before "$i"; then
-        lw_want_ask "No se puede determinar en qué rama corre este git merge sin ejecutarlo; confírmalo a mano."
+        lw_want_ask "Cannot tell which branch this git merge runs on without running it; confirm it manually."
         continue
       fi
       lw_args "$i"
       if ! merge_plan "$dir" ${LW_ARGV[@]+"${LW_ARGV[@]}"}; then
-        lw_want_ask "No se puede resolver qué integra este git merge; confírmalo a mano."
+        lw_want_ask "Cannot resolve what this git merge integrates; confirm it manually."
         continue
       fi
       case "$PLAN_MODE" in
@@ -94,5 +95,5 @@ for i in "${!LW_ACTION_KIND[@]}"; do
   lw_want_ask "$LW_CONF_ASK"
 done
 
-[ "$found" = 1 ] || lw_want_ask "El comando menciona un merge pero no se pudo analizar; confírmalo a mano."
+[ "$found" = 1 ] || lw_want_ask "The command mentions a merge but could not be parsed; confirm it manually."
 lw_finish

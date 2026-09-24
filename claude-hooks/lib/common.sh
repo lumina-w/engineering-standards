@@ -1,11 +1,11 @@
-# common.sh: utilidades de los adaptadores PreToolUse de Claude Code.
-# Se carga con `.` desde cada adaptador, que define LW_SELF_DIR antes.
+# common.sh: shared helpers for the Claude Code PreToolUse adapters.
+# Sourced with `.` from each adapter, which defines LW_SELF_DIR first.
 #
-# Los adaptadores no tienen reglas de ramas propias: extraen del comando qué
-# git commit / push / merge / gh pr merge va a correr, llaman al script de
-# hooks/ que corresponde y traducen su exit code (1 = deny). Nunca emiten
-# "allow": si el script pasa, no hay decisión y rige el flujo normal de
-# permisos de Claude Code.
+# The adapters have no branch rules of their own: they extract from the
+# command which git commit / push / merge / gh pr merge will run, call the
+# matching script in hooks/ and translate its exit code (1 = deny). They never
+# emit "allow": if the script passes there is no decision and Claude Code's
+# normal permission flow applies.
 
 LW_US=$'\x1f'
 LW_ZERO=0000000000000000000000000000000000000000
@@ -14,7 +14,7 @@ LW_ACTION_DIR=()
 LW_ACTION_CONF=()
 LW_ACTION_ARGS=()
 LW_ASK=""
-LW_CONF_ASK="El comando fija LUMINA_MERGE_CONFIRMED=1 por su cuenta: la confirmación del merge la da una persona, aquí."
+LW_CONF_ASK="The command sets LUMINA_MERGE_CONFIRMED=1 by itself: merge confirmation must come from a person, here."
 
 LW_GIT_PREFIX='(^|[^[:alnum:]_-])git([[:space:]]+-[^[:space:]]+([[:space:]]+[^[:space:]]+)?)*[[:space:]]+'
 LW_END='([[:space:];&|)]|$)'
@@ -33,7 +33,7 @@ lw_json_str() {
   printf '"%s"' "$s"
 }
 
-# lw_decide <deny|ask> <motivo>: responde a Claude Code y termina.
+# lw_decide <deny|ask> <reason>: answers Claude Code and exits.
 lw_decide() {
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"%s","permissionDecisionReason":%s}}\n' \
     "$1" "$(lw_json_str "$2")"
@@ -63,7 +63,7 @@ lw_read_input() {
   [ -n "$LW_CWD" ] || LW_CWD="$PWD"
 }
 
-# Red amplia sobre el texto plano: si no hay mención, el adaptador no actúa.
+# Broad net over the plain text: with no mention, the adapter does nothing.
 lw_mentions() {
   local flat
   flat="$(printf '%s' "$LW_CMD" | tr -d "\"'\\\\" | tr -s '[:space:]' ' ')"
@@ -83,13 +83,13 @@ lw_hooks_dir() {
 
 lw_prepare() {
   [ "$LW_PARSED" = 1 ] ||
-    lw_decide ask "No se pudo leer el comando (falta jq o el JSON es inválido) y parece un $1. Confírmalo a mano."
+    lw_decide ask "Could not read the command (jq is missing or the JSON is invalid) and it looks like a $1. Confirm it manually."
   LW_HOOKS="$(lw_hooks_dir)" ||
-    lw_decide ask "No se encontraron los scripts de hooks/ de @lumina-w/dev-standards; no se puede validar este $1."
+    lw_decide ask "The hooks/ scripts of @lumina-w/dev-standards were not found; this $1 cannot be validated."
 }
 
-# Ruta absoluta de $2 relativa a $1, o fallo si no se puede saber sin correr
-# el shell (variables, globs, `cd -`, `~usuario`).
+# Absolute path of $2 relative to $1, or failure if it cannot be known
+# without running the shell (variables, globs, `cd -`, `~user`).
 lw_resolve() {
   local base="$1" p="$2"
   case $p in
@@ -118,7 +118,7 @@ lw_add() {
   LW_ACTION_ARGS+=("$joined")
 }
 
-# lw_args <i>: deja en LW_ARGV los argumentos de la acción <i>.
+# lw_args <i>: puts the arguments of action <i> in LW_ARGV.
 lw_args() {
   local rest="${LW_ACTION_ARGS[$1]}"
   LW_ARGV=()
@@ -161,8 +161,8 @@ lw_git_action() {
   esac
 }
 
-# lw_moved_before <i>: el comando cambia de rama antes de la acción <i>, así
-# que la rama en la que corre solo se conoce al ejecutarlo.
+# lw_moved_before <i>: the command changes branch before action <i>, so the
+# branch it runs on is only known when it executes.
 lw_moved_before() {
   local j
   for ((j = 0; j < $1; j++)); do
@@ -206,14 +206,15 @@ lw_segment() {
   esac
 }
 
-# Recorre el comando y llena LW_ACTION_* con cada git commit/push/merge y
-# gh pr merge, con el directorio donde corre y si fija la confirmación.
+# Walks the command and fills LW_ACTION_* with each git commit/push/merge and
+# gh pr merge, with the directory it runs in and whether it sets the
+# confirmation.
 lw_parse() {
   local tok op seg=() skip=0 hd="" hd_state=0 line=""
   LW_DIR_CUR="$LW_CWD"
   LW_GLOBAL_CONF=0
   while IFS= read -r tok; do
-    # Cuerpo de un heredoc: se ignora hasta la línea con el delimitador.
+    # Heredoc body: ignored up to the line with the delimiter.
     if [ "$hd_state" = 2 ]; then
       if [ "$tok" = ";" ]; then
         [ "$line" = "$hd" ] && hd_state=0
@@ -249,8 +250,9 @@ lw_parse() {
   lw_segment ${seg[@]+"${seg[@]}"}
 }
 
-# lw_run <dir> <conf> <script> [args...]: corre un script de hooks/ en <dir>.
-# Deja su stderr en LW_OUT y devuelve su exit code (3 si <dir> no existe).
+# lw_run <dir> <conf> <script> [args...]: runs a hooks/ script in <dir>.
+# Leaves its stderr in LW_OUT and returns its exit code (3 if <dir> does not
+# exist).
 lw_run() {
   local dir="$1" conf="$2" script="$3"
   shift 3
@@ -261,11 +263,11 @@ lw_run() {
   )"
 }
 
-# lw_verdict <rc> <descripción>: 1 = deny inmediato, otro distinto de 0 = ask.
+# lw_verdict <rc> <description>: 1 = immediate deny, any other non-zero = ask.
 lw_verdict() {
   case "$1" in
     0) return 0 ;;
     1) lw_decide deny "$LW_OUT" ;;
-    *) lw_want_ask "No se pudo evaluar $2 (código $1). $LW_OUT" ;;
+    *) lw_want_ask "Could not evaluate $2 (code $1). $LW_OUT" ;;
   esac
 }

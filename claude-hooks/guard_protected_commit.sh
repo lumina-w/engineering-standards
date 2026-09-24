@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Adaptador PreToolUse/Bash de Claude Code para `git commit`.
-# La regla vive en hooks/guard_protected_commit.sh; aquí solo se ubica el repo
-# donde cae el commit y se traduce el resultado (exit 1 = deny).
+# Claude Code PreToolUse/Bash adapter for `git commit`.
+# The rule lives in hooks/guard_protected_commit.sh; this only locates the repo
+# the commit lands in and translates the result (exit 1 = deny).
 set -uo pipefail
 
 p="${BASH_SOURCE[0]}"
@@ -25,7 +25,7 @@ for i in "${!LW_ACTION_KIND[@]}"; do
   dir="${LW_ACTION_DIR[i]}"
   conf="${LW_ACTION_CONF[i]}"
   if [ -z "$dir" ] || lw_moved_before "$i"; then
-    lw_want_ask "No se puede determinar en qué rama cae este git commit sin ejecutarlo. Confirma que no es dev, stg ni main."
+    lw_want_ask "Cannot tell which branch this git commit lands on without running it. Confirm it is not dev, stg or main."
     continue
   fi
   lw_run "$dir" "$conf" guard_protected_commit.sh
@@ -33,5 +33,5 @@ for i in "${!LW_ACTION_KIND[@]}"; do
   [ "$conf" != 1 ] || lw_want_ask "$LW_CONF_ASK"
 done
 
-[ "$found" = 1 ] || lw_want_ask "El comando menciona git commit pero no se pudo analizar. Confirma que la rama no es dev, stg ni main."
+[ "$found" = 1 ] || lw_want_ask "The command mentions git commit but could not be parsed. Confirm the branch is not dev, stg or main."
 lw_finish

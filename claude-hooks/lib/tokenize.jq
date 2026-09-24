@@ -1,7 +1,7 @@
-# Parte .tool_input.command en tokens de shell, uno por línea:
-#   ";"          separador de comandos (; & | ( ) ` y salto de línea)
-#   "\u001fR<op>" redirección (2>&1, >archivo, <<EOF...)
-#   otro         palabra ya sin comillas ni escapes
+# Splits .tool_input.command into shell tokens, one per line:
+#   ";"          command separator (; & | ( ) ` and newline)
+#   "\u001fR<op>" redirection (2>&1, >file, <<EOF...)
+#   other        word, with quotes and escapes already removed
 def redir: "[0-9]*(?:&>>?|>>?|<<<|<<-?|<>|<)&?[0-9-]*";
 def word: "(?:'[^']*'|\"(?:\\\\.|[^\"\\\\])*\"|\\\\.|[^\\s;&|()<>`'\"\\\\])+";
 def sep: "[;&|()`\\n]";

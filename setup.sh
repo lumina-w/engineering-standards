@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# setup.sh: instala las guardias de @lumina-w/dev-standards en un repo consumidor.
+# setup.sh: installs the @lumina-w/dev-standards guards in a consumer repo.
 #
-# Uso, desde el repo consumidor:
+# Usage, from the consumer repo:
 #   bash node_modules/@lumina-w/dev-standards/setup.sh [--manager=auto|none|lefthook|husky] [--claude]
 #
-# Capa 1, hooks de git (commit-msg, pre-commit, pre-push, pre-merge-commit):
-#   none      symlink de cada guardia en el directorio de hooks de git. Si el
-#             evento ya tiene un hook propio, se le inserta el reenvío al inicio
-#             en vez de reemplazarlo.
-#   lefthook  genera lefthook-lumina.yml y lo agrega a `extends` del config.
-#   husky     inserta el reenvío al inicio de .husky/<evento> (lo crea si falta).
-# Capa 2, Claude Code: si existe .claude/ (o con --claude), symlinks de
-#   claude-hooks/ en .claude/hooks/. El registro en .claude/settings.json es
-#   manual, con claude-hooks/settings.json como referencia.
-# Es idempotente: correrlo de nuevo no duplica nada.
+# Layer 1, git hooks (commit-msg, pre-commit, pre-push, pre-merge-commit):
+#   none      symlinks each guard into the git hooks directory. If the event
+#             already has its own hook, the forwarding block is inserted at the
+#             top instead of replacing it.
+#   lefthook  generates lefthook-lumina.yml and adds it to the config `extends`.
+#   husky     inserts the forwarding block at the top of .husky/<event>
+#             (creates the file if missing).
+# Layer 2, Claude Code: if .claude/ exists (or with --claude), symlinks
+#   claude-hooks/ into .claude/hooks/. Registering them in
+#   .claude/settings.json is manual, with claude-hooks/settings.json as the
+#   reference.
+# Idempotent: running it again duplicates nothing.
 
 set -euo pipefail
 shopt -u patsub_replacement 2>/dev/null || true
@@ -33,7 +35,7 @@ script_for() {
 }
 
 say() { printf '  %s\n' "$*"; }
-warn() { printf '[setup] Aviso: %s\n' "$*" >&2; }
+warn() { printf '[setup] Warning: %s\n' "$*" >&2; }
 die() {
   printf '[setup] %s\n' "$*" >&2
   exit 1
@@ -46,24 +48,24 @@ for arg in "$@"; do
     --manager=*) manager="${arg#--manager=}" ;;
     --claude) want_claude=1 ;;
     -h | --help)
-      sed -n '2,17p' "${BASH_SOURCE[0]}"
+      sed -n '2,18p' "${BASH_SOURCE[0]}"
       exit 0
       ;;
-    *) die "Opción desconocida: $arg" ;;
+    *) die "Unknown option: $arg" ;;
   esac
 done
 case "$manager" in
   auto | none | lefthook | husky) ;;
-  *) die "--manager debe ser auto, none, lefthook o husky." ;;
+  *) die "--manager must be auto, none, lefthook or husky." ;;
 esac
 
 pkg_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || die "Corre setup.sh dentro del repo consumidor."
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || die "Run setup.sh inside the consumer repo."
 repo_root="$(cd "$repo_root" && pwd -P)"
 cd "$repo_root"
 
-# Ruta del paquete tal como la ven los hooks: git, lefthook y Husky los corren
-# desde la raíz del repo, así que es relativa cuando el paquete está dentro.
+# Package path as the hooks see it: git, lefthook and Husky run them from the
+# repo root, so it is relative when the package is inside the repo.
 if [ -d node_modules/@lumina-w/dev-standards ] &&
   [ "$(cd node_modules/@lumina-w/dev-standards && pwd -P)" = "$pkg_dir" ]; then
   pkg_ref=node_modules/@lumina-w/dev-standards
@@ -71,11 +73,11 @@ elif [ "${pkg_dir#"$repo_root"/}" != "$pkg_dir" ]; then
   pkg_ref="${pkg_dir#"$repo_root"/}"
 else
   pkg_ref="$pkg_dir"
-  warn "el paquete está fuera del repo; se usa la ruta absoluta $pkg_dir."
+  warn "the package is outside the repo; using the absolute path $pkg_dir."
 fi
 
-# link_target <dir-del-link> <destino>: destino para `ln -s`, relativo cuando
-# ambos están dentro del repo.
+# link_target <link-dir> <target>: target for `ln -s`, relative when both are
+# inside the repo.
 link_target() {
   local dir="$1" target="$2" up="" part
   case "$target" in /*)
@@ -95,7 +97,7 @@ link_target() {
   printf '%s%s' "$up" "$target"
 }
 
-# Ruta real (un nivel) a la que apunta el symlink $1.
+# Real path (one level) the symlink $1 points to.
 resolve_link() {
   local t
   t="$(readlink "$1")"
@@ -113,19 +115,19 @@ render_block() {
   printf '%s\n' "${content//__LUMINA_HOOKS__/$pkg_ref/hooks}"
 }
 
-# Inserta el reenvío al inicio de un hook existente (tras el shebang y la
-# línea de husky.sh de Husky v8), para que corra antes y reciba el stdin.
+# Inserts the forwarding block at the top of an existing hook (after the
+# shebang and the Husky v8 husky.sh line), so it runs first and gets stdin.
 insert_block() {
   local file="$1" event="$2" first second skip=0 tmp
   if grep -qF "$MARK_BEGIN" "$file"; then
-    say "$file: el reenvío ya estaba"
+    say "$file: forwarding block already present"
     return
   fi
   first="$(head -n 1 "$file")"
   case "$first" in
     '#!'*sh*) skip=1 ;;
     '#!'*)
-      say "$file: no es un script de shell ($first); agrega a mano el contenido de husky-templates/$event."
+      say "$file: not a shell script ($first); add the contents of husky-templates/$event by hand."
       return
       ;;
   esac
@@ -139,7 +141,7 @@ insert_block() {
   } >"$tmp"
   cat "$tmp" >"$file"
   rm -f "$tmp"
-  say "$file: reenvío insertado al inicio"
+  say "$file: forwarding block inserted at the top"
 }
 
 detect_manager() {
@@ -150,7 +152,7 @@ detect_manager() {
     [ -f "$c" ] && lefthook=1
   done
   if [ "$husky" = 1 ] && [ "$lefthook" = 1 ]; then
-    die "Hay Husky y lefthook; indica cuál con --manager=husky o --manager=lefthook."
+    die "Both Husky and lefthook are present; choose one with --manager=husky or --manager=lefthook."
   fi
   if [ "$husky" = 1 ]; then
     echo husky
@@ -165,15 +167,15 @@ install_native() {
   local hooks_dir event script dest target
   hooks_dir="$(git rev-parse --git-path hooks)"
   mkdir -p "$hooks_dir"
-  echo "Capa 1, sin gestor: $hooks_dir"
+  echo "Layer 1, no manager: $hooks_dir"
   for event in $EVENTS; do
     script="$(script_for "$event")"
     dest="$hooks_dir/$event"
     target="$(link_target "$hooks_dir" "$pkg_ref/hooks/$script")"
     if is_our_link "$dest" "$target" "$pkg_dir/hooks/$script"; then
-      say "$event: ya instalado"
+      say "$event: already installed"
     elif [ -L "$dest" ]; then
-      say "$event: es un symlink ajeno ($(readlink "$dest")); no se toca. Agrega a mano husky-templates/$event."
+      say "$event: foreign symlink ($(readlink "$dest")); left untouched. Add husky-templates/$event by hand."
     elif [ -e "$dest" ]; then
       insert_block "$dest" "$event"
     else
@@ -185,10 +187,10 @@ install_native() {
 
 install_husky() {
   local event dest
-  echo "Capa 1, Husky: .husky/"
+  echo "Layer 1, Husky: .husky/"
   case "$(git config --get core.hooksPath || true)" in
     *.husky*) ;;
-    *) warn "core.hooksPath no apunta a .husky; Husky no parece activo (npm install o npx husky)." ;;
+    *) warn "core.hooksPath does not point to .husky; Husky does not look active (npm install or npx husky)." ;;
   esac
   for event in $EVENTS; do
     dest=".husky/$event"
@@ -197,7 +199,7 @@ install_husky() {
     else
       render_block "$event" >"$dest"
       chmod +x "$dest"
-      say "$dest: creado con el reenvío"
+      say "$dest: created with the forwarding block"
     fi
   done
 }
@@ -210,13 +212,13 @@ install_lefthook() {
       break
     fi
   done
-  [ -n "$config" ] || die "Solo se soporta config de lefthook en YAML (lefthook.yml)."
-  echo "Capa 1, lefthook: $config"
+  [ -n "$config" ] || die "Only YAML lefthook config is supported (lefthook.yml)."
+  echo "Layer 1, lefthook: $config"
 
-  # lefthook omite los jobs de pre-commit sin archivos preparados; la guardia
-  # de rama se repite en commit-msg para cubrir `git commit --allow-empty`.
+  # lefthook skips pre-commit jobs when nothing is staged; the branch guard is
+  # repeated under commit-msg to cover `git commit --allow-empty`.
   cat >"$LEFTHOOK_FRAGMENT" <<EOF
-# Generado por @lumina-w/dev-standards (setup.sh); se regenera al correrlo.
+# Generated by @lumina-w/dev-standards (setup.sh); regenerated on every run.
 commit-msg:
   commands:
     lumina-commit-format:
@@ -237,22 +239,22 @@ pre-merge-commit:
     lumina-merge-confirmation:
       run: '"$h/guard_merge_confirmation.sh"'
 EOF
-  say "$LEFTHOOK_FRAGMENT: generado"
+  say "$LEFTHOOK_FRAGMENT: generated"
 
   if grep -qE "^[[:space:]]*-[[:space:]]*['\"]?$LEFTHOOK_FRAGMENT['\"]?[[:space:]]*\$" "$config"; then
-    say "$config: extends ya incluye $LEFTHOOK_FRAGMENT"
+    say "$config: extends already includes $LEFTHOOK_FRAGMENT"
   elif grep -qE '^extends:[[:space:]]*$' "$config"; then
     ind="$(awk '/^extends:[[:space:]]*$/ { if ((getline nxt) > 0 && nxt ~ /^[[:space:]]*-/) { match(nxt, /^[[:space:]]*/); print substr(nxt, 1, RLENGTH) } else print "  "; exit }' "$config")"
     tmp="$(mktemp)"
     awk -v item="$ind- $LEFTHOOK_FRAGMENT" '{ print } /^extends:[[:space:]]*$/ && !done { print item; done = 1 }' "$config" >"$tmp"
     cat "$tmp" >"$config"
     rm -f "$tmp"
-    say "$config: $LEFTHOOK_FRAGMENT agregado a extends"
+    say "$config: $LEFTHOOK_FRAGMENT added to extends"
   elif grep -qE '^extends:' "$config"; then
-    die "extends de $config está en formato inline; agrega $LEFTHOOK_FRAGMENT a mano."
+    die "extends in $config uses the inline format; add $LEFTHOOK_FRAGMENT by hand."
   else
     printf '\nextends:\n  - %s\n' "$LEFTHOOK_FRAGMENT" >>"$config"
-    say "$config: extends creado con $LEFTHOOK_FRAGMENT"
+    say "$config: extends created with $LEFTHOOK_FRAGMENT"
   fi
 
   if [ -x node_modules/.bin/lefthook ]; then
@@ -261,39 +263,39 @@ EOF
     lh=lefthook
   fi
   if [ -n "$lh" ] && "$lh" install >/dev/null 2>&1; then
-    say "lefthook install: eventos sincronizados"
+    say "lefthook install: events synced"
   else
-    say "Corre 'lefthook install' para activar los eventos nuevos."
+    say "Run 'lefthook install' to activate the new events."
   fi
 }
 
 install_claude() {
   local f dest target
   if [ ! -d .claude ] && [ "$want_claude" != 1 ]; then
-    echo "Capa 2, Claude Code: no hay .claude/; se omite (usa --claude para crearla)."
+    echo "Layer 2, Claude Code: no .claude/; skipped (use --claude to create it)."
     return
   fi
   mkdir -p .claude/hooks
-  echo "Capa 2, Claude Code: .claude/hooks/"
+  echo "Layer 2, Claude Code: .claude/hooks/"
   for f in $CLAUDE_HOOKS; do
     dest=".claude/hooks/$f"
     target="$(link_target .claude/hooks "$pkg_ref/claude-hooks/$f")"
     if is_our_link "$dest" "$target" "$pkg_dir/claude-hooks/$f"; then
-      say "$f: ya instalado"
+      say "$f: already installed"
     elif [ -e "$dest" ] || [ -L "$dest" ]; then
-      say "$f: ya existe un archivo propio; no se reemplaza."
+      say "$f: a file of its own already exists; not replaced."
     else
       ln -s "$target" "$dest"
       say "$f -> $target"
     fi
   done
-  say "Registra los hooks en .claude/settings.json (referencia: $pkg_ref/claude-hooks/settings.json)."
+  say "Register the hooks in .claude/settings.json (reference: $pkg_ref/claude-hooks/settings.json)."
 }
 
 if [ "$manager" = auto ]; then
   manager="$(detect_manager)"
 fi
-echo "@lumina-w/dev-standards en $repo_root (gestor: $manager)"
+echo "@lumina-w/dev-standards in $repo_root (manager: $manager)"
 case "$manager" in
   none) install_native ;;
   lefthook) install_lefthook ;;

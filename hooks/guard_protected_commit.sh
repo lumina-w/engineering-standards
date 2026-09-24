@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# guard_protected_commit.sh: hook pre-commit de git.
-# Bloquea el commit directo en dev, stg y main. Concluir un merge con
-# conflictos (existe MERGE_HEAD) no es un commit directo: se delega en
+# guard_protected_commit.sh: git pre-commit hook.
+# Blocks direct commits on dev, stg and main. Concluding a conflicted merge
+# (MERGE_HEAD exists) is not a direct commit: it is delegated to
 # guard_merge_confirmation.sh.
 #
-# Standalone: correr dentro del repo. exit 0 permite, exit 1 bloquea.
+# Standalone: run inside the repo. exit 0 allows, exit 1 blocks.
 
 set -u
 
@@ -28,15 +28,15 @@ if [ -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then
   exec "$(self_dir)/guard_merge_confirmation.sh"
 fi
 
-# symbolic-ref resuelve la rama también antes del primer commit; con HEAD
-# suelto el commit no cae en ninguna rama.
+# symbolic-ref also resolves the branch before the first commit; with a
+# detached HEAD the commit does not land on any branch.
 branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null)" || exit 0
 
 for p in $PROTECTED; do
   if [ "$branch" = "$p" ]; then
     {
-      echo "[guard_protected_commit] Commit rechazado: '$branch' no admite commits directos."
-      echo "  Crea una rama desde dev (git switch -c <tipo>/<descripcion> dev) y abre un PR."
+      echo "[guard_protected_commit] Commit rejected: '$branch' does not accept direct commits."
+      echo "  Create a branch from dev (git switch -c <type>/<description> dev) and open a PR."
     } >&2
     exit 1
   fi
