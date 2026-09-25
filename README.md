@@ -7,14 +7,11 @@ those rules. Everything it does runs locally, on the machine where git (or a
 Claude Code agent) runs; in CI, only its commitlint config is used, through
 the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 
-- **Version:** `0.2.0` (`package.json`), merged in `20dcfbe` (dev-standards#3).
-  Each release is a `vX.Y.Z` tag on `main` (see
+- **Version:** `0.2.0` (`package.json`), tagged `v0.2.0` on `20dcfbe`
+  (dev-standards#3). Each release is a `vX.Y.Z` tag on `main` (see
   [CONTRIBUTING](CONTRIBUTING.md#releasing)); there are no GitHub releases.
-  `v0.2.0` goes on `20dcfbe` and is not pushed yet: until it is, a consumer
-  cannot install `#v0.2.0` and stays on `#main`, with the lockfile pinning
-  `20dcfbe`. Once the tag exists, consumers install a tag
-  (`github:lumina-w/dev-standards#v0.2.0`) and their `package-lock.json` pins
-  the tag's commit.
+  Consumers install a tag (`github:lumina-w/dev-standards#v0.2.0`) and their
+  `package-lock.json` pins the tag's commit.
 - **License file:** MIT, but the package is `private: true` and the repo is
   private: it is not published to any registry.
 
@@ -245,7 +242,7 @@ Verified on 2026-09-25 against each repo's `dev`, `stg` and `main` branches.
 
 | Repo | Installed | Details |
 |---|---|---|
-| terracore-back | Yes, on `dev`, `stg` and `main` | Added by terracore-back#184 (merged into `dev` on 2026-09-24, then promoted to `stg` and `main`). `package.json` asks for `#main`, not a tag. `dev` pins `20dcfbe` (0.2.0) since terracore-back#190, and its commit lint passed on that push. `stg` and `main` still pin `4405675` (0.1.0) until the next `dev -> stg` promotion and `stg -> main` merge. CI uses `install-dependencies: true` and `DEV_STANDARDS_DEPLOY_KEY`. The `.claude/hooks` symlinks are ignored; the committed `.claude/settings.json` does not register layer 2, so whether it is registered depends on each machine's `settings.local.json`. |
+| terracore-back | Yes, on `dev`, `stg` and `main` | Added by terracore-back#184 (merged into `dev` on 2026-09-24, then promoted to `stg` and `main`). `package.json` asks for `#main`, not a tag. `dev` pins `20dcfbe` (0.2.0) since terracore-back#190, and its commit lint passed on that push. `stg` and `main` get it through the daily `dev -> stg` promotion and the manual `stg -> main` merge. CI uses `install-dependencies: true` and `DEV_STANDARDS_DEPLOY_KEY`. The `.claude/hooks` symlinks are ignored; the committed `.claude/settings.json` does not register layer 2, so whether it is registered depends on each machine's `settings.local.json`. |
 | terracore-front | No | Local `.commitlintrc.json` with the same rules copied. |
 | terracore-page | No | Same. |
 | okroot-back | No | Same. |
