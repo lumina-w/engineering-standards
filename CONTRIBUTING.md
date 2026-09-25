@@ -9,9 +9,9 @@ README first, in particular the architecture and the adoption status.
 1. Branch from `main`: `<type>/<short-kebab-case-description>`.
 2. Make the change and verify it (see below).
 3. Commit with this package's own format: `<type>(<scope>): <description>`,
-   scope mandatory, header of 72 characters at most, lowercase after `: `, no
-   trailing period, no em dash. `config` is the usual scope for rule changes,
-   `docs` for documentation.
+   scope mandatory, header of 72 characters at most (a trailing ` (#<number>)`
+   does not count), lowercase after `: `, no trailing period, no em dash.
+   `config` is the usual scope for rule changes, `docs` for documentation.
 4. Open a PR against `main`. Do not push to `main` directly.
 5. After the merge, consumers do not change until their lockfile moves (see
    [Releasing](#releasing)).
@@ -23,7 +23,7 @@ hooks, docs and PR text.
 
 | Rule | Files to change |
 |---|---|
-| Commit types, scopes, header length | `commitlint/index.js` **and** `hooks/guard_commit_format.sh` (`TYPES`, `SCOPES`, `MAX_HEADER`). They must stay identical. |
+| Commit types, scopes, header length and the ` (#<number>)` suffix it ignores | `commitlint/index.js` (`scope-enum`, `type-enum`, `MAX_HEADER`, `PR_SUFFIX`) **and** `hooks/guard_commit_format.sh` (`TYPES`, `SCOPES`, `MAX_HEADER`, the `sed` pattern). They must stay identical. |
 | Other commit message checks (case, period, em dash) | `hooks/guard_commit_format.sh` |
 | Protected branches for commits | `hooks/guard_protected_commit.sh` |
 | Push chain (`dev -> stg -> main`) | `hooks/guard_push_chain.sh` |
@@ -89,15 +89,37 @@ when the change touches those paths.
 
 ## Releasing
 
-- There is no release process yet: no tags, no changelog, no registry. The
-  version in `package.json` is `0.1.0` and has not been bumped.
-- Consumers depend on `github:lumina-w/dev-standards#main` and their
-  `package-lock.json` pins a commit. A merge here reaches a consumer only when
-  that consumer runs `npm install github:lumina-w/dev-standards#main` and
-  commits the lockfile, then each developer re-runs `setup.sh`.
-- A change that can block commits or pushes that used to pass (a removed
-  scope, a stricter check) needs a matching PR in each consumer, so the
-  consumer's own commits and branches keep passing after the update.
+Each release is an immutable git tag `vX.Y.Z` on a merge commit of `main`,
+with the same version in `package.json` and `package-lock.json`. There is no
+registry and no GitHub release. The first tag is `v0.2.0`; `0.1.0` was never
+tagged.
+
+| Kind of change | Examples | Version |
+|---|---|---|
+| Fix that accepts and rejects the same messages and pushes | A bug in a hook, a message wording, docs that ship in the package | patch (`0.2.0` -> `0.2.1`) |
+| Rule or feature that only accepts more | A new scope or type, a relaxed length check, a new option in `setup.sh` | minor (`0.2.0` -> `0.3.0`) |
+| Rule that rejects something that used to pass | A removed scope, a stricter check | minor while the version is `0.x`, major from `1.0.0`; it needs a matching PR in each consumer |
+
+Steps, after the PR that bumps the version is merged:
+
+```sh
+git fetch origin --tags
+git switch main && git pull
+git tag vX.Y.Z            # on the merge commit
+git push origin vX.Y.Z
+```
+
+- Bump the version in the same PR as the change:
+  `npm version X.Y.Z --no-git-tag-version` updates both files.
+- Tags are never moved or deleted. To roll back, consumers install the
+  previous tag.
+- Consumers depend on `github:lumina-w/dev-standards#vX.Y.Z`, and their
+  `package-lock.json` pins the tag's commit. A release reaches a consumer only
+  when it runs `npm install --save-dev github:lumina-w/dev-standards#vX.Y.Z`
+  and commits both files, and then each developer re-runs `setup.sh`.
+- A change that can block commits or pushes that used to pass needs a
+  matching PR in each consumer, so the consumer's own commits and branches
+  keep passing after the update.
 
 ## Access
 
