@@ -57,10 +57,10 @@ When a command triggers both a `deny` and an `ask`, `deny` wins.
 
 ## Replaced global hooks
 
-The global Claude Code hooks in `lumina-w-dotfiles` (`claude/hooks/`, linked to `~/.claude/hooks/`) were retired, and this package replaces them, installed in each repo:
+The global Claude Code hooks in `wavival-coding-config` (`claude/hooks/`, linked to `~/.claude/hooks/`) were retired, and this package replaces them, installed in each repo:
 
-- `guard_protected_commit.sh` and `guard_merge_confirmation.sh`: removed from `lumina-w-dotfiles`, along with their `PreToolUse` registration in `claude/settings.json`. Their branch rules are now layer 1 (`hooks/`), and the adapters with the same names apply them to Claude Code.
-- `guard_branch_scoped_git.sh`: its working tree rules were rebuilt in `claude-hooks/guard_branch_scoped_git.sh`. Its old push and merge rules were not carried over; layer 1 applies the `dev -> stg -> main` chain instead. The global copy stays in `lumina-w-dotfiles` for now.
+- `guard_protected_commit.sh` and `guard_merge_confirmation.sh`: removed from `wavival-coding-config`, along with their `PreToolUse` registration in `claude/settings.json`. Their branch rules are now layer 1 (`hooks/`), and the adapters with the same names apply them to Claude Code.
+- `guard_branch_scoped_git.sh`: its working tree rules were rebuilt in `claude-hooks/guard_branch_scoped_git.sh`. Its old push and merge rules were not carried over; layer 1 applies the `dev -> stg -> main` chain instead. The global copy stays in `wavival-coding-config` for now.
 
 The adapters apply the rules even when the command uses `--no-verify`, which skips layer 1. They require `jq`.
 
