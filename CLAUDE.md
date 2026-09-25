@@ -12,8 +12,10 @@ verification steps. Read both before changing a rule.
 - Local only: layer 1 native git hooks (`hooks/`), layer 2 Claude Code
   adapters (`claude-hooks/`), the commitlint config (`commitlint/index.js`)
   and the installer (`setup.sh`). Nothing here runs in CI by itself.
-- Version `0.1.0`, no tags. Consumers pin a commit of `main` through their
-  lockfile. Today only terracore-back has it installed (on `dev` and `stg`).
+- Released as git tags `vX.Y.Z` (the first is `v0.2.0`); consumers install a
+  tag and their lockfile pins its commit. See "Releasing" in
+  `CONTRIBUTING.md`. Today only terracore-back has it installed (`dev`, `stg`
+  and `main`).
 
 ## What it is not
 
@@ -29,15 +31,19 @@ verification steps. Read both before changing a rule.
 - Everything in English: code, comments, hook messages, docs, commits, PRs.
   No em dashes anywhere.
 - Commits follow this package's own rules: `<type>(<scope>): <description>`,
-  scope mandatory, 72 characters max. Check a message with
+  scope mandatory, 72 characters max (a trailing ` (#<number>)` from a squash
+  merge does not count). Check a message with
   `bash hooks/guard_commit_format.sh <file>`.
 - Branch from `main`, one PR per task, never push to `main`.
 - Branch rules go in `hooks/` only. `claude-hooks/` calls them and translates
   the exit code; its only own rules are the working tree ones in
   `guard_branch_scoped_git.sh`. Adapters never emit `allow`; `deny` wins over
   `ask`; a command that sets `LUMINA_MERGE_CONFIRMED=1` itself is `ask`.
-- The type and scope lists exist twice, in `commitlint/index.js` and in
+- The type and scope lists, the header limit and the ` (#<number>)` suffix
+  pattern exist twice, in `commitlint/index.js` and in
   `hooks/guard_commit_format.sh`. Change both or neither.
+- A change bumps the version in the same PR and is tagged after the merge
+  (see "Releasing" in `CONTRIBUTING.md`).
 - `setup.sh` must stay idempotent and must not replace hooks it did not
   create.
 - Scripts target bash and must keep working standalone. Layer 2 needs `jq`.

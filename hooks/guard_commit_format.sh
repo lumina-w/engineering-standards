@@ -8,7 +8,7 @@
 set -u
 
 TYPES='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
-SCOPES='api|ui|db|auth|ci|deploy|docs|config|tests|security|deps|core|seo|a11y'
+SCOPES='api|ui|db|auth|ci|deploy|docs|config|tests|security|deps|core|seo|a11y|billing'
 MAX_HEADER=72
 EM_DASH="$(printf '\342\200\224')"
 
@@ -85,9 +85,13 @@ elif [ "$skip_format" -eq 0 ]; then
     fi
   fi
 
-  header_len="$(printf '%s' "$header" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' ')"
+  # A squash merge appends " (#<number>)" to the PR title (once more for a
+  # squash of a squash). The suffix does not count toward MAX_HEADER, same as
+  # header-max-length-no-pr-suffix in commitlint/index.js.
+  counted_header="$(printf '%s' "$header" | sed -E 's/( \(#[0-9]+\))+$//')"
+  header_len="$(printf '%s' "$counted_header" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' ')"
   if [ "$header_len" -gt "$MAX_HEADER" ]; then
-    add_error "the header has ${header_len} characters; the maximum is ${MAX_HEADER}"
+    add_error "the header has ${header_len} characters, not counting a trailing ' (#<number>)'; the maximum is ${MAX_HEADER}"
   fi
 fi
 
