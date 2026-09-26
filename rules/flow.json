@@ -1,0 +1,79 @@
+{
+  "$comment": "Single source for the dev -> stg -> main flow's branch and repo settings. lumina-w/agents' repo-sync workflow reads this file, pinned to a dev-standards tag, to apply the same branch protection and repo settings to every managed repo. Consumers must read it, never copy these values into their own files.",
+  "chain": ["dev", "stg", "main"],
+  "branch_naming": {
+    "prefix_pattern": "<type>/<short-kebab-case-description>",
+    "types": ["feat", "fix", "chore", "refactor", "docs", "test", "security"],
+    "exempt": ["dependabot/*"],
+    "enforced_by_ci": false
+  },
+  "branches": {
+    "dev": {
+      "receives_from": null,
+      "merge_method_into_this_branch": "squash",
+      "require_branch_up_to_date": true,
+      "required_approving_review_count": 0,
+      "restrict_deletion": true,
+      "restrict_force_push": true,
+      "auto_merge": {
+        "enabled": true,
+        "excludes_forks": true,
+        "excludes_authors": ["dependabot[bot]"]
+      }
+    },
+    "stg": {
+      "receives_from": "dev",
+      "merge_method_into_this_branch": "merge",
+      "require_branch_up_to_date": false,
+      "required_approving_review_count": 0,
+      "restrict_deletion": true,
+      "restrict_force_push": true,
+      "promotion": {
+        "automatic": true,
+        "schedule_cron": "0 10 * * *",
+        "schedule_note": "05:00 Colombia time. Outside this scheduled run, only a person merges it.",
+        "conflict_resolution": "A branch off stg with `git merge -s ours main`, tree identical to stg, PR into stg."
+      }
+    },
+    "main": {
+      "receives_from": "stg",
+      "merge_method_into_this_branch": "merge",
+      "require_branch_up_to_date": false,
+      "required_approving_review_count": 0,
+      "restrict_deletion": true,
+      "restrict_force_push": true,
+      "promotion": {
+        "automatic": false,
+        "note": "Always merged by a person, by hand. Green checks are a precondition, never a trigger."
+      }
+    }
+  },
+  "merge_method_note": "dev -> stg and stg -> main use a merge commit, not squash: squash drops the source branch's history, so a later edit to lines a promotion already carried conflicts on the next promotion PR, and GitHub runs no checks on a conflicting PR.",
+  "required_checks": [
+    "pr-title / PR title (Conventional Commits)",
+    "validate-base / PR base must follow dev -> stg -> main",
+    "commitlint / Conventional Commits",
+    "gitleaks / Secret scan (gitleaks)",
+    "ci / gate"
+  ],
+  "required_checks_note": "Applies to dev, stg and main alike: the same reusable workflows run pull_request-triggered on every base branch. The list assumes the repo's caller job for the stack CI workflow is named 'ci' (its reusable workflow, one of lumina-w/agents' shared-ci-*.yml, ends in a job named 'gate') and that secret scanning is lumina-w/agents/shared-gitleaks.yml. A repo not yet migrated to that shape does not match this list; the sync workflow skips a branch whose checks it cannot find on the repo instead of leaving it permanently unmergeable.",
+  "enforcement": {
+    "mechanism": "classic_branch_protection",
+    "reason": "GitHub rulesets, organization-level or per-repo, do not enforce on private repositories below GitHub Team. The organization is on GitHub Free, so branch rules are applied with the classic branch protection API instead, by lumina-w/agents' sync workflow, one repo and branch at a time.",
+    "revisit_if": "The organization moves to GitHub Team or higher: rulesets would let the baseline (deletion, force-push, pull-request-required) move to one organization-wide rule instead of being set per repo."
+  },
+  "branch_cleanup": {
+    "schedule_cron": "30 4,16 * * *",
+    "target_branch": "dev",
+    "never_deletes": ["dev", "stg", "main", "the repo's default branch", "protected branches", "fork branches", "branches with an open PR"]
+  },
+  "secret_scanner": "gitleaks",
+  "repo_settings": {
+    "delete_head_branches_on_merge": true,
+    "allowed_merge_methods": {
+      "dev": ["squash"],
+      "stg": ["merge"],
+      "main": ["merge"]
+    }
+  }
+}

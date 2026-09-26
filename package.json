@@ -1,6 +1,6 @@
 {
   "name": "@lumina-w/dev-standards",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Centralized git conventions for the Lúmina W repositories",
   "main": "commitlint/index.js",
@@ -9,6 +9,7 @@
     "hooks/",
     "claude-hooks/",
     "husky-templates/",
+    "rules/",
     "setup.sh",
     "README.md"
   ],
