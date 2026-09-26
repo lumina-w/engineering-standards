@@ -7,9 +7,27 @@
 
 set -u
 
-TYPES='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
-SCOPES='api|ui|db|auth|ci|deploy|docs|config|tests|security|deps|core|seo|a11y|billing'
-MAX_HEADER=72
+# self_dir: resolves symlinks, since setup.sh installs this script as a
+# symlink target from .git/hooks or a manager's forwarding block.
+self_dir() {
+  local p="${BASH_SOURCE[0]}" t
+  while [ -L "$p" ]; do
+    t="$(readlink "$p")"
+    case "$t" in
+      /*) p="$t" ;;
+      *) p="$(dirname "$p")/$t" ;;
+    esac
+  done
+  cd "$(dirname "$p")" && pwd -P
+}
+
+# Types, scopes and the header length come from rules/commit-format.env, the
+# single source commitlint/index.js also reads. Sourced directly (no jq, no
+# node): layer 1 must keep working with nothing beyond bash.
+# shellcheck source=../rules/commit-format.env
+. "$(self_dir)/../rules/commit-format.env"
+TYPES="${TYPES//,/|}"
+SCOPES="${SCOPES//,/|}"
 EM_DASH="$(printf '\342\200\224')"
 
 msg_file="${1:-}"
