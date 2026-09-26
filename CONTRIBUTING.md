@@ -23,14 +23,15 @@ hooks, docs and PR text.
 
 | Rule | Files to change |
 |---|---|
-| Commit types, scopes, header length and the ` (#<number>)` suffix it ignores | `commitlint/index.js` (`scope-enum`, `type-enum`, `MAX_HEADER`, `PR_SUFFIX`) **and** `hooks/guard_commit_format.sh` (`TYPES`, `SCOPES`, `MAX_HEADER`, the `sed` pattern). They must stay identical. |
-| Other commit message checks (case, period, em dash) | `hooks/guard_commit_format.sh` |
+| Commit types, scopes and header length | `rules/commit-format.env`. `commitlint/index.js` and `hooks/guard_commit_format.sh` both read it; changing it is enough for both. |
+| The ` (#<number>)` suffix a squash merge ignores, and the header shape itself (case, period, em dash) | `commitlint/index.js` (`PR_SUFFIX`) **and** `hooks/guard_commit_format.sh` (the `sed` pattern and the shape checks). Not derived from `rules/commit-format.env`: a regex is not portable between a POSIX bash pattern and a JS one. They must stay identical by inspection. |
 | Protected branches for commits | `hooks/guard_protected_commit.sh` |
 | Push chain (`dev -> stg -> main`) | `hooks/guard_push_chain.sh` |
 | Merge confirmation | `hooks/guard_merge_confirmation.sh` |
 | Working tree rules for agents (stash, checkout, reset, worktrees) | `claude-hooks/guard_branch_scoped_git.sh` |
 | How an agent's command is parsed | `claude-hooks/lib/common.sh`, `claude-hooks/lib/tokenize.jq` |
 | Installation per hook manager | `setup.sh`, `husky-templates/` |
+| Branch protection, required checks and repo settings that `lumina-w/agents`' sync workflow applies | `rules/flow.json` |
 
 Principles to keep:
 
@@ -56,6 +57,10 @@ list the commands and results in the PR's test plan.
 # Syntax of every script.
 for f in hooks/*.sh claude-hooks/*.sh claude-hooks/lib/common.sh setup.sh; do bash -n "$f"; done
 shellcheck hooks/*.sh claude-hooks/*.sh claude-hooks/lib/common.sh setup.sh   # if installed
+
+# rules/ data files parse, and both consumers of commit-format.env agree.
+python3 -c "import json; json.load(open('rules/flow.json'))"
+node -e "const c = require('./commitlint/index.js'); console.log(c.rules['type-enum'], c.rules['scope-enum'])"
 
 # Commit format, standalone.
 printf 'docs(docs): valid message\n' >/tmp/msg && bash hooks/guard_commit_format.sh /tmp/msg
