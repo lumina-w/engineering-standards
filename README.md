@@ -7,9 +7,9 @@ those rules. Everything it does runs locally, on the machine where git (or a
 Claude Code agent) runs; in CI, only its commitlint config is used, through
 the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 
-- **Version:** `0.3.0` (`package.json`). Each release is a `vX.Y.Z` tag on
+- **Version:** `0.5.0` (`package.json`). Each release is a `vX.Y.Z` tag on
   `main` (see [CONTRIBUTING](CONTRIBUTING.md#releasing)); there are no GitHub
-  releases. Consumers install a tag (`github:lumina-w/dev-standards#v0.3.0`)
+  releases. Consumers install a tag (`github:lumina-w/dev-standards#v0.5.0`)
   and their `package-lock.json` pins the tag's commit.
 - **License file:** MIT, but the package is `private: true` and the repo is
   private: it is not published to any registry.
@@ -24,6 +24,7 @@ the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 | `husky-templates/` | Forwarding blocks for Husky and for native hooks that already exist in a repo. |
 | `rules/` | Machine-readable single source of the policy other files enforce: `commit-format.env` (types, scopes, header length) and `flow.json` (branches, checks, branch protection). See [Rules data files](#rules-data-files). |
 | `setup.sh` | Installer: detects the repo's hook manager and wires layers 1 and 2. |
+| `docs/claude-git-flow.md` | Canonical text of the `CLAUDE.md` "Shared git flow" section, prose for a human or an agent, not machine-readable. See [Shared CLAUDE.md text](#shared-claudemd-text). |
 
 The only runtime dependency is `@commitlint/config-conventional` (`^21`).
 Layer 2 needs `jq`.
@@ -167,14 +168,23 @@ Two things worth knowing before reading it:
   take over the three universal rules (no deletion, no force push, a PR is
   required) instead of setting them per repo, and `flow.json` is where that
   change would be recorded.
-- **`required_checks` assumes the migrated shape.** The same list applies to
-  `dev`, `stg` and `main`, because the same reusable workflows run on a
-  `pull_request` to any of them. It assumes every product repo's stack CI
-  caller job is named `ci` (calling one of `lumina-w/agents`'
-  `shared-ci-*.yml`, each ending in a job named `gate`) and that secret
-  scanning is `shared-gitleaks.yml`. A repo not yet in that shape does not
-  match the list; the sync workflow skips a branch whose checks it cannot
-  find on the repo, rather than leaving it permanently unmergeable.
+- **`required_checks` is per branch, not one list for all three (since
+  0.5.0).** `dev` is where fresh commits land and keeps the full gate: title,
+  base direction, commit format, secret scan, the stack's CI, plus the
+  Python/Node security audits and CodeQL. `stg` and `main` only receive
+  already-gated merge commits promoted from the chain, so they keep just
+  `validate-base` and `ci / gate`. Each check still assumes the migrated
+  shape: every product repo's stack CI caller job is named `ci` (calling one
+  of `lumina-w/agents`' `shared-ci-*.yml`, each ending in a job named
+  `gate`), secret scanning is `shared-gitleaks.yml`, and the security audits
+  and CodeQL are wired up as `audit` and `analyze` caller jobs. A repo not
+  yet in that shape does not match a given check; the sync workflow skips
+  what it cannot find on a branch, rather than leaving it permanently
+  unmergeable. `audit / bandit` and `analyze / analyze` are non-blocking by
+  default in their own reusable workflow (job-level `continue-on-error`), so
+  requiring them only guards against the job not running at all; `audit /
+  pip-audit` is blocking by default, so requiring it also blocks a merge on
+  an unpatched CVE it can fix.
 
 This file folds in and supersedes the branch-protection model that used to
 live as `docs/GOVERNANCE.md` in `terracore-page`, written before this project
@@ -296,6 +306,39 @@ bash node_modules/@lumina-w/dev-standards/setup.sh
 
 The first line moves `package.json` and the lockfile to that release; commit
 both in a PR. `setup.sh` picks up new or renamed hooks.
+
+## Shared CLAUDE.md text
+
+`docs/claude-git-flow.md` is the canonical copy of the "Shared git flow"
+section that used to be duplicated by hand, word for word, in the `CLAUDE.md`
+of all 8 product repos (the branch flow, commit and PR conventions, and the
+rules Claude follows when it commits and pushes). It is not the machine-
+readable policy (that is `rules/flow.json`); it is the prose a person or an
+agent reads.
+
+It is not an npm-installed file: most product repos do not have this package
+installed (see Adoption status below), and this text has nothing to do with
+commitlint or the git hooks. A consumer instead:
+
+1. Copies `docs/claude-git-flow.md` into its own repo as
+   `.claude/shared-git-flow.md`, committed.
+2. In its `CLAUDE.md`, replaces the section's body with a single line,
+   between markers that mark where a resync goes:
+
+   ```markdown
+   ### Shared git flow
+
+   <!-- shared-git-flow:start -->
+
+   @.claude/shared-git-flow.md
+
+   <!-- shared-git-flow:end -->
+   ```
+
+When this file changes, recopy it into all 8 repos in the same task, or not
+at all, same rule as when the section was duplicated inline. There is no
+automated resync yet; the markers exist so one can be added later without
+changing every consumer's `CLAUDE.md` again.
 
 ## Adoption status
 
