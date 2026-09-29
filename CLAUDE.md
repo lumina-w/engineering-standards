@@ -9,6 +9,10 @@ verification steps. Read both before changing a rule.
 
 - The single source of truth for the commit format, the protected branches
   and the `dev -> stg -> main` chain of the product repos.
+- Also the single source of the prose version of that flow,
+  `docs/claude-git-flow.md`, copied into each product repo's `CLAUDE.md` as
+  `.claude/shared-git-flow.md` and imported with `@.claude/shared-git-flow.md`.
+  See "Shared CLAUDE.md text" in `README.md`.
 - Local only: layer 1 native git hooks (`hooks/`), layer 2 Claude Code
   adapters (`claude-hooks/`), the commitlint config (`commitlint/index.js`)
   and the installer (`setup.sh`). Nothing here runs in CI by itself.
