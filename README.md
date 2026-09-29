@@ -7,9 +7,9 @@ those rules. Everything it does runs locally, on the machine where git (or a
 Claude Code agent) runs; in CI, only its commitlint config is used, through
 the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 
-- **Version:** `0.4.0` (`package.json`). Each release is a `vX.Y.Z` tag on
+- **Version:** `0.5.0` (`package.json`). Each release is a `vX.Y.Z` tag on
   `main` (see [CONTRIBUTING](CONTRIBUTING.md#releasing)); there are no GitHub
-  releases. Consumers install a tag (`github:lumina-w/dev-standards#v0.4.0`)
+  releases. Consumers install a tag (`github:lumina-w/dev-standards#v0.5.0`)
   and their `package-lock.json` pins the tag's commit.
 - **License file:** MIT, but the package is `private: true` and the repo is
   private: it is not published to any registry.
@@ -168,14 +168,23 @@ Two things worth knowing before reading it:
   take over the three universal rules (no deletion, no force push, a PR is
   required) instead of setting them per repo, and `flow.json` is where that
   change would be recorded.
-- **`required_checks` assumes the migrated shape.** The same list applies to
-  `dev`, `stg` and `main`, because the same reusable workflows run on a
-  `pull_request` to any of them. It assumes every product repo's stack CI
-  caller job is named `ci` (calling one of `lumina-w/agents`'
-  `shared-ci-*.yml`, each ending in a job named `gate`) and that secret
-  scanning is `shared-gitleaks.yml`. A repo not yet in that shape does not
-  match the list; the sync workflow skips a branch whose checks it cannot
-  find on the repo, rather than leaving it permanently unmergeable.
+- **`required_checks` is per branch, not one list for all three (since
+  0.5.0).** `dev` is where fresh commits land and keeps the full gate: title,
+  base direction, commit format, secret scan, the stack's CI, plus the
+  Python/Node security audits and CodeQL. `stg` and `main` only receive
+  already-gated merge commits promoted from the chain, so they keep just
+  `validate-base` and `ci / gate`. Each check still assumes the migrated
+  shape: every product repo's stack CI caller job is named `ci` (calling one
+  of `lumina-w/agents`' `shared-ci-*.yml`, each ending in a job named
+  `gate`), secret scanning is `shared-gitleaks.yml`, and the security audits
+  and CodeQL are wired up as `audit` and `analyze` caller jobs. A repo not
+  yet in that shape does not match a given check; the sync workflow skips
+  what it cannot find on a branch, rather than leaving it permanently
+  unmergeable. `audit / bandit` and `analyze / analyze` are non-blocking by
+  default in their own reusable workflow (job-level `continue-on-error`), so
+  requiring them only guards against the job not running at all; `audit /
+  pip-audit` is blocking by default, so requiring it also blocks a merge on
+  an unpatched CVE it can fix.
 
 This file folds in and supersedes the branch-protection model that used to
 live as `docs/GOVERNANCE.md` in `terracore-page`, written before this project

@@ -49,14 +49,28 @@
     }
   },
   "merge_method_note": "dev -> stg and stg -> main use a merge commit, not squash: squash drops the source branch's history, so a later edit to lines a promotion already carried conflicts on the next promotion PR, and GitHub runs no checks on a conflicting PR.",
-  "required_checks": [
-    "pr-title / PR title (Conventional Commits)",
-    "validate-base / PR base must follow dev -> stg -> main",
-    "commitlint / Conventional Commits",
-    "gitleaks / Secret scan (gitleaks)",
-    "ci / gate"
-  ],
-  "required_checks_note": "Applies to dev, stg and main alike: the same reusable workflows run pull_request-triggered on every base branch. The list assumes the repo's caller job for the stack CI workflow is named 'ci' (its reusable workflow, one of lumina-w/agents' shared-ci-*.yml, ends in a job named 'gate') and that secret scanning is lumina-w/agents/shared-gitleaks.yml. A repo not yet migrated to that shape does not match this list; the sync workflow skips a branch whose checks it cannot find on the repo instead of leaving it permanently unmergeable.",
+  "required_checks": {
+    "dev": [
+      "pr-title / PR title (Conventional Commits)",
+      "validate-base / PR base must follow dev -> stg -> main",
+      "commitlint / Conventional Commits",
+      "gitleaks / Secret scan (gitleaks)",
+      "ci / gate",
+      "audit / pip-audit",
+      "audit / bandit",
+      "audit / npm-audit",
+      "analyze / analyze"
+    ],
+    "stg": [
+      "validate-base / PR base must follow dev -> stg -> main",
+      "ci / gate"
+    ],
+    "main": [
+      "validate-base / PR base must follow dev -> stg -> main",
+      "ci / gate"
+    ]
+  },
+  "required_checks_note": "Per branch, not one list for all three (since 0.5.0). dev is where fresh commits land and keeps the full gate: title, base direction, commit format, secret scan, the stack's CI, plus the Python/Node security audits and CodeQL. stg and main only receive already-gated merge commits promoted from the chain, so they keep just validate-base (chain direction) and ci / gate (a regression safety net against the promotion merge itself); re-checking title, commit format or secrets on a merge commit that carries no new authored content is redundant. Each check still assumes the migrated shape: the repo's caller job for the stack CI workflow is named 'ci' (its reusable workflow, one of lumina-w/agents' shared-ci-*.yml, ends in a job named 'gate'), secret scanning is lumina-w/agents/shared-gitleaks.yml, and the security audits/CodeQL are wired up as 'audit' and 'analyze' caller jobs (shared-security-audit-python.yml, shared-security-audit-node.yml, shared-codeql.yml). A repo not yet in that shape does not match a given check; the sync workflow skips what it cannot find on a branch instead of leaving it permanently unmergeable. audit / bandit and analyze / analyze stay effectively informational even once required, since their job-level continue-on-error keeps them green regardless of findings unless the caller sets bandit-blocking / blocking to true; requiring them only guards against the job not running at all. audit / pip-audit is blocking by default, so requiring it also blocks a merge on an unpatched CVE it can fix.",
   "enforcement": {
     "mechanism": "classic_branch_protection",
     "reason": "GitHub rulesets, organization-level or per-repo, do not enforce on private repositories below GitHub Team. The organization is on GitHub Free, so branch rules are applied with the classic branch protection API instead, by lumina-w/agents' sync workflow, one repo and branch at a time.",
