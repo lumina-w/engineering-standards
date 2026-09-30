@@ -7,9 +7,9 @@ those rules. Everything it does runs locally, on the machine where git (or a
 Claude Code agent) runs; in CI, only its commitlint config is used, through
 the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 
-- **Version:** `0.5.0` (`package.json`). Each release is a `vX.Y.Z` tag on
+- **Version:** `0.6.0` (`package.json`). Each release is a `vX.Y.Z` tag on
   `main` (see [CONTRIBUTING](CONTRIBUTING.md#releasing)); there are no GitHub
-  releases. Consumers install a tag (`github:lumina-w/dev-standards#v0.5.0`)
+  releases. Consumers install a tag (`github:lumina-w/dev-standards#v0.6.0`)
   and their `package-lock.json` pins the tag's commit.
 - **License file:** MIT, but the package is `private: true` and the repo is
   private: it is not published to any registry.
@@ -184,7 +184,12 @@ Two things worth knowing before reading it:
   default in their own reusable workflow (job-level `continue-on-error`), so
   requiring them only guards against the job not running at all; `audit /
   pip-audit` is blocking by default, so requiring it also blocks a merge on
-  an unpatched CVE it can fix.
+  an unpatched CVE it can fix. Node's security audit workflow templates its
+  job name on the package manager it runs (`npm-audit` or `pnpm-audit`), so
+  `dev`'s list carries both `audit / npm-audit` and `audit / pnpm-audit`
+  (since 0.6.0): a repo only ever wires up the one matching its own
+  lockfile, and the sync workflow skips the other the same way it skips any
+  check whose shared workflow isn't called there.
 
 This file folds in and supersedes the branch-protection model that used to
 live as `docs/GOVERNANCE.md` in `terracore-page`, written before this project
