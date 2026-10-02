@@ -7,7 +7,7 @@ those rules. Everything it does runs locally, on the machine where git (or a
 Claude Code agent) runs; in CI, only its commitlint config is used, through
 the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 
-- **Version:** `0.6.0` (`package.json`). Each release is a `vX.Y.Z` tag on
+- **Version:** `0.6.1` (`package.json`). Each release is a `vX.Y.Z` tag on
   `main` (see [CONTRIBUTING](CONTRIBUTING.md#releasing)); there are no GitHub
   releases. Consumers install a tag (`github:lumina-w/dev-standards#v0.6.0`)
   and their `package-lock.json` pins the tag's commit.
@@ -25,6 +25,7 @@ the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 | `rules/` | Machine-readable single source of the policy other files enforce: `commit-format.env` (types, scopes, header length) and `flow.json` (branches, checks, branch protection). See [Rules data files](#rules-data-files). |
 | `setup.sh` | Installer: detects the repo's hook manager and wires layers 1 and 2. |
 | `docs/claude-git-flow.md` | Canonical text of the `CLAUDE.md` "Shared git flow" section, prose for a human or an agent, not machine-readable. See [Shared CLAUDE.md text](#shared-claudemd-text). |
+| `docs/release-standard.md` | Canonical release and versioning standard of the product repos: tag and version format, how the next version is chosen, the changelog shape and the `Release` workflow checks. Implemented by `shared-release.yml` in `lumina-w/agents`. Prose, not machine-readable. |
 
 The only runtime dependency is `@commitlint/config-conventional` (`^21`).
 Layer 2 needs `jq`.
