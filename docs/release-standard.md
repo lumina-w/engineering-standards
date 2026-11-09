@@ -9,9 +9,9 @@ Last updated: 2026-10-02.
 
 ## Scope
 
-- **Applies to** the eight product repos: `terracore-back`, `terracore-front`,
-  `terracore-page`, `okroot-back`, `okroot-front`, `okroot-page`, `luminaw-page`
-  and `blog-w`.
+- **Applies to** the eleven product repos: `terracore-back`, `terracore-front`,
+  `terracore-page`, `okroot-back`, `okroot-front`, `okroot-page`, `luminaw-page`,
+  `blog-w`, `kairo-back`, `kairo-front` and `kairo-page`.
 - **Does not apply to** `lumina-w/agents` and `lumina-w/dev-standards`. They are
   consumed by tag, and keep their own tag-only process in their `CONTRIBUTING.md`
   (`vX.Y.Z` on `main`, no GitHub release).

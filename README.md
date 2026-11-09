@@ -7,7 +7,7 @@ those rules. Everything it does runs locally, on the machine where git (or a
 Claude Code agent) runs; in CI, only its commitlint config is used, through
 the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 
-- **Version:** `0.6.1` (`package.json`). Each release is a `vX.Y.Z` tag on
+- **Version:** `0.6.2` (`package.json`). Each release is a `vX.Y.Z` tag on
   `main` (see [CONTRIBUTING](CONTRIBUTING.md#releasing)); there are no GitHub
   releases. Consumers install a tag (`github:lumina-w/dev-standards#v0.6.0`)
   and their `package-lock.json` pins the tag's commit.
@@ -317,7 +317,7 @@ both in a PR. `setup.sh` picks up new or renamed hooks.
 
 `docs/claude-git-flow.md` is the canonical copy of the "Shared git flow"
 section that used to be duplicated by hand, word for word, in the `CLAUDE.md`
-of all 8 product repos (the branch flow, commit and PR conventions, and the
+of all 11 product repos (the branch flow, commit and PR conventions, and the
 rules Claude follows when it commits and pushes). It is not the machine-
 readable policy (that is `rules/flow.json`); it is the prose a person or an
 agent reads.
@@ -341,7 +341,7 @@ commitlint or the git hooks. A consumer instead:
    <!-- shared-git-flow:end -->
    ```
 
-When this file changes, recopy it into all 8 repos in the same task, or not
+When this file changes, recopy it into all 11 repos in the same task, or not
 at all, same rule as when the section was duplicated inline. There is no
 automated resync yet; the markers exist so one can be added later without
 changing every consumer's `CLAUDE.md` again.
@@ -360,6 +360,9 @@ Verified on 2026-09-25 against each repo's `dev`, `stg` and `main` branches.
 | okroot-page | No | Same. |
 | blog-w | No | Same. |
 | luminaw-page | No | Same. |
+| kairo-back | No | Added on 09-11-2026, documentation phase. `.commitlintrc.json` extends `@lumina-w/dev-standards/commitlint`; `commit-lint.yml` and `pr-title.yml` are the terracore-page callers (`dev-standards-ref: v0.6.0`, `DEV_STANDARDS_DEPLOY_KEY`). Carries `.claude/shared-git-flow.md`. |
+| kairo-front | No | Same as kairo-back. |
+| kairo-page | No | Same as kairo-back. |
 | wavival.dev | No | Lives in the personal account (`wavival/wavival.dev`), not in the organization. Uses Husky and its own `ci.yml`. |
 
 In the repos without the package, a change to the rules here does not reach
