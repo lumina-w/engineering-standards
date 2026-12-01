@@ -129,5 +129,24 @@
         "merge"
       ]
     }
+  },
+  "required_baseline_checks": {
+    "dev": [
+      "pr-title / PR title (Conventional Commits)",
+      "commitlint / Conventional Commits",
+      "validate-base / PR base must follow dev -> stg -> main",
+      "gitleaks / Secret scan (gitleaks)",
+      "ci / gate"
+    ],
+    "stg": [
+      "validate-base / PR base must follow dev -> stg -> main",
+      "gitleaks / Secret scan (gitleaks)",
+      "ci / gate"
+    ],
+    "main": [
+      "validate-base / PR base must follow dev -> stg -> main",
+      "gitleaks / Secret scan (gitleaks)",
+      "ci / gate"
+    ]
   }
 }
