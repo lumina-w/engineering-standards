@@ -160,21 +160,17 @@ applies it to every managed repo; nothing here runs on its own.
 
 Two things worth knowing before reading it:
 
-- **Enforcement mechanism.** GitHub Rulesets, at the organization level or
-  per repo, do not enforce on private repositories below GitHub Team. The
-  organization is on GitHub Free, so `flow.json`'s `enforcement` key says
-  `classic_branch_protection`: the sync workflow applies the older branch
-  protection API instead, one repo and branch at a time. If the organization
-  ever moves to GitHub Team or higher, an organization-wide Ruleset could
-  take over the three universal rules (no deletion, no force push, a PR is
-  required) instead of setting them per repo, and `flow.json` is where that
-  change would be recorded.
+- **Enforcement mechanism.** The managed product and documentation repos use
+  classic branch protection. The policy requires pull requests without human
+  approvals, applies protection to administrators, and blocks force pushes
+  and deletion. The sync workflow applies the settings per branch after its
+  dry-run output has been reviewed.
 - **`required_checks` is per branch, not one list for all three (since
   0.5.0).** `dev` is where fresh commits land and keeps the full gate: title,
   base direction, commit format, secret scan, the stack's CI, plus the
   Python/Node security audits and CodeQL. `stg` and `main` only receive
-  already-gated merge commits promoted from the chain, so they keep just
-  `validate-base` and `ci / gate`. Each check still assumes the migrated
+  already-gated merge commits promoted from the chain, so they require
+  `validate-base`, `ci / gate` and Gitleaks. Each check still assumes the migrated
   shape: every product repo's stack CI caller job is named `ci` (calling one
   of `lumina-w/agents`' `shared-ci-*.yml`, each ending in a job named
   `gate`), secret scanning is `shared-gitleaks.yml`, and the security audits
@@ -199,10 +195,7 @@ had a place to centralize it. That document's CI/CD standard (explicit
 single source for the runtime version, fail-fast job ordering) is unchanged
 and belongs in `lumina-w/agents`, which builds the reusable workflows; its
 licensing and per-repo governance-file sections were never flow policy and
-belong wherever each repo keeps its own docs. Its two-layer Rulesets model
-(an organization baseline plus a per-repo layer) does not apply while the
-organization stays on GitHub Free: only the per-repo layer is real, so
-`flow.json` does not carry an organization-level section.
+belong wherever each repo keeps its own docs..
 
 ## Access: the repo is private
 
