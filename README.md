@@ -186,7 +186,9 @@ Two things worth knowing before reading it:
   `dev`'s list carries both `audit / npm-audit` and `audit / pnpm-audit`
   (since 0.6.0): a repo only ever wires up the one matching its own
   lockfile, and the sync workflow skips the other the same way it skips any
-  check whose shared workflow isn't called there.
+  check whose shared workflow isn't called there. The `required_baseline_checks`
+  list is the minimum required per branch; synchronization skips a branch
+  until every check in that list is detected.
 
 This file folds in and supersedes the branch-protection model that used to
 live as `docs/GOVERNANCE.md` in `terracore-page`, written before this project
