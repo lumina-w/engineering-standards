@@ -9,6 +9,7 @@
     "prefix_pattern": "<type>/<short-kebab-case-description>",
     "types": [
       "feat",
+      "feature",
       "fix",
       "chore",
       "refactor",
