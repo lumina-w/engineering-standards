@@ -197,7 +197,7 @@ had a place to centralize it. That document's CI/CD standard (explicit
 single source for the runtime version, fail-fast job ordering) is unchanged
 and belongs in `lumina-w/agents`, which builds the reusable workflows; its
 licensing and per-repo governance-file sections were never flow policy and
-belong wherever each repo keeps its own docs..
+belong wherever each repo keeps its own docs.
 
 ## Access: the repo is private
 
