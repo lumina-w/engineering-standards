@@ -1,4 +1,4 @@
-# Compliance checklist: Internal Product Integration Standard 1.0.2
+# Compliance checklist: Internal Product Integration Standard 1.1.0
 
 One column per system. A cell is ticked only when the requirement is met in
 the product's `main` branch and the evidence (file or PR) is linked in the
@@ -61,16 +61,16 @@ exists, `[ ]` not met, `n/a` not applicable.
 | IPI-LOS-06 | Signing key management | [ ] |
 | IPI-LOS-07..08 | Erasure propagation, retention | [ ] |
 | IPI-LOS-09 | Sync and access audit | [ ] |
-| IPI-LOS-10 | Staging environment | [ ] production only |
-| IPI-LOS-11 | Encryption at rest | [ ] to confirm with Railway |
+| IPI-LOS-10 | Production only (ADR-013) | [ ] staging stack without integrations |
+| IPI-LOS-11 | Encryption at rest | [ ] to confirm on the VPS (disk and backups) |
 
 ## Edge mechanism per product (IPI-SEC-08)
 
 | Product | Mechanism | Confirmed |
 |---|---|---|
-| Mikairo | Cloudflare Access service token (default) | pending Cloudflare plan |
-| TerraCore | Cloudflare Access service token (default) | pending Cloudflare plan |
-| OKRoot | Cloudflare Access service token (default) | pending Cloudflare plan |
+| Mikairo | Private network `luminaw-os-mikairo` 172.30.50.0/24, edge `404` on public hostnames (ADR-013) | pending cutover |
+| TerraCore | Private network `luminaw-os-terracore` 172.30.60.0/24, edge `404` on public hostnames (ADR-013) | pending cutover |
+| OKRoot | Private network `luminaw-os-okroot` 172.30.70.0/24, edge `404` on public hostnames (ADR-013) | pending cutover |
 
 ## Exceptions
 

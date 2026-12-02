@@ -7,7 +7,7 @@ those rules. Everything it does runs locally, on the machine where git (or a
 Claude Code agent) runs; in CI, only its commitlint config is used, through
 the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 
-- **Version:** `0.7.3` (`package.json`). Each release is a `vX.Y.Z` tag on
+- **Version:** `0.8.0` (`package.json`). Each release is a `vX.Y.Z` tag on
   `main` (see [CONTRIBUTING](CONTRIBUTING.md#releasing)); there are no GitHub
   releases. Consumers install a tag (`github:lumina-w/dev-standards#v0.6.0`)
   and their `package-lock.json` pins the tag's commit.

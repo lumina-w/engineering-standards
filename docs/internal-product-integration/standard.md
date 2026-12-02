@@ -5,10 +5,10 @@ the internal back-office. This is the canonical text; the machine-readable
 contract is `contracts/internal-commercial/v1/openapi.yaml` in this repo.
 
 - **Identifier:** LW-STD-IPI
-- **Version:** 1.0.2
+- **Version:** 1.1.0
 - **Status:** Approved by the owner on 2026-12-01.
 - **Last updated:** 2026-12-02.
-- **Decisions:** `adr/` in this directory (ADR-001 to ADR-012).
+- **Decisions:** `adr/` in this directory (ADR-001 to ADR-013).
 - **Compliance:** `compliance-checklist.md` in this directory.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in
@@ -132,10 +132,10 @@ in production.
 
 | ID | Requirement |
 |---|---|
-| IPI-SEC-08 | A network or edge authentication layer sits in front of `/internal/*`, independent of the application: a CDN service token, mutual TLS, or a private network overlay between Lúmina OS and the product. The mechanism chosen is recorded in the product's compliance checklist. |
+| IPI-SEC-08 | A network or edge authentication layer sits in front of `/internal/*`, independent of the application: a CDN service token, mutual TLS, or a private network between Lúmina OS and the product. The mechanism chosen is recorded in the product's compliance checklist. On the shared VPS the mechanism is the private network `luminaw-os-<product>` of ADR-013, one per product, joined only by the production Lúmina OS callers and the product's production proxy. |
 | IPI-SEC-09 | The reverse proxy has a dedicated location for `/internal/` that enforces the edge layer, applies its own rate limit and never falls through to the frontend or the public API location. |
-| IPI-SEC-10 | The origin accepts inbound HTTPS only from the CDN or overlay network; the internal namespace is never reachable on a hostname that bypasses the edge layer. |
-| IPI-SEC-11 | TLS 1.2 or later end to end (CDN to origin included, certificate validated) and HSTS on the hostname. |
+| IPI-SEC-10 | The origin accepts inbound HTTPS only from the CDN or overlay network; the internal namespace is never reachable on a hostname that bypasses the edge layer. On the shared VPS the shared edge answers `404` to `/internal/` on every public hostname, and the product proxy allows `/internal/` only from its `luminaw-os-<product>` subnet. |
+| IPI-SEC-11 | TLS 1.2 or later end to end (CDN to origin included, certificate validated) and HSTS on the hostname. Exception: traffic on a private bridge network that never leaves the host (ADR-013) MAY use plain HTTP. |
 
 ### 5.4 Abuse protection
 
@@ -149,7 +149,7 @@ in production.
 | ID | Requirement |
 |---|---|
 | IPI-SEC-14 | Every internal request is logged to an append-only audit store kept for at least 1 year: time, `kid`, `jti`, scope, path, status, record count, latency. Tokens are never logged. |
-| IPI-SEC-15 | Each environment has its own key pair, audiences, base URLs and data. A staging consumer never reaches a production producer and the reverse is rejected by `aud` and `iss`. |
+| IPI-SEC-15 | The internal API is enabled only in production (ADR-013): non-production deployments of a product keep `/internal/` disabled and non-production Lúmina OS has no integrations. Production has its own key pair, audiences, base URLs and data, and any other `aud` or `iss` is rejected. |
 | IPI-SEC-16 | No key or secret is committed. Variable names are documented in `.env.example`. CI runs secret scanning and dependency scanning in every repo that implements the standard. |
 
 ### 5.6 Recommended
@@ -157,7 +157,7 @@ in production.
 | ID | Level | Requirement |
 |---|---|---|
 | IPI-SEC-17 | SHOULD | Alert on spikes of `401`/`403` on `/internal/`. |
-| IPI-SEC-18 | SHOULD | Run a DAST baseline (for example OWASP ZAP) against the staging internal namespace before the first production enablement and after each MAJOR. |
+| IPI-SEC-18 | SHOULD | Run a DAST baseline (for example OWASP ZAP) against a non-production instance of the internal namespace (local or CI) before the first production enablement and after each MAJOR. |
 
 ## 6. Data requirements
 
@@ -288,7 +288,7 @@ There is no write scope in contract v1.
 | IPI-LOS-07 | MUST | `account.erased` is propagated to every table and derived store within 30 days (target 72 hours); only pseudonymous financial facts required by law remain. |
 | IPI-LOS-08 | MUST | Retention: events and payments for the legal accounting period, sync runs 180 days, organization contacts until erasure or 24 months after churn. Values are confirmed by legal review. |
 | IPI-LOS-09 | MUST | Every sync run and every staff access to account-level data is logged; logs are kept at least 1 year. |
-| IPI-LOS-10 | MUST | A staging environment of Lúmina OS exists and talks only to staging producers. |
+| IPI-LOS-10 | MUST | Only production Lúmina OS talks to producers, and only to production producers (ADR-013). A staging environment of Lúmina OS MAY exist for the application itself, with no integrations configured. |
 | IPI-LOS-11 | MUST | The database and its backups are encrypted at rest. |
 
 ## 11. Derived indicators
@@ -302,7 +302,7 @@ dashboards show that date.
 ## 12. Compliance
 
 - A product is compliant when every MUST of sections 4 to 6 is met, the
-  shared contract test kit passes against its staging environment, and the
+  shared contract test kit passes against a local or CI instance, and the
   product's row in `compliance-checklist.md` is signed off in a PR.
 - Lúmina OS is compliant when every MUST of sections 9 and 10 is met.
 - An exception needs an ADR in the product's docs with an owner and an expiry
@@ -322,6 +322,7 @@ dashboards show that date.
 
 | Version | Date | Change |
 |---|---|---|
+| 1.1.0 | 2026-12-02 | ADR-013: Lúmina OS moved to the shared VPS. Default edge layer is a private network per product (`luminaw-os-<product>`) instead of Cloudflare Access; the shared edge denies `/internal/` on public hostnames; plain HTTP allowed on that host-local network; the internal API is production only (IPI-SEC-15, IPI-LOS-10 relaxed, test kit and DAST run against local or CI). Relaxes requirements only, so a 1.0.x product stays compliant. Contract unchanged (1.0.2). |
 | 1.0.2 | 2026-12-02 | Clarification IPI-API-04: the `405` answer carries code `method_not_allowed`, added to the `Problem.code` catalogue (the catalogue had no code for it, so the Mikairo pilot answered `invalid_parameter`). Products on 1.0.1 that answer `405` remain compliant once they switch the code. |
 | 1.0.1 | 2026-12-02 | Clarification IPI-DATA-04a: the event cursor must be gap-free in commit order (found while designing the Mikairo pilot, which already solved the same problem for its sync pull). No contract shape change. |
 | 1.0.0 | 2026-12-01 | First approved version. |
