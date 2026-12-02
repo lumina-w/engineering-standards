@@ -35,8 +35,8 @@ Last updated: 2026-10-02.
 ## Choosing the next version
 
 The increment comes from the Conventional Commit type of every change that
-reached `main` since the previous tag. Squash merges make the PR title the commit
-on `dev`, so the PR titles are the source.
+reached `main` since the previous tag. Each PR lands on `dev` with a merge commit that carries its title, so the
+PR titles are the source.
 
 | Change | Increment | Example |
 |---|---|---|

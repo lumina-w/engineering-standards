@@ -25,7 +25,7 @@
   "branches": {
     "dev": {
       "receives_from": null,
-      "merge_method_into_this_branch": "squash",
+      "merge_method_into_this_branch": "merge",
       "require_branch_up_to_date": true,
       "required_approving_review_count": 0,
       "restrict_deletion": true,
@@ -71,7 +71,7 @@
       "enforce_admins": true
     }
   },
-  "merge_method_note": "dev -> stg and stg -> main use a merge commit, not squash: squash drops the source branch's history, so a later edit to lines a promotion already carried conflicts on the next promotion PR, and GitHub runs no checks on a conflicting PR.",
+  "merge_method_note": "Every merge uses a merge commit, never a squash (owner decision of 2026-12-02 for PRs into dev). For dev -> stg and stg -> main it is also required: a squash drops the source branch's history, so a later edit to lines a promotion already carried conflicts on the next promotion PR, and GitHub runs no checks on a conflicting PR.",
   "required_checks": {
     "dev": [
       "pr-title / PR title (Conventional Commits)",
@@ -120,7 +120,7 @@
     "delete_head_branches_on_merge": true,
     "allowed_merge_methods": {
       "dev": [
-        "squash"
+        "merge"
       ],
       "stg": [
         "merge"
