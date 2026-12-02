@@ -5,7 +5,7 @@ the internal back-office. This is the canonical text; the machine-readable
 contract is `contracts/internal-commercial/v1/openapi.yaml` in this repo.
 
 - **Identifier:** LW-STD-IPI
-- **Version:** 1.0.1
+- **Version:** 1.0.2
 - **Status:** Approved by the owner on 2026-12-01.
 - **Last updated:** 2026-12-02.
 - **Decisions:** `adr/` in this directory (ADR-001 to ADR-012).
@@ -79,7 +79,7 @@ requirement.
 | IPI-API-01 | MUST | Serve the internal API under `/internal/commercial/v{MAJOR}/`, outside the public API routes. |
 | IPI-API-02 | MUST | Implement `GET /meta`, `GET /health`, `GET /accounts`, `GET /accounts/{account_id}`, `GET /events` and `GET /activity/daily`. |
 | IPI-API-03 | MUST | If the product sells anything, also implement `GET /plans`, `GET /subscriptions` and `GET /payments`, and declare them in `/meta.capabilities`. A product without billing answers `404` with code `capability_not_supported` on them. |
-| IPI-API-04 | MUST | Allow only `GET` and `HEAD`. Any other method answers `405`. |
+| IPI-API-04 | MUST | Allow only `GET` and `HEAD`. Any other method answers `405` with code `method_not_allowed` and an `Allow: GET, HEAD` header. |
 | IPI-API-05 | MUST | Return exactly the fields of the contract schema. Unknown fields MUST NOT be returned. |
 | IPI-API-06 | MUST | Use JSON in UTF-8, RFC 3339 timestamps in UTC, ISO 4217 currency codes, integer minor units for money, ISO 3166-1 alpha-2 country codes. |
 | IPI-API-07 | MUST | Paginate with an opaque `cursor` and `limit` (default 100, max 500); every page carries `next_cursor` and `has_more`. |
@@ -322,5 +322,6 @@ dashboards show that date.
 
 | Version | Date | Change |
 |---|---|---|
+| 1.0.2 | 2026-12-02 | Clarification IPI-API-04: the `405` answer carries code `method_not_allowed`, added to the `Problem.code` catalogue (the catalogue had no code for it, so the Mikairo pilot answered `invalid_parameter`). Products on 1.0.1 that answer `405` remain compliant once they switch the code. |
 | 1.0.1 | 2026-12-02 | Clarification IPI-DATA-04a: the event cursor must be gap-free in commit order (found while designing the Mikairo pilot, which already solved the same problem for its sync pull). No contract shape change. |
 | 1.0.0 | 2026-12-01 | First approved version. |

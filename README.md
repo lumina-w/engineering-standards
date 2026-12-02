@@ -26,7 +26,7 @@ the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 | `setup.sh` | Installer: detects the repo's hook manager and wires layers 1 and 2. |
 | `docs/claude-git-flow.md` | Canonical text of the `CLAUDE.md` "Shared git flow" section, prose for a human or an agent, not machine-readable. See [Shared CLAUDE.md text](#shared-claudemd-text). |
 | `docs/release-standard.md` | Canonical release and versioning standard of the product repos: tag and version format, how the next version is chosen, the changelog shape and the `Release` workflow checks. Implemented by `shared-release.yml` in `lumina-w/agents`. Prose, not machine-readable. |
-| `docs/internal-product-integration/` | Internal Product Integration Standard (LW-STD-IPI 1.0.1): how products expose commercial and operational data to Lúmina OS. Holds the standard, the ADRs and the per-product compliance checklist. Prose, not machine-readable. |
+| `docs/internal-product-integration/` | Internal Product Integration Standard (LW-STD-IPI 1.0.2): how products expose commercial and operational data to Lúmina OS. Holds the standard, the ADRs and the per-product compliance checklist. Prose, not machine-readable. |
 | `contracts/internal-commercial/v1/` | OpenAPI 3.1 contract of that standard (`openapi.yaml`) and its checksum (`SHA256SUMS`). Products copy both byte-identical. |
 
 The only runtime dependency is `@commitlint/config-conventional` (`^21`).

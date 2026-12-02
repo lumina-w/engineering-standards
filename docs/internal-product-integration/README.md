@@ -5,8 +5,8 @@ Approved on 2026-12-01.
 
 | File | What it is |
 |---|---|
-| [`standard.md`](standard.md) | The Internal Product Integration Standard (LW-STD-IPI) 1.0.1: requirements MUST, SHOULD and MAY. |
-| [`../../contracts/internal-commercial/v1/openapi.yaml`](../../contracts/internal-commercial/v1/openapi.yaml) | OpenAPI 3.1 contract v1.0.1. `SHA256SUMS` next to it holds its checksum. |
+| [`standard.md`](standard.md) | The Internal Product Integration Standard (LW-STD-IPI) 1.0.2: requirements MUST, SHOULD and MAY. |
+| [`../../contracts/internal-commercial/v1/openapi.yaml`](../../contracts/internal-commercial/v1/openapi.yaml) | OpenAPI 3.1 contract v1.0.2. `SHA256SUMS` next to it holds its checksum. |
 | [`adr/`](adr/) | Architecture decision records ADR-001 to ADR-012. |
 | [`compliance-checklist.md`](compliance-checklist.md) | Per-product compliance status, edge mechanism and exceptions. |
 
