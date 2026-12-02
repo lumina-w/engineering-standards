@@ -7,7 +7,7 @@ Approved on 2026-12-01.
 |---|---|
 | [`standard.md`](standard.md) | The Internal Product Integration Standard (LW-STD-IPI) 1.0.2: requirements MUST, SHOULD and MAY. |
 | [`../../contracts/internal-commercial/v1/openapi.yaml`](../../contracts/internal-commercial/v1/openapi.yaml) | OpenAPI 3.1 contract v1.0.2. `SHA256SUMS` next to it holds its checksum. |
-| [`adr/`](adr/) | Architecture decision records ADR-001 to ADR-012. |
+| [`adr/`](adr/) | Architecture decision records ADR-001 to ADR-013. |
 | [`compliance-checklist.md`](compliance-checklist.md) | Per-product compliance status, edge mechanism and exceptions. |
 
 ## Approved decisions
@@ -15,7 +15,8 @@ Approved on 2026-12-01.
 | Topic | Decision | Where |
 |---|---|---|
 | Service authentication | Short-lived JWT client assertion signed by Lúmina OS (EdDSA or ES256), audience per product and environment, scopes, single-use `jti` | ADR-004, standard 5.1 |
-| Network isolation | Three layers: edge authentication on `/internal/*` (default Cloudflare Access service token), dedicated proxy location, application assertion; origin ingress only from the CDN or overlay | ADR-005, standard 5.3 |
+| Network isolation | Three layers: a private network per product on the shared VPS (`luminaw-os-<product>`, the shared edge denies `/internal/` publicly), a dedicated proxy location allowing only that subnet, and the application assertion | ADR-005, ADR-013, standard 5.3 |
+| Environments | The internal API runs only between production environments; staging has no integrations | ADR-013, standard 5.5 |
 | Integration contract | `/internal/commercial/v1`, read-only, contract-first with checksummed copies | ADR-003, ADR-011, contract |
 | Data authorized for sharing | Opaque ids, commercial facts, daily aggregates; no domain, health or B2C personal data; organization billing contact only under `commercial.contacts:read` | ADR-007, standard 6.5 |
 | Synchronization | Lúmina OS pulls a transactional outbox every 5 minutes, hourly incremental and daily full reconciliation | ADR-002, ADR-008, standard 9 |
