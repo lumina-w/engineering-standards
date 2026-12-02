@@ -5,11 +5,14 @@ the internal back-office. This is the canonical text; the machine-readable
 contract is `contracts/internal-commercial/v1/openapi.yaml` in this repo.
 
 - **Identifier:** LW-STD-IPI
-- **Version:** 1.1.0
-- **Status:** Approved by the owner on 2026-12-01.
+- **Version:** 1.2.0
+- **Status:** Approved by the owner on 2026-12-01; 1.2.0 approved on 2026-12-02.
 - **Last updated:** 2026-12-02.
-- **Decisions:** `adr/` in this directory (ADR-001 to ADR-013).
+- **Decisions:** `adr/` in this directory (ADR-001 to ADR-015).
 - **Compliance:** `compliance-checklist.md` in this directory.
+- **Normative companions:** `commercial-model.md` (definitions and
+  indicator formulas), `data-governance.md` (data classification, purpose,
+  retention). Informative: `threat-model.md`.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in
 RFC 2119. Requirement IDs are stable: they are referenced by the compliance
@@ -52,7 +55,8 @@ requirement.
   non-compliant. MINOR: a new optional requirement, resource or field.
   PATCH: a clarification.
 - A MAJOR version keeps the previous MAJOR supported for at least 6 months.
-- Changes follow this repo's workflow (branch, PR to `main`, tag).
+- Changes follow this repo's workflow (branch, PR to `main`, tag) and
+  section 20.
 
 ### 3.2 The contract
 
@@ -93,7 +97,7 @@ requirement.
 | ID | Level | Requirement |
 |---|---|---|
 | IPI-API-12 | MAY | Implement optional resources added in later MINOR versions and declare them in `capabilities`. |
-| IPI-API-13 | MAY | Send a data-free signed "nudge" to Lúmina OS so it pulls earlier (section 9). |
+| IPI-API-13 | MAY | Send a data-free signed "nudge" to Lúmina OS so it pulls earlier (section 16). |
 
 ### 4.3 Reduced profile (blog and lead store)
 
@@ -164,7 +168,10 @@ in production.
 ### 6.1 Vocabulary
 
 Every producer uses these meanings. Each product documents, in its own docs,
-how its models map to them and which actions count as activity.
+how its models map to them and which actions count as activity. The full set
+of commercial definitions (subscription, payment and customer states,
+reactivated customer, normalization rules) is in `commercial-model.md`; this
+table is its summary.
 
 | Term | Definition |
 |---|---|
@@ -178,6 +185,7 @@ how its models map to them and which actions count as activity.
 | Paying customer | An account with a subscription in `active` or `past_due`, on a plan with `is_paid=true`, with `billing_source` `provider` or `manual`, and at least one `succeeded` payment. |
 | Licensed customer | An account entitled to a paid plan through `billing_source=license`. Counted as a customer, never as a paying customer, and excluded from revenue metrics. |
 | Churned customer | A former paying customer whose subscription reached `canceled` or `expired` and did not return to `active` within the period observed. |
+| Reactivated customer | A churned customer whose subscription returns to `active` (`subscription.reactivated`). |
 | Deleted account | An account erased by request or by retention policy. Only a pseudonymous tombstone remains. |
 
 ### 6.2 Subscription status
@@ -204,23 +212,19 @@ A producer emits every type that applies to it: `account.created`,
 
 ### 6.5 Authorized data
 
-| May be shared | Never shared |
-|---|---|
-| Opaque account, subscription and payment ids | Sequential database ids |
-| Account type, status, creation, update and deletion times | Domain data of the product (farm records, food scans, habits, logs, finance) |
-| Country | Health or any other special-category data |
-| Members count of an organization | Names or emails of `individual` accounts |
-| Plan, subscription and payment facts of the contract | Card numbers, payment tokens, provider secrets, raw provider payloads |
-| First-touch acquisition (source, medium, campaign) | IP addresses, user agents, geolocation |
-| Daily activity aggregates and feature adoption counts | Per-user activity or free text written by users |
-| Organization display name and billing contact name and email, only under `commercial.contacts:read` | Credentials, sessions, OAuth tokens |
+Data is classified in four tiers in `data-governance.md`: authorized,
+authorized under conditions, restricted and prohibited. Only the first two
+tiers leave a product, and the second only when its condition holds. The
+prohibited tier always includes credentials, payment instrument data, raw
+provider payloads, health and other special-category data, product domain
+data and free text written by users.
 
 ### 6.6 Data rules
 
 | ID | Level | Requirement |
 |---|---|---|
 | IPI-DATA-01 | MUST | Every entity has an opaque, stable `id` (UUID recommended). A product whose primary keys are sequential adds a separate opaque id. |
-| IPI-DATA-02 | MUST | Only data in the "May be shared" column of section 6.5 leaves the product. |
+| IPI-DATA-02 | MUST | Only data of the authorized tier, and of the conditional tier when its condition holds, leaves the product (`data-governance.md`). |
 | IPI-DATA-03 | MUST | The internal API has its own allowlist serializers. Public serializers are never reused or subclassed. A test asserts the exact set of keys of every response. |
 | IPI-DATA-04 | MUST | Every event of section 6.4 that applies is written to an append-only outbox in the same database transaction as the state change, with a monotonically increasing `sequence` and a UUID `event_id`. |
 | IPI-DATA-04a | MUST | The event cursor is gap-free in commit order: `/events` never returns an event while an event with a lower `sequence` can still commit. A database sequence alone does not guarantee it, because values are allocated at write time, not at commit, so two concurrent transactions can commit out of order and a consumer would move its cursor past an event it never received. Accepted technique: writers take one transaction-level lock before allocating `sequence` (for example a PostgreSQL advisory lock dedicated to the outbox), and readers return only events up to the committed watermark read under the same lock. |
@@ -272,7 +276,7 @@ There is no write scope in contract v1.
 | IPI-SYNC-04 | MUST | Retries use exponential backoff with jitter (at most 5 attempts), honour `Retry-After` and never retry a `4xx` other than `408` and `429`. Timeouts: 10 seconds to connect and to read. |
 | IPI-SYNC-05 | MUST | No user-facing page of Lúmina OS calls a producer synchronously; dashboards read only Lúmina OS's own store. |
 | IPI-SYNC-06 | MUST | On `cursor_expired` Lúmina OS runs a full reconciliation before resuming events. |
-| IPI-SYNC-07 | SHOULD | Lúmina OS alerts when a source has no successful event pull for 30 minutes or the daily drift exceeds 0.5 percent. |
+| IPI-SYNC-07 | SHOULD | Lúmina OS alerts when a source has no successful event pull for 30 minutes or the daily drift exceeds 0.5 percent (section 15.1). |
 | IPI-SYNC-08 | MAY | A producer sends a nudge (`product`, `latest_sequence`, signed) to trigger an immediate pull. The nudge carries no commercial data. |
 
 ## 10. Consumer requirements (Lúmina OS storage and security)
@@ -289,22 +293,28 @@ There is no write scope in contract v1.
 | IPI-LOS-08 | MUST | Retention: events and payments for the legal accounting period, sync runs 180 days, organization contacts until erasure or 24 months after churn. Values are confirmed by legal review. |
 | IPI-LOS-09 | MUST | Every sync run and every staff access to account-level data is logged; logs are kept at least 1 year. |
 | IPI-LOS-10 | MUST | Only production Lúmina OS talks to producers, and only to production producers (ADR-013). A staging environment of Lúmina OS MAY exist for the application itself, with no integrations configured. |
-| IPI-LOS-11 | MUST | The database and its backups are encrypted at rest. |
+| IPI-LOS-11 | MUST | Every copy of the database that leaves the database process (backups, dumps, exports) is encrypted before it is written, to a key whose private part is not on the same host. The live volume SHOULD be encrypted at rest, and MUST be before `commercial.contacts:read` is granted to any product or a second consumer is added (ADR-013 amendment). |
+| IPI-LOS-12 | MUST | At least one encrypted backup copy is kept off the host, and a restore into an isolated database is tested after every change to the backup procedure and at least every 6 months. |
 
 ## 11. Derived indicators
 
 Producers MUST NOT expose derived revenue metrics. Lúmina OS computes MRR,
-ARR, churn, retention, conversion and adoption from replicated facts and keeps
-the metric catalogue (definitions and versions) in its own repo. Indicators
-that need history are valid only from each product's outbox go-live date, and
-dashboards show that date.
+ARR, churn, retention, conversion, revenue, growth and adoption from
+replicated facts, with the definitions and formulas of `commercial-model.md`
+(ADR-014). Its metric catalogue records the definition version of every
+stored value. Indicators that need history are valid only from each
+product's outbox go-live date, and dashboards show that date.
 
 ## 12. Compliance
 
-- A product is compliant when every MUST of sections 4 to 6 is met, the
-  shared contract test kit passes against a local or CI instance, and the
-  product's row in `compliance-checklist.md` is signed off in a PR.
-- Lúmina OS is compliant when every MUST of sections 9 and 10 is met.
+- A product is compliant when every MUST of sections 4 to 6, of
+  `data-governance.md` and of section 17 is met in its `main` branch, its own
+  tests cover the checks of section 17 in CI against a local or CI instance,
+  and the product's row in `compliance-checklist.md` is signed off in a PR.
+  The shared contract test kit (IPI-TEST-12) replaces the product's own
+  checks once it exists.
+- Lúmina OS is compliant when every MUST of sections 9, 10, 15 and 17 that
+  applies to it is met.
 - An exception needs an ADR in the product's docs with an owner and an expiry
   date, and is listed in the checklist.
 - The checklist is reviewed every quarter and after each MAJOR.
@@ -318,10 +328,186 @@ dashboards show that date.
   (IPI-DATA-09, IPI-DATA-11).
 - **Later:** blog and lead store in the reduced profile.
 
+## 14. Reference architecture
+
+```
+                 Internet
+                    |
+          shared edge (80/443)  -- answers 404 to /internal/ on public hosts
+            |        |       |
+   product A proxy  ...   Lúmina OS web  <-- staff (roles, MFA)
+   public :80/443                |
+   internal :8081 <---- luminaw-os-<product> private network ---- Lúmina OS sync
+        |   (allows only that subnet,                              (pull every 5 min,
+        |    sets the hop header)                                   hourly, daily)
+   product app ---- product database                         Lúmina OS database
+   (outbox, allowlist serializers,                           (facts, immutable events,
+    assertion check, audit)                                   versioned indicators)
+```
+
+| System | Responsibility | Never does |
+|---|---|---|
+| Product | Source of truth of its accounts, plans, subscriptions, payments, events and activity; writes the outbox; serves the internal API; enforces sections 4 to 6 | Compute revenue metrics; call Lúmina OS for data; hold a Lúmina OS credential |
+| Lúmina OS | Pulls, stores and reconciles facts; computes indicators; controls staff access | Write into a product; call a product from a user-facing page |
+| Shared edge | Public TLS termination and routing; `404` on `/internal/` | Route internal traffic |
+| Payment provider | Source of payment outcomes for the product | Talk to Lúmina OS |
+
+| Entity | Source of truth |
+|---|---|
+| Account, user counts, activity | Product |
+| Plan and price | Product backend (never the landing page) |
+| Subscription and its state | Product (fed by its payment provider when it has one) |
+| Payment | Product's stored record, verified against the provider (IPI-DATA-11) |
+| Event history | Product outbox, copied immutably by Lúmina OS |
+| Indicators | Lúmina OS |
+| FX rates | Banco de la República TRM, stored by Lúmina OS |
+
+Product-specific code lives only in the product (its mapping to the
+contract). Lúmina OS has no per-product adapter: it reads one contract and
+learns each product's resources from `/meta.capabilities`.
+
+**Unavailability.** A product outage stops only its own source in Lúmina OS
+(per-source isolation, circuit breaker); dashboards keep showing the last
+replicated data with its freshness. A Lúmina OS outage has no effect on
+products. After recovery Lúmina OS resumes from its stored cursor, or runs a
+full reconciliation on `cursor_expired`.
+
+**Evolution.** New data arrives as optional fields or resources in a contract
+MINOR. A second consumer, write operations, data webhooks or a broker each
+need an ADR. A product that leaves the shared VPS needs a new edge layer
+from IPI-SEC-08 before it stays integrated.
+
+## 15. Operations
+
+### 15.1 Observability
+
+| ID | Level | Requirement |
+|---|---|---|
+| IPI-OBS-01 | MUST | A producer's `/health` reports `ok` or `degraded` from its own checks (database reachable, outbox writable), without calling other systems. |
+| IPI-OBS-02 | MUST | Lúmina OS records every sync run: source, kind, start, end, records read and applied, drift, outcome and error code. |
+| IPI-OBS-03 | MUST | Lúmina OS shows, to `admin` only, the status of every source: last successful pull per kind, cursor, open circuit, last drift. |
+| IPI-OBS-04 | SHOULD | Alerts reach the owner by email until a monitoring stack exists: no successful event pull for 30 minutes, daily drift over 0.5 percent, failed daily reconciliation, spike of `401` or `403` on `/internal/` (IPI-SEC-17), circuit open for more than 1 hour. |
+| IPI-OBS-05 | SHOULD | A producer returns a `request_id` in every problem response and logs it with the audit row, so a failed sync can be traced on both sides. |
+
+### 15.2 Error handling
+
+| ID | Level | Requirement |
+|---|---|---|
+| IPI-ERR-01 | MUST | A producer answers only the codes of the contract's `Problem.code` catalogue with their status: `400` `invalid_parameter`, `invalid_cursor`, `range_too_large`; `401` `unauthenticated`, `token_expired`, `invalid_audience`, `unknown_key`, `replayed_token`; `403` `insufficient_scope`; `404` `not_found`, `capability_not_supported`; `405` `method_not_allowed`; `410` `cursor_expired`; `429` `rate_limited`; `500` `internal_error`; `503` `unavailable`. |
+| IPI-ERR-02 | MUST | A `5xx` problem carries no detail beyond its code and `request_id`. |
+| IPI-ERR-03 | MUST | Lúmina OS treats `401` and `403` as a configuration fault: it stops the source, records the run as failed and does not retry until an admin acts. |
+| IPI-ERR-04 | MUST | Lúmina OS handles `410` by a full reconciliation (IPI-SYNC-06), `429` by honouring `Retry-After`, and `5xx`, `408` and network errors by the retry policy of IPI-SYNC-04. Any other `4xx` fails the run without retry. |
+| IPI-ERR-05 | MUST | A record that fails validation in Lúmina OS (unknown enum value in a status field, missing required field) fails the batch; the cursor does not move past it. |
+
+### 15.3 Credential compromise procedure
+
+1. Generate a new key pair in Lúmina OS production; add its public key to
+   every product's configuration as a second `kid`.
+2. Switch Lúmina OS to sign with the new key; confirm one successful pull per
+   product.
+3. Remove the compromised `kid` from every product's configuration and
+   restart the product application.
+4. Review the products' internal request audit (IPI-SEC-14) for requests
+   signed with the compromised `kid` since the suspected time; record the
+   finding.
+5. If replicated data may have left Lúmina OS, follow the incident procedure
+   of `data-governance.md` section 5.
+6. Record the incident and the rotation date in the compliance checklist.
+
+Routine rotation follows steps 1 to 3 every 90 days (IPI-LOS-06).
+
+## 16. Events and webhooks
+
+| ID | Level | Requirement |
+|---|---|---|
+| IPI-EVT-01 | MUST NOT | A producer pushes commercial data to Lúmina OS. Events travel only through the pulled `/events` feed (ADR-002). |
+| IPI-EVT-02 | MAY | A producer sends a nudge: `POST` to the Lúmina OS nudge endpoint over the private network, body `{product, latest_sequence}`, signed with the producer's own Ed25519 key (60-second assertion, single-use `jti`). Lúmina OS holds the producer's public key, rate limits the endpoint, ignores anything unauthenticated and only schedules an earlier pull. |
+| IPI-EVT-03 | MAY | Lúmina OS sends outbound notifications (alerts, CRM updates) to tools it uses. A notification carries ids, aggregates or alert text only; personal data requires the destination to be covered by `data-governance.md` and an ADR. |
+| IPI-EVT-04 | MUST | An event type is added only in a contract MINOR, and consumers ignore unknown types (section 3.2). |
+
+## 17. Testing requirements
+
+Each product runs these checks in CI against a local or CI instance, never
+against production (IPI-SEC-15).
+
+| ID | Level | Check |
+|---|---|---|
+| IPI-TEST-01 | MUST | Negative authentication matrix on every internal endpoint: no token, expired, wrong `aud`, wrong `iss`, unknown `kid`, replayed `jti`, missing scope, valid user session, valid user JWT. All fail with the codes of IPI-ERR-01. |
+| IPI-TEST-02 | MUST | Exact key set of every response object against the contract schema (IPI-API-05, IPI-DATA-03). |
+| IPI-TEST-03 | MUST | No `/internal/` path in any public schema or docs (IPI-API-10). |
+| IPI-TEST-04 | MUST | Every method other than `GET` and `HEAD` answers `405` with `Allow`; error bodies are valid `Problem` objects. |
+| IPI-TEST-05 | MUST | Network: the proxy configuration answers `404` to `/internal/` on public hosts and denies `/internal/` from outside the private subnet (configuration test or local container test). |
+| IPI-TEST-06 | MUST | Pagination, `updated_since` ordering by `(updated_at, id)`, `cursor_expired` after retention. |
+| IPI-TEST-07 | MUST | Lúmina OS: role permissions per view, MFA enforced, fail-closed settings (`check --deploy`). |
+| IPI-TEST-08 | MUST | Outbox: each state transition emits exactly one event in the same transaction; the cursor stays gap-free under concurrent writers. |
+| IPI-TEST-09 | MUST | Erasure: after erasure the account is a tombstone and `account.erased` exists; payments survive (IPI-DATA-07, 08). |
+| IPI-TEST-10 | MUST | Contract copy checksum verified in CI (IPI-API-11). |
+| IPI-TEST-11 | SHOULD | DAST baseline against a local instance before first production enablement and after each MAJOR (IPI-SEC-18). |
+| IPI-TEST-12 | SHOULD | Once the shared contract test kit exists, run it in CI; it replaces the product's own version of IPI-TEST-01 to 06. |
+
+## 18. Acceptance criteria
+
+A producer is enabled in production when all of these hold:
+
+1. Its compliance checklist row is signed off (section 12).
+2. Its privacy notice names the purpose of `data-governance.md` section 1.
+3. Its production proxy is on `luminaw-os-<product>` and a request to
+   `/internal/` on its public hostname from outside the VPS answers `404`
+   (one non-intrusive request).
+4. Lúmina OS production holds the signing key and the product holds the
+   public key; the feature flag is on.
+5. The first full reconciliation in Lúmina OS ends with zero drift.
+
+The integration of a product is accepted when, after 7 days of production
+sync, there is no unexplained drift, no failed run without an explanation,
+and an erasure test on an account created for that purpose propagated within
+72 hours.
+
+## 19. Onboarding a new product
+
+1. Map the product's models to the vocabulary and states
+   (`commercial-model.md`) and list its qualifying activity actions in its
+   own docs.
+2. Classify every field to expose (`data-governance.md`); anything outside
+   the authorized tiers stops here.
+3. Fix blocking defects first: payments that cascade, provider events not
+   stored, sequential ids (IPI-DATA-01, 08, 09, 11).
+4. Add the outbox and the synthetic go-live events (IPI-DATA-04 to 06).
+5. Copy the contract with its checksum and implement the resources its
+   capabilities require (sections 4, 6, 7, 8).
+6. Add the internal proxy server on the private network (section 5.3,
+   ADR-013).
+7. Implement the checks of section 17 in CI.
+8. Fill the product's column of the compliance checklist with evidence.
+9. Add the product as a source in Lúmina OS (configuration only).
+10. Enable in production following section 18.
+
+## 20. Maintenance and evolution
+
+### 20.1 Changes to this standard or the contract
+
+- A change is a PR to `main` of this repo with the version bump of section 3
+  and a change history row; a changed decision also needs an ADR or an ADR
+  amendment. The repo is tagged after the merge.
+- A contract release updates `SHA256SUMS`; producers and Lúmina OS copy the
+  new file in coordinated PRs.
+- The compliance checklist is reviewed every quarter and after each MAJOR;
+  exceptions carry an owner and an expiry date.
+
+### 20.2 Deprecation
+
+| ID | Level | Requirement |
+|---|---|---|
+| IPI-DEP-01 | MUST | A field, parameter or resource is deprecated only in a MINOR: OpenAPI `deprecated: true` and a change history row naming its replacement. |
+| IPI-DEP-02 | SHOULD | A producer adds `Deprecation` (RFC 9745) and `Sunset` (RFC 8594) headers on responses of deprecated resources. |
+| IPI-DEP-03 | MUST | Removal happens only in the next MAJOR, at least 6 months after the deprecation, and only after Lúmina OS has stopped reading the item. |
+| IPI-DEP-04 | MUST | During a MAJOR transition a producer serves both `/v{N}` and `/v{N+1}` for at least 6 months (section 3.1). |
+
 ## Change history
 
 | Version | Date | Change |
 |---|---|---|
+| 1.2.0 | 2026-12-02 | Phase 2 completion (ADR-014, ADR-015, amendments to ADR-011 and ADR-013): `commercial-model.md` (definitions, normalization, indicator formulas) and `data-governance.md` (four data tiers, purpose, retention, IPI-GOV-*) become normative; `threat-model.md` replaces the Phase 1 model; new sections 14 to 20 (reference architecture, observability IPI-OBS-*, error handling IPI-ERR-*, compromise procedure, events and webhooks IPI-EVT-*, testing IPI-TEST-*, acceptance, onboarding, maintenance and deprecation IPI-DEP-*); compliance no longer depends on the unbuilt shared test kit; IPI-LOS-11 reworded and IPI-LOS-12 added (encrypted off-host backups). New MUSTs apply to products at their production enablement; no product is enabled yet. Contract unchanged (1.0.2). |
 | 1.1.0 | 2026-12-02 | ADR-013: Lúmina OS moved to the shared VPS. Default edge layer is a private network per product (`luminaw-os-<product>`) instead of Cloudflare Access; the shared edge denies `/internal/` on public hostnames; plain HTTP allowed on that host-local network; the internal API is production only (IPI-SEC-15, IPI-LOS-10 relaxed, test kit and DAST run against local or CI). Relaxes requirements only, so a 1.0.x product stays compliant. Contract unchanged (1.0.2). |
 | 1.0.2 | 2026-12-02 | Clarification IPI-API-04: the `405` answer carries code `method_not_allowed`, added to the `Problem.code` catalogue (the catalogue had no code for it, so the Mikairo pilot answered `invalid_parameter`). Products on 1.0.1 that answer `405` remain compliant once they switch the code. |
 | 1.0.1 | 2026-12-02 | Clarification IPI-DATA-04a: the event cursor must be gap-free in commit order (found while designing the Mikairo pilot, which already solved the same problem for its sync pull). No contract shape change. |
