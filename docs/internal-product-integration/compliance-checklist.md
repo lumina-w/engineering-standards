@@ -1,4 +1,4 @@
-# Compliance checklist: Internal Product Integration Standard 1.0.1
+# Compliance checklist: Internal Product Integration Standard 1.0.2
 
 One column per system. A cell is ticked only when the requirement is met in
 the product's `main` branch and the evidence (file or PR) is linked in the
