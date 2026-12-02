@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: Lumina W Internal Commercial API
-  version: 1.0.0
+  version: 1.0.1
   summary: Read-only machine-to-machine contract between Lumina W products and Lumina OS.
   description: |
-    Contract v1 of the Lumina W Internal Product Integration Standard (LW-STD-IPI 1.0.0,
+    Contract v1 of the Lumina W Internal Product Integration Standard (LW-STD-IPI 1.0.1,
     `docs/internal-product-integration/standard.md` in lumina-w/dev-standards).
 
     Every product (TerraCore, OKRoot, Mikairo, and future ones) serves this contract under
@@ -41,7 +41,7 @@ tags:
   - name: events
   - name: activity
 x-standard: LW-STD-IPI
-x-standard-version: 1.0.0
+x-standard-version: 1.0.1
 
 paths:
   /meta:
@@ -241,7 +241,9 @@ paths:
       operationId: listEvents
       summary: Pull the commercial event outbox after a cursor, ordered by sequence ascending.
       description: |
-        The cursor is opaque but backed by a monotonically increasing sequence. Omitting `after`
+        The cursor is opaque but backed by a monotonically increasing sequence that is gap-free in
+        commit order (standard IPI-DATA-04a): no event with a lower sequence can appear after a
+        page that moved past it. Omitting `after`
         starts at the oldest retained event. If `after` points before the retention window the
         producer answers 410 with code `cursor_expired` and the consumer must run a full
         reconciliation.

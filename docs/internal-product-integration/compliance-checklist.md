@@ -1,4 +1,4 @@
-# Compliance checklist: Internal Product Integration Standard 1.0.0
+# Compliance checklist: Internal Product Integration Standard 1.0.1
 
 One column per system. A cell is ticked only when the requirement is met in
 the product's `main` branch and the evidence (file or PR) is linked in the
@@ -39,6 +39,7 @@ exists, `[ ]` not met, `n/a` not applicable.
 | IPI-DATA-01 | Opaque ids | [x] Tenant UUID | [ ] User uses sequential id | [x] User UUID |
 | IPI-DATA-02..03 | Authorized data only, own allowlist serializers | [ ] | [ ] (health fields on `User`) | [ ] |
 | IPI-DATA-04 | Transactional outbox | [ ] | [ ] | [~] `core.registry` hooks |
+| IPI-DATA-04a | Gap-free cursor in commit order | [ ] | [ ] | [~] designed (mikairo-docs ADR 0015, technique of ADR 0013) |
 | IPI-DATA-05 | 90-day retention, `cursor_expired` | [ ] | [ ] | [ ] |
 | IPI-DATA-06 | Synthetic events at go-live | [ ] | [ ] | [ ] |
 | IPI-DATA-07 | `account.erased` and tombstones | [ ] | [ ] | [~] deletion and purge hooks |

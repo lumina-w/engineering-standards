@@ -5,9 +5,9 @@ the internal back-office. This is the canonical text; the machine-readable
 contract is `contracts/internal-commercial/v1/openapi.yaml` in this repo.
 
 - **Identifier:** LW-STD-IPI
-- **Version:** 1.0.0
+- **Version:** 1.0.1
 - **Status:** Approved by the owner on 2026-12-01.
-- **Last updated:** 2026-12-01.
+- **Last updated:** 2026-12-02.
 - **Decisions:** `adr/` in this directory (ADR-001 to ADR-012).
 - **Compliance:** `compliance-checklist.md` in this directory.
 
@@ -223,6 +223,7 @@ A producer emits every type that applies to it: `account.created`,
 | IPI-DATA-02 | MUST | Only data in the "May be shared" column of section 6.5 leaves the product. |
 | IPI-DATA-03 | MUST | The internal API has its own allowlist serializers. Public serializers are never reused or subclassed. A test asserts the exact set of keys of every response. |
 | IPI-DATA-04 | MUST | Every event of section 6.4 that applies is written to an append-only outbox in the same database transaction as the state change, with a monotonically increasing `sequence` and a UUID `event_id`. |
+| IPI-DATA-04a | MUST | The event cursor is gap-free in commit order: `/events` never returns an event while an event with a lower `sequence` can still commit. A database sequence alone does not guarantee it, because values are allocated at write time, not at commit, so two concurrent transactions can commit out of order and a consumer would move its cursor past an event it never received. Accepted technique: writers take one transaction-level lock before allocating `sequence` (for example a PostgreSQL advisory lock dedicated to the outbox), and readers return only events up to the committed watermark read under the same lock. |
 | IPI-DATA-05 | MUST | Outbox events are kept at least 90 days. A cursor older than the retention answers `410` with code `cursor_expired`. |
 | IPI-DATA-06 | MUST | At outbox go-live the producer emits one synthetic event per existing entity describing its current state, marked `data.synthetic = true`. |
 | IPI-DATA-07 | MUST | `account.erased` is emitted before or within the erasure of an account; afterwards the account is only returned as a tombstone (`erased: true`, descriptive fields null). |
@@ -316,3 +317,10 @@ dashboards show that date.
 - **Third:** OKRoot, after it persists Stripe payments locally
   (IPI-DATA-09, IPI-DATA-11).
 - **Later:** blog and lead store in the reduced profile.
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0.1 | 2026-12-02 | Clarification IPI-DATA-04a: the event cursor must be gap-free in commit order (found while designing the Mikairo pilot, which already solved the same problem for its sync pull). No contract shape change. |
+| 1.0.0 | 2026-12-01 | First approved version. |
