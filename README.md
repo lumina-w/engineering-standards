@@ -62,7 +62,7 @@ POSIX bash pattern and a JS one; they are kept in sync by inspection, same as
 before.
 
 **Why the PR number does not count toward the 72 characters (since 0.2.0).**
-PRs are squash-merged, and GitHub appends ` (#<number>)` to the PR title to
+Until 0.8.0 PRs were squash-merged, and GitHub appends ` (#<number>)` to the PR title to
 build the commit that lands on the base branch. A PR title of up to 72
 characters passed `shared-pr-title.yml`, and its squash commit then failed
 `shared-commitlint.yml` on the push: in terracore-back that turned commit lint
@@ -372,7 +372,7 @@ this package.
 - **dev-standards defines the rules.** Commit format, scopes and the branch
   chain are decided here and nowhere else.
 - **agents runs checks in CI.** `shared-commitlint.yml` lints every pushed
-  commit, `shared-pr-title.yml` lints PR titles (the squash commit), and
+  commit, `shared-pr-title.yml` lints PR titles (carried by the merge commit), and
   `shared-validate-pr-base.yml` enforces the `dev -> stg -> main` PR direction
   on the server side.
 - **How CI gets the rules today.** The shared commitlint workflows read the
