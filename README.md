@@ -30,7 +30,7 @@ CI uses the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/
 - **Version:** `0.10.0` (`package.json`). Each release is a `vX.Y.Z` tag on
   `main` (see [CONTRIBUTING](CONTRIBUTING.md#releasing)). The proposed manual
   workflow creates a GitHub release after CI; it has not yet been run on GitHub.
-  Consumers install a tag (`github:lumina-w/dev-standards#v0.6.0`)
+  Consumers install a tag (`github:lumina-w/engineering-standards#v0.6.0`)
   and their `package-lock.json` pins the tag's commit.
 - **License file:** MIT, but the package is `private: true` and the repo is
   private: it is not published to any registry.
@@ -226,12 +226,12 @@ belong wherever each repo keeps its own docs.
 
 Installing the package means cloning this private repo over SSH: the
 consumer's `package-lock.json` resolves it as
-`git+ssh://git@github.com/lumina-w/dev-standards.git#<commit>`.
+`git+ssh://git@github.com/lumina-w/engineering-standards.git#<commit>`.
 
 - **On a developer machine:** an SSH key on a GitHub account that can read
-  `lumina-w/dev-standards`.
+  `lumina-w/engineering-standards`.
 - **In CI:** a read-only deploy key per consumer repo. The public key is added
-  to `lumina-w/dev-standards` as a deploy key without write access; the
+  to `lumina-w/engineering-standards` as a deploy key without write access; the
   private key is stored in the consumer repo as the `DEV_STANDARDS_DEPLOY_KEY`
   secret. The shared workflows load it with `webfactory/ssh-agent` before
   `npm ci`.
@@ -250,7 +250,7 @@ From the product repo root, on a branch created from `dev`:
    {
      "private": true,
      "devDependencies": {
-       "@lumina-w/dev-standards": "github:lumina-w/dev-standards#v0.2.0"
+       "@lumina-w/dev-standards": "github:lumina-w/engineering-standards#v0.2.0"
      }
    }
    ```
@@ -324,7 +324,7 @@ From the product repo root, on a branch created from `dev`:
 ### Updating a repo to a newer version
 
 ```sh
-npm install --save-dev github:lumina-w/dev-standards#vX.Y.Z
+npm install --save-dev github:lumina-w/engineering-standards#vX.Y.Z
 bash node_modules/@lumina-w/dev-standards/setup.sh
 ```
 

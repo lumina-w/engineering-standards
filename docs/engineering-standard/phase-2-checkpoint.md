@@ -9,7 +9,7 @@ pushing the current changes and recording the resumption point.
 - Phase 1 policy baseline was approved by the owner and is recorded in this
   directory. Phase 2 is in progress, not complete.
 - Branch: `feature/engineering-standards-phase-2`. Draft PR:
-  https://github.com/lumina-w/dev-standards/pull/20
+  https://github.com/lumina-w/engineering-standards/pull/20
 - The existing package name, entry points, hooks and agent-hosted workflows
   remain in place. New opt-in configurations, a Node reusable workflow,
   repository CI, release workflow and initial profile starters are in the PR.
@@ -28,7 +28,7 @@ pushing the current changes and recording the resumption point.
   the Next.js build was checked in a temporary Node container. Python backend
   and CLI tests passed. Actionlint passed. Package dry runs excluded generated
   files and included the new templates.
-- GitHub CI run https://github.com/lumina-w/dev-standards/actions/runs/47006292366
+- GitHub CI run https://github.com/lumina-w/engineering-standards/actions/runs/47006292366
   passed repository verification, Python templates, Astro templates, React
   application and React design system jobs. Next.js was still installing
   dependencies when this checkpoint was written; recheck the latest run.

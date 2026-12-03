@@ -1,4 +1,7 @@
-# Contributing to @lumina-w/dev-standards
+# Contributing to Engineering Standards
+
+The existing repository slug and package name, `dev-standards` and
+`@lumina-w/engineering-standards`, remain compatibility identifiers for consumers.
 
 This package decides the git rules of every product repo that installs it, so
 a change here is a change to how those repos commit, push and merge. Read the
@@ -130,9 +133,9 @@ git push origin vX.Y.Z
   successful CI run on `main` before creating the GitHub release.
 - Tags are never moved or deleted. To roll back, consumers install the
   previous tag.
-- Consumers depend on `github:lumina-w/dev-standards#vX.Y.Z`, and their
+- Consumers depend on `github:lumina-w/engineering-standards#vX.Y.Z`, and their
   `package-lock.json` pins the tag's commit. A release reaches a consumer only
-  when it runs `npm install --save-dev github:lumina-w/dev-standards#vX.Y.Z`
+  when it runs `npm install --save-dev github:lumina-w/engineering-standards#vX.Y.Z`
   and commits both files, and then each developer re-runs `setup.sh`.
 - A change that can block commits or pushes that used to pass needs a
   matching PR in each consumer, so the consumer's own commits and branches
