@@ -1,15 +1,35 @@
 # @lumina-w/dev-standards
 
+The approved corporate policy baseline is available in the
+[Engineering Standard](docs/engineering-standard/README.md). Existing package
+entry points, rules, hooks and contracts remain in place while the repository
+evolves into the corporate engineering platform.
+
+The [shared configuration baselines](configs/README.md) are opt-in. The
+reusable `.github/workflows/shared-ci-node.yml` runs npm installation, lint,
+type checking, tests and build for consumers that provide those scripts. It
+is not yet released or adopted, and does not replace the existing workflows
+in `lumina-w/agents`.
+
+Changes to the corporate package are recorded in [CHANGELOG.md](CHANGELOG.md).
+The `templates/` directory contains Astro landing, Astro documentation,
+React application, Next.js application and initial React design system starters,
+each with a lockfile and verification commands. The design system starter is
+not yet the complete phase 4 template. Django backend and Python internal tool
+starters are provided for those profiles. The infrastructure starter provides
+a provider-neutral structure; provisioning requires profile-specific tooling.
+
 Private npm package that holds the git conventions of the Lúmina W product
 repos: the commit message format, the protected branches and the
 `dev -> stg -> main` promotion chain. It is the single source of truth for
-those rules. Everything it does runs locally, on the machine where git (or a
-Claude Code agent) runs; in CI, only its commitlint config is used, through
-the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
+those rules. Its hooks run locally on the machine where git (or a Claude Code
+agent) runs. The repository CI verifies its own contracts and scripts; product
+CI uses the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
 
-- **Version:** `0.9.0` (`package.json`). Each release is a `vX.Y.Z` tag on
-  `main` (see [CONTRIBUTING](CONTRIBUTING.md#releasing)); there are no GitHub
-  releases. Consumers install a tag (`github:lumina-w/dev-standards#v0.6.0`)
+- **Version:** `0.10.0` (`package.json`). Each release is a `vX.Y.Z` tag on
+  `main` (see [CONTRIBUTING](CONTRIBUTING.md#releasing)). The proposed manual
+  workflow creates a GitHub release after CI; it has not yet been run on GitHub.
+  Consumers install a tag (`github:lumina-w/dev-standards#v0.6.0`)
   and their `package-lock.json` pins the tag's commit.
 - **License file:** MIT, but the package is `private: true` and the repo is
   private: it is not published to any registry.

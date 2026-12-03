@@ -13,9 +13,10 @@ verification steps. Read both before changing a rule.
   `docs/claude-git-flow.md`, copied into each product repo's `CLAUDE.md` as
   `.claude/shared-git-flow.md` and imported with `@.claude/shared-git-flow.md`.
   See "Shared CLAUDE.md text" in `README.md`.
-- Local only: layer 1 native git hooks (`hooks/`), layer 2 Claude Code
+- Holds the approved corporate policy baseline in `docs/engineering-standard/`.
+- Local enforcement: layer 1 native git hooks (`hooks/`), layer 2 Claude Code
   adapters (`claude-hooks/`), the commitlint config (`commitlint/index.js`)
-  and the installer (`setup.sh`). Nothing here runs in CI by itself.
+  and the installer (`setup.sh`). Repository CI checks their contracts.
 - Released as git tags `vX.Y.Z` (the first is `v0.2.0`); consumers install a
   tag and their lockfile pins its commit. See "Releasing" in
   `CONTRIBUTING.md`. Today only terracore-back has it installed (`dev`, `stg`
@@ -55,6 +56,6 @@ verification steps. Read both before changing a rule.
 
 ## Verifying
 
-No test suite and no CI. Before a PR, run `bash -n` on every script, the
-standalone checks and the throwaway consumer install from `CONTRIBUTING.md`,
-and write the commands and results in the PR's test plan.
+CI checks shell syntax and the Python regression tests. Before a PR, also run
+the standalone checks and the throwaway consumer install from
+`CONTRIBUTING.md`, and write the commands and results in the PR's test plan.

@@ -51,10 +51,17 @@ they adopt it, since their `.commitlintrc.json` is a copy.
 
 ## Verifying a change
 
-There is no automated test suite or CI in this repo. Run what applies and
-list the commands and results in the PR's test plan.
+The repository CI checks shell syntax and the automated regression tests.
+Reusable workflows and opt-in configurations also require validation against
+a representative consumer before release.
+Run these checks locally and list their results in the PR's test plan. The
+tests do not replace the consumer installation and other checks below.
 
 ```sh
+python3 -m unittest discover -s tests -v
+npm ci --ignore-scripts
+node --test tests/commitlint.test.cjs
+
 # Syntax of every script.
 for f in hooks/*.sh claude-hooks/*.sh claude-hooks/lib/common.sh setup.sh; do bash -n "$f"; done
 shellcheck hooks/*.sh claude-hooks/*.sh claude-hooks/lib/common.sh setup.sh   # if installed
@@ -96,8 +103,9 @@ when the change touches those paths.
 ## Releasing
 
 Each release is an immutable git tag `vX.Y.Z` on a merge commit of `main`,
-with the same version in `package.json` and `package-lock.json`. There is no
-registry and no GitHub release. The first tag is `v0.2.0`; `0.1.0` was never
+with the same version in `package.json` and `package-lock.json`. The private package is consumed from immutable Git tags, not an npm registry.
+A GitHub release can be created with the manual release workflow after the
+corresponding main commit passes the repository CI. The first tag is `v0.2.0`; `0.1.0` was never
 tagged.
 
 | Kind of change | Examples | Version |
@@ -117,6 +125,9 @@ git push origin vX.Y.Z
 
 - Bump the version in the same PR as the change:
   `npm version X.Y.Z --no-git-tag-version` updates both files.
+- Run the `Publish versioned release` GitHub Actions workflow with the new tag.
+  The workflow validates the tag, matching package versions, ancestry and a
+  successful CI run on `main` before creating the GitHub release.
 - Tags are never moved or deleted. To roll back, consumers install the
   previous tag.
 - Consumers depend on `github:lumina-w/dev-standards#vX.Y.Z`, and their
