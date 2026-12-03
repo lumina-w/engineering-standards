@@ -1,6 +1,6 @@
 # React Design System Standard (Phase 4)
 
-**Status:** Baseline architecture and validated template specification for the `React design system` profile defined in the [Phase 1 standard](engineering-standard-phase-1-draft.md) and [profile matrix](engineering-standard-phase-1-profile-matrix.md).
+**Status:** Proposed Phase 4 specification, pending owner approval. It details the `React design system` profile defined in the [Phase 1 standard](engineering-standard-phase-1-draft.md) and [profile matrix](engineering-standard-phase-1-profile-matrix.md). The template in `templates/react-design-system/` passed lint, typecheck, coverage, build, Storybook build, tarball and axe checks locally on Node 24.18.0 with pnpm 11.10.0. Publication through GitHub Packages and the shared `agents` workflows has not run on GitHub yet.
 
 ## 1. Purpose and scope
 
