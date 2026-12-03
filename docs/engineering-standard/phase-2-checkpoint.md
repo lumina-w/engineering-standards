@@ -14,8 +14,11 @@ pushing the current changes and recording the resumption point.
   remain in place. New opt-in configurations, a Node reusable workflow,
   repository CI, release workflow and initial profile starters are in the PR.
 - The infrastructure starter is a provider-neutral directory structure, not a
-  provisioning implementation. The React design system starter is not the
-  complete phase 4 template. Product repositories were not migrated.
+  provisioning implementation. The Phase 4 React design system template
+  (`templates/react-design-system/`) and its specification
+  (`react-design-system-standard.md`) are now complete and verified locally
+  with Node 24, `pnpm@11.10.0`, Vitest coverage, Storybook and Playwright +
+  axe. Product adoption starts with `mikairo-ui`.
 - The new release workflow is defined and passed actionlint, but has not run on
   GitHub. No release or version tag for this change has been published.
 

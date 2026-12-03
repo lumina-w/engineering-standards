@@ -17,6 +17,10 @@ Their source and input definitions are authoritative for current behavior.
 - Code analysis: `shared-codeql.yml@v4`
 - Release: `shared-release.yml@v4`, preserving manual product confirmation
 - Docker publishing: `shared-cd-docker-publish.yml@v4`
+- Design system CI and release: `shared-ci-design-system.yml@v4` and
+  `shared-release-design-system.yml@v4` (for `main`-based `@lumina-w/*-ui`
+  packages published to GitHub Packages; Node and Docker workflows also accept
+  an optional `NPM_PACKAGES_TOKEN` secret for private package reads)
 
 The new `shared-ci-node.yml` in this repository is an additional opt-in npm
 workflow. Consumers must supply lint, typecheck, test and build scripts and an

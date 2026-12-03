@@ -19,4 +19,6 @@ Changes to those workflows and consumer integrations require independent
 compatibility validation.
 
 See the [workflow catalog](workflow-catalog.md) for existing and proposed
-reusable workflows and their adoption limitations.
+reusable workflows and their adoption limitations, and the
+[React Design System Standard](react-design-system-standard.md) for the Phase 4
+architecture, version matrix and package publication specification.

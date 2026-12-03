@@ -1,17 +1,16 @@
-# React design system starter
+# React design system template
 
-Initial React, TypeScript, Tailwind and Vite library scaffold. Requires Node 24.
+Validated Phase 4 React, TypeScript, Tailwind v4, Vite library mode, Storybook, Vitest, Playwright + axe and Semantic Release template for `@lumina-w/<product>-ui` packages. Requires Node 24 LTS and `pnpm@11.10.0`.
 
 ```sh
-npm ci
-npm run lint
-npm run typecheck
-npm test
-npm run build
+pnpm install --frozen-lockfile
+pnpm run format:check
+pnpm run lint
+pnpm run typecheck
+pnpm run test:coverage
+pnpm run build
+pnpm run build-storybook
+pnpm run test:a11y
 ```
 
-The library emits JavaScript, declarations and CSS and keeps React external.
-Rename the package and define product tokens before adoption. This scaffold is
-not yet the complete phase 4 template: Storybook, browser and visual tests,
-release and private registry automation, and consumer compatibility checks
-remain to be implemented and verified.
+The library emits tree-shakeable ESM modules, TypeScript declarations, framework-neutral CSS tokens (`./tokens.css`), Tailwind v4 theme variables (`./theme.css`) and precompiled styles (`./styles.css`) while keeping React external. Rename the package to `@lumina-w/<product>-ui` and replace the starter tokens with the product design tokens before publication.

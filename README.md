@@ -13,9 +13,10 @@ in `lumina-w/agents`.
 
 Changes to the corporate package are recorded in [CHANGELOG.md](CHANGELOG.md).
 The `templates/` directory contains Astro landing, Astro documentation,
-React application, Next.js application and initial React design system starters,
-each with a lockfile and verification commands. The design system starter is
-not yet the complete phase 4 template. Django backend and Python internal tool
+React application, Next.js application and the Phase 4 React design system
+template (`templates/react-design-system/`, using `pnpm`, Storybook, Vitest
+coverage, Playwright + axe and Semantic Release), each with a lockfile and
+verification commands. Django backend and Python internal tool
 starters are provided for those profiles. The infrastructure starter provides
 a provider-neutral structure; provisioning requires profile-specific tooling.
 

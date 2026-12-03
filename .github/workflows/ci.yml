@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        template: [astro-landing, astro-documentation, react-application, next-application, react-design-system]
+        template: [astro-landing, astro-documentation, react-application, next-application]
     defaults:
       run:
         working-directory: templates/${{ matrix.template }}
@@ -49,6 +49,31 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  design-system-template:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: templates/react-design-system
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@v6.1.0
+        with:
+          package_json_file: templates/react-design-system/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: templates/react-design-system/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run format:check
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm run test:coverage
+      - run: pnpm run build
+      - run: pnpm run build-storybook
+      - run: pnpm pack --dry-run
 
   python-templates:
     runs-on: ubuntu-latest
