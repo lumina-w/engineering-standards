@@ -1,1 +1,11 @@
 node_modules/
+__pycache__/
+templates/**/dist/
+templates/**/.next/
+templates/**/.astro/
+templates/**/cache/
+templates/**/coverage/
+templates/**/storybook-static/
+templates/**/playwright-report/
+templates/**/test-results/
+templates/**/*.tgz
