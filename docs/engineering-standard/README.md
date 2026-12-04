@@ -23,5 +23,9 @@ reusable workflows and their adoption limitations, and the
 [React Design System Standard](react-design-system-standard.md) for the Phase 4
 architecture, version matrix and package publication specification.
 
+The [Local Development Environment Standard](local-development-environments.md)
+assigns stable `.localhost` hostnames and non-overlapping ports to product
+services, and defines hosted app/API domains for staging and production.
+
 Every backend serves its OpenAPI reference as the
 [API Reference Standard](api-reference-standard.md) defines.
