@@ -24,8 +24,9 @@ reusable workflows and their adoption limitations, and the
 architecture, version matrix and package publication specification.
 
 The [Local Development Environment Standard](local-development-environments.md)
-assigns stable `.localhost` hostnames and non-overlapping ports to product
-services, and defines hosted app/API domains for staging and production.
+assigns stable `.localhost` hostnames and non-overlapping ports, records domain
+ownership and hosting, and defines hosted app/API domains plus the proposed
+routing and security baseline for staging and production.
 
 Every backend serves its OpenAPI reference as the
 [API Reference Standard](api-reference-standard.md) defines.
