@@ -5,12 +5,12 @@ Approved on 2026-12-01.
 
 | File | What it is |
 |---|---|
-| [`standard.md`](standard.md) | The Internal Product Integration Standard (LW-STD-IPI) 1.3.0: requirements MUST, SHOULD and MAY. |
-| [`commercial-model.md`](commercial-model.md) | Normative: commercial definitions, normalization rules and indicator formulas (MRR, ARR, churn, retention, conversion, revenue, growth, activity). |
+| [`standard.md`](standard.md) | The Internal Product Integration Standard (LW-STD-IPI) 1.3.1: requirements MUST, SHOULD and MAY. |
+| Commercial model | Normative, internal: commercial definitions, normalization rules and indicator formulas. Lives with Lúmina OS's internal documentation: `docs/ipi-program/commercial-model.md` in `lumina-w/luminaw-os-back`. |
 | [`data-governance.md`](data-governance.md) | Normative: four-tier data classification, purpose, governance rules, retention, legal requirements. |
 | [`threat-model.md`](threat-model.md) | STRIDE threat model of the architecture on the shared VPS. |
 | [`../../contracts/internal-commercial/v1/openapi.yaml`](../../contracts/internal-commercial/v1/openapi.yaml) | OpenAPI 3.1 contract v1.1.0. `SHA256SUMS` next to it holds its checksum. |
-| [`adr/`](adr/) | Architecture decision records ADR-001 to ADR-015. |
+| [`adr/`](adr/) | Architecture decision records ADR-001 to ADR-015, except ADR-014 (commercial model), which lives in `docs/ipi-program/` of `lumina-w/luminaw-os-back`. |
 | [`compliance-checklist.md`](compliance-checklist.md) | Per-product compliance status with the section of each requirement, edge mechanism and exceptions. |
 
 ## Approved decisions
@@ -28,7 +28,7 @@ Approved on 2026-12-01.
 | Versioning | Semver for the standard and the contract; MAJOR in the URL path; 6 months of overlap | standard 3 |
 | Money | Integer minor units plus ISO 4217; consolidated reporting in COP with the daily TRM | ADR-009 |
 | Pilot | Mikairo, then TerraCore, then OKRoot | standard 13 |
-| Commercial model | A customer is an account; MRR from the monthly-normalized subscription price of paying customers, in COP at the TRM | ADR-014, `commercial-model.md` |
+| Commercial model | Internal; defined with Lúmina OS's documentation | ADR-014 and the commercial model, both in `docs/ipi-program/` of `lumina-w/luminaw-os-back` |
 | Data classification | Authorized, conditional, restricted, prohibited | ADR-015, `data-governance.md` |
 | Encryption at rest | Encrypted off-host backups now; encrypted live volume before contacts scope or a second consumer | ADR-013 amendment, standard 10 |
 | Conformance | Each product's own CI checks (standard 17) until the shared test kit exists | ADR-011 amendment |
@@ -37,7 +37,7 @@ Approved on 2026-12-01.
 
 The other resolved decisions, referenced in the ADRs as D1 to D17, are:
 
-- License customers are a separate "licensed" category, outside MRR (D13).
+- License customers are a separate "licensed" category in the commercial model (D13).
 - OKRoot persists its Stripe payments locally (D8).
 - The leads store gets a read-only role on a view (D12).
 - The blog is integrated later, with aggregates only (D16).
