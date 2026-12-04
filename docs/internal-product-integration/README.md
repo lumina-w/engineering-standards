@@ -5,11 +5,11 @@ Approved on 2026-12-01.
 
 | File | What it is |
 |---|---|
-| [`standard.md`](standard.md) | The Internal Product Integration Standard (LW-STD-IPI) 1.2.0: requirements MUST, SHOULD and MAY. |
+| [`standard.md`](standard.md) | The Internal Product Integration Standard (LW-STD-IPI) 1.3.0: requirements MUST, SHOULD and MAY. |
 | [`commercial-model.md`](commercial-model.md) | Normative: commercial definitions, normalization rules and indicator formulas (MRR, ARR, churn, retention, conversion, revenue, growth, activity). |
 | [`data-governance.md`](data-governance.md) | Normative: four-tier data classification, purpose, governance rules, retention, legal requirements. |
 | [`threat-model.md`](threat-model.md) | STRIDE threat model of the architecture on the shared VPS. |
-| [`../../contracts/internal-commercial/v1/openapi.yaml`](../../contracts/internal-commercial/v1/openapi.yaml) | OpenAPI 3.1 contract v1.0.2. `SHA256SUMS` next to it holds its checksum. |
+| [`../../contracts/internal-commercial/v1/openapi.yaml`](../../contracts/internal-commercial/v1/openapi.yaml) | OpenAPI 3.1 contract v1.1.0. `SHA256SUMS` next to it holds its checksum. |
 | [`adr/`](adr/) | Architecture decision records ADR-001 to ADR-015. |
 | [`compliance-checklist.md`](compliance-checklist.md) | Per-product compliance status with the section of each requirement, edge mechanism and exceptions. |
 

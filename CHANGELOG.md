@@ -9,5 +9,6 @@
 - Add Django backend and Python internal tool starters and a provider-neutral infrastructure structure.
 - Include corporate documentation and existing contracts in the package.
 - Preserve existing package entry points and hooks.
+- Internal commercial contract 1.1.0 (standard 1.3.0): optional `GET /profile` resource (capability `profile`) for each product's commercial profile.
 
 Earlier versions are documented in the repository history and tags.
