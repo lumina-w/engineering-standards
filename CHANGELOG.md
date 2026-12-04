@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 (unreleased)
+
+- Add the runner standard (`docs/runner-standard.md`): organization-level runner groups per product, build and deploy runner rules, and the current adoption state.
+
 ## 0.10.0 (2026-12-04)
 
 - Add the approved engineering policy baseline alongside the existing rules.
