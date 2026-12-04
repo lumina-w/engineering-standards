@@ -79,13 +79,18 @@ The following is the target convention for new deployments and for products
 when their deployment topology is next changed. Existing exceptions must be
 listed in the product's deployment runbook until migrated.
 
-1. Cloudflare is the authoritative DNS and public edge. Route app traffic to a
-   single Hostinger VPS edge reverse proxy; keep application containers on
-   private Docker networks and do not publish per-app container ports publicly.
-   Use Cloudflare proxying and Full (strict) TLS to an origin with a valid
-   certificate. The edge overwrites `Host`, `X-Forwarded-For`, and
-   `X-Forwarded-Proto`; applications trust forwarded headers only from that
-   proxy. Keep HTTP-to-HTTPS redirection at the edge.
+1. Cloudflare is the single authoritative DNS control plane. Proxy Hostinger
+   app records through Cloudflare to one shared VPS reverse proxy; keep
+   application containers on private Docker networks and do not publish
+   per-app container ports publicly. Use Full (strict) TLS to an origin with a
+   valid certificate, restrict origin web traffic to Cloudflare where practical,
+   and overwrite `Host`, `X-Forwarded-For`, and `X-Forwarded-Proto` at the
+   trusted edge. Applications trust forwarded headers only from that proxy.
+   Keep HTTP-to-HTTPS redirection at the edge. For Vercel records, use
+   DNS-only mode and let Vercel provide its edge and certificate; avoid stacking
+   Cloudflare's HTTP proxy in front of Vercel by default. Vercel documents the
+   proxy tradeoffs and recommends disabling an external proxy in its
+   [migration guidance](https://vercel.com/kb/guide/migrate-to-vercel-from-cloudflare).
 2. Serve the frontend and API from the same app origin. Route API requests at
    `/api/v1/` to the backend and all other app paths to the frontend. Keep
    internal and administration routes off public app routing unless explicitly
@@ -110,10 +115,13 @@ listed in the product's deployment runbook until migrated.
    `app` or `stg` for the application, and `docs` for documentation. Redirect
    aliases with permanent HTTPS redirects, preserve query strings where
    applicable, and do not redirect API routes across surface hostnames.
-6. Keep Vercel page, docs, and blog deployments on their assigned project
-   domains. Vercel preview URLs are for review and must not replace the named
-   production or staging hostnames in public callbacks, canonical metadata, or
-   product configuration.
+6. Keep page, docs, and Blog W domains attached to their Vercel projects. Set
+   their Cloudflare records to DNS-only, then verify the record and certificate
+   in Vercel. Vercel preview URLs are for review and must not replace named
+   production hostnames in public callbacks, canonical metadata, or product
+   configuration. Keep VPS app records proxied by Cloudflare. Mail, ownership,
+   and other non-web records use the record type and proxy mode required by
+   their service.
 
 ### Current implementation notes
 
@@ -140,14 +148,18 @@ moving a deployment. Key references are `mikairo-back/docs/deployment.md`,
   decision and migrates DNS, edge, allowed-host, and CSRF configuration together.
 - OKroot's production Nginx routes API paths to Django and other app paths to
   the frontend on one origin. Its runbook describes Hostinger and Nginx TLS.
-- Cloudflare proxy coverage currently differs by product and environment:
-  Lúmina OS production and TerraCore production are behind Cloudflare; TerraCore
-  staging uses a Cloudflare Origin Rule; the shared-edge operations table marks
-  OKroot and Mi Kairo production as not proxied. Mi Kairo's deployment runbook
-  separately describes Cloudflare proxying for staging. DNS hosted in Cloudflare
-  does not by itself mean the proxy is enabled. Align proxy coverage only as
-  part of a reviewed deployment change, including origin firewall rules and
-  trusted client-IP handling.
+- Cloudflare proxy coverage for VPS apps currently differs by product and
+  environment: Lúmina OS production and TerraCore production are behind
+  Cloudflare; TerraCore staging uses a Cloudflare Origin Rule; the shared-edge
+  operations table marks OKroot and Mi Kairo production as not proxied. Mi
+  Kairo's deployment runbook separately describes Cloudflare proxying for
+  staging. The target is one policy for every public Hostinger app hostname:
+  proxied through the shared edge on standard HTTPS, with the origin port kept
+  private. DNS hosted in Cloudflare does not by itself mean proxying is enabled.
+- Vercel project records should remain DNS-only under the proposed standard.
+  The repository review confirms Vercel configurations but cannot establish
+  live Cloudflare proxy mode or Vercel domain attachment; verify those settings
+  in the provider control panels before changing DNS.
 - Blog W's Next.js API routes are part of the Vercel app, so they share its
   origin and use the framework's `/api/` routes. This is a full-stack Vercel
   exception to the VPS app topology and to the `/api/v1/` REST prefix. NullBreach
