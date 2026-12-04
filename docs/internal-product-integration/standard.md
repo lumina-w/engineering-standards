@@ -5,8 +5,8 @@ the internal back-office. This is the canonical text; the machine-readable
 contract is `contracts/internal-commercial/v1/openapi.yaml` in this repo.
 
 - **Identifier:** LW-STD-IPI
-- **Version:** 1.2.0
-- **Status:** Approved by the owner on 2026-12-01; 1.2.0 approved on 2026-12-02.
+- **Version:** 1.3.0
+- **Status:** Approved by the owner on 2026-12-01; 1.2.0 approved on 2026-12-02; 1.3.0 proposed on 2026-12-04, pending owner approval.
 - **Last updated:** 2026-12-02.
 - **Decisions:** `adr/` in this directory (ADR-001 to ADR-015).
 - **Compliance:** `compliance-checklist.md` in this directory.
@@ -98,6 +98,7 @@ requirement.
 |---|---|---|
 | IPI-API-12 | MAY | Implement optional resources added in later MINOR versions and declare them in `capabilities`. |
 | IPI-API-13 | MAY | Send a data-free signed "nudge" to Lúmina OS so it pulls earlier (section 16). |
+| IPI-API-14 | MAY | Implement `GET /profile` (capability `profile`, contract 1.1.0): the product's commercial profile (summary, value proposition, commercial status, production state, app, docs and API URLs per environment, reference clients, repository and other links). Every value MUST come from deployment configuration (environment variables), never hard-coded in source; an unconfigured value is `null` or an empty list. It MUST NOT carry personal data or secrets. |
 
 ### 4.3 Reduced profile (blog and lead store)
 
@@ -250,13 +251,14 @@ The full schemas are in the contract. Summary of contract v1:
 | Subscription | `id`, `account_id`, `plan_code`, `status`, `billing_source`, `cancel_at_period_end`, `trial_start`, `trial_end`, `current_period_start`, `current_period_end`, `started_at`, `canceled_at`, `ended_at`, `price`, `billing_interval`, `interval_count`, `updated_at` |
 | Payment | `id`, `account_id`, `subscription_id`, `status`, `amount_minor`, `currency`, `refunded_amount_minor`, `provider`, `paid_at`, `period_start`, `period_end`, `failure_code`, `created_at`, `updated_at` |
 | Event | `event_id`, `sequence`, `type`, `occurred_at`, `account_id`, `subject_id`, `data` |
+| ProductProfile | `product`, `display_name`, `summary`, `value_proposition`, `commercial_status` (`internal`, `beta`, `presale`, `live`, `paused`, `discontinued`), `in_production`, `launched_on`, `environments[]` (`name`, `app_url`, `docs_url`, `api_url`), `clients[]` (`name`, `url`, `segment`), `links[]` (`kind`, `label`, `url`), `generated_at` |
 | ActivityDaily | `date`, `registered_users`, `new_users`, `active_users_1d`, `active_users_7d`, `active_users_30d`, `active_accounts_30d`, `features[]` |
 
 ## 8. Scopes
 
 | Scope | Grants |
 |---|---|
-| `commercial.meta:read` | `/meta`, `/health` |
+| `commercial.meta:read` | `/meta`, `/health`, `/profile` |
 | `commercial.accounts:read` | `/accounts`, `/accounts/{account_id}` without `contact` and `display_name` |
 | `commercial.contacts:read` | `contact` and `display_name` of `organization` accounts |
 | `commercial.subscriptions:read` | `/plans`, `/subscriptions` |
@@ -507,6 +509,7 @@ and an erasure test on an account created for that purpose propagated within
 
 | Version | Date | Change |
 |---|---|---|
+| 1.3.0 | 2026-12-04 | New optional resource `GET /profile` (capability `profile`, IPI-API-14) with the product's commercial profile, read with `commercial.meta:read` and sourced only from deployment configuration. Contract 1.1.0 (MINOR: new optional resource, new `Meta.capabilities` value). A 1.2.0 product stays compliant. |
 | 1.2.0 | 2026-12-02 | Phase 2 completion (ADR-014, ADR-015, amendments to ADR-011 and ADR-013): `commercial-model.md` (definitions, normalization, indicator formulas) and `data-governance.md` (four data tiers, purpose, retention, IPI-GOV-*) become normative; `threat-model.md` replaces the Phase 1 model; new sections 14 to 20 (reference architecture, observability IPI-OBS-*, error handling IPI-ERR-*, compromise procedure, events and webhooks IPI-EVT-*, testing IPI-TEST-*, acceptance, onboarding, maintenance and deprecation IPI-DEP-*); compliance no longer depends on the unbuilt shared test kit; IPI-LOS-11 reworded and IPI-LOS-12 added (encrypted off-host backups). New MUSTs apply to products at their production enablement; no product is enabled yet. Contract unchanged (1.0.2). |
 | 1.1.0 | 2026-12-02 | ADR-013: Lúmina OS moved to the shared VPS. Default edge layer is a private network per product (`luminaw-os-<product>`) instead of Cloudflare Access; the shared edge denies `/internal/` on public hostnames; plain HTTP allowed on that host-local network; the internal API is production only (IPI-SEC-15, IPI-LOS-10 relaxed, test kit and DAST run against local or CI). Relaxes requirements only, so a 1.0.x product stays compliant. Contract unchanged (1.0.2). |
 | 1.0.2 | 2026-12-02 | Clarification IPI-API-04: the `405` answer carries code `method_not_allowed`, added to the `Problem.code` catalogue (the catalogue had no code for it, so the Mikairo pilot answered `invalid_parameter`). Products on 1.0.1 that answer `405` remain compliant once they switch the code. |
