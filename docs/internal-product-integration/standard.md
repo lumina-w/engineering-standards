@@ -5,13 +5,14 @@ the internal back-office. This is the canonical text; the machine-readable
 contract is `contracts/internal-commercial/v1/openapi.yaml` in this repo.
 
 - **Identifier:** LW-STD-IPI
-- **Version:** 1.3.0
+- **Version:** 1.3.1
 - **Status:** Approved by the owner on 2026-12-01; 1.2.0 approved on 2026-12-02; 1.3.0 proposed on 2026-12-04, pending owner approval.
-- **Last updated:** 2026-12-02.
+- **Last updated:** 2026-12-04.
 - **Decisions:** `adr/` in this directory (ADR-001 to ADR-015).
 - **Compliance:** `compliance-checklist.md` in this directory.
-- **Normative companions:** `commercial-model.md` (definitions and
-  indicator formulas), `data-governance.md` (data classification, purpose,
+- **Normative companions:** the commercial model (definitions and
+  indicator formulas, ADR-014), kept with Lúmina OS's internal documentation
+  (`docs/ipi-program/commercial-model.md` in `lumina-w/luminaw-os-back`), `data-governance.md` (data classification, purpose,
   retention). Informative: `threat-model.md`.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in
@@ -171,7 +172,8 @@ in production.
 Every producer uses these meanings. Each product documents, in its own docs,
 how its models map to them and which actions count as activity. The full set
 of commercial definitions (subscription, payment and customer states,
-reactivated customer, normalization rules) is in `commercial-model.md`; this
+reactivated customer, normalization rules) is in the commercial model
+(`docs/ipi-program/commercial-model.md` in `lumina-w/luminaw-os-back`); this
 table is its summary.
 
 | Term | Definition |
@@ -302,8 +304,8 @@ There is no write scope in contract v1.
 
 Producers MUST NOT expose derived revenue metrics. Lúmina OS computes MRR,
 ARR, churn, retention, conversion, revenue, growth and adoption from
-replicated facts, with the definitions and formulas of `commercial-model.md`
-(ADR-014). Its metric catalogue records the definition version of every
+replicated facts, with the definitions and formulas of the commercial model
+(ADR-014, `docs/ipi-program/commercial-model.md` in `lumina-w/luminaw-os-back`). Its metric catalogue records the definition version of every
 stored value. Indicators that need history are valid only from each
 product's outbox go-live date, and dashboards show that date.
 
@@ -468,7 +470,7 @@ and an erasure test on an account created for that purpose propagated within
 ## 19. Onboarding a new product
 
 1. Map the product's models to the vocabulary and states
-   (`commercial-model.md`) and list its qualifying activity actions in its
+   (commercial model, `docs/ipi-program/commercial-model.md` in `lumina-w/luminaw-os-back`) and list its qualifying activity actions in its
    own docs.
 2. Classify every field to expose (`data-governance.md`); anything outside
    the authorized tiers stops here.
@@ -509,6 +511,7 @@ and an erasure test on an account created for that purpose propagated within
 
 | Version | Date | Change |
 |---|---|---|
+| 1.3.1 | 2026-12-04 | Editorial: the commercial model and ADR-014 moved to Lúmina OS's internal documentation (`docs/ipi-program/commercial-model.md` in `lumina-w/luminaw-os-back` and `docs/ipi-program/adr-014-unified-commercial-model-and-indicator-formulas.md`), since commercial definitions and indicator formulas are internal business documentation. No requirement changes. |
 | 1.3.0 | 2026-12-04 | New optional resource `GET /profile` (capability `profile`, IPI-API-14) with the product's commercial profile, read with `commercial.meta:read` and sourced only from deployment configuration. Contract 1.1.0 (MINOR: new optional resource, new `Meta.capabilities` value). A 1.2.0 product stays compliant. |
 | 1.2.0 | 2026-12-02 | Phase 2 completion (ADR-014, ADR-015, amendments to ADR-011 and ADR-013): `commercial-model.md` (definitions, normalization, indicator formulas) and `data-governance.md` (four data tiers, purpose, retention, IPI-GOV-*) become normative; `threat-model.md` replaces the Phase 1 model; new sections 14 to 20 (reference architecture, observability IPI-OBS-*, error handling IPI-ERR-*, compromise procedure, events and webhooks IPI-EVT-*, testing IPI-TEST-*, acceptance, onboarding, maintenance and deprecation IPI-DEP-*); compliance no longer depends on the unbuilt shared test kit; IPI-LOS-11 reworded and IPI-LOS-12 added (encrypted off-host backups). New MUSTs apply to products at their production enablement; no product is enabled yet. Contract unchanged (1.0.2). |
 | 1.1.0 | 2026-12-02 | ADR-013: Lúmina OS moved to the shared VPS. Default edge layer is a private network per product (`luminaw-os-<product>`) instead of Cloudflare Access; the shared edge denies `/internal/` on public hostnames; plain HTTP allowed on that host-local network; the internal API is production only (IPI-SEC-15, IPI-LOS-10 relaxed, test kit and DAST run against local or CI). Relaxes requirements only, so a 1.0.x product stays compliant. Contract unchanged (1.0.2). |
