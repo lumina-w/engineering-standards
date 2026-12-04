@@ -22,3 +22,6 @@ See the [workflow catalog](workflow-catalog.md) for existing and proposed
 reusable workflows and their adoption limitations, and the
 [React Design System Standard](react-design-system-standard.md) for the Phase 4
 architecture, version matrix and package publication specification.
+
+Every backend serves its OpenAPI reference as the
+[API Reference Standard](api-reference-standard.md) defines.

@@ -10,5 +10,6 @@
 - Include corporate documentation and existing contracts in the package.
 - Preserve existing package entry points and hooks.
 - Internal commercial contract 1.1.0 (standard 1.3.0): optional `GET /profile` resource (capability `profile`) for each product's commercial profile.
+- Add the API reference standard: every backend serves a staff-only OpenAPI reference on its app domain in every environment. The Django backend template serves it with `drf-spectacular` (`/api/v1/schema/`, `/api/v1/docs/`, `/api/v1/redoc/`, self-hosted assets, `/internal/` routes excluded) and tests it.
 
 Earlier versions are documented in the repository history and tags.
