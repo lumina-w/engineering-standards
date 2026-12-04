@@ -17,7 +17,10 @@ React application, Next.js application and the Phase 4 React design system
 template (`templates/react-design-system/`, using `pnpm`, Storybook, Vitest
 coverage, Playwright + axe and Semantic Release), each with a lockfile and
 verification commands. Django backend and Python internal tool
-starters are provided for those profiles. The infrastructure starter provides
+starters are provided for those profiles. Every backend serves a
+staff-only OpenAPI reference as the
+[API Reference Standard](docs/engineering-standard/api-reference-standard.md)
+defines; the Django starter implements it. The infrastructure starter provides
 a provider-neutral structure; provisioning requires profile-specific tooling.
 
 Private npm package that holds the git conventions of the Lúmina W product

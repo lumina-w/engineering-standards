@@ -12,3 +12,7 @@ npm run build
 
 Replace the sample interface and add accessibility, browser and other tests
 appropriate to the product before use.
+
+The starter has no API route handlers. When a product adds one, it must also
+serve the admin-only OpenAPI reference and drift test defined in the
+[API Reference Standard](../../docs/engineering-standard/api-reference-standard.md).
