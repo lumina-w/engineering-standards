@@ -1,6 +1,10 @@
 # Reusable workflow: Semantic Release and GitHub Packages publication for
-# main-based @lumina-w/*-ui design system repositories.
-# Implements the Phase 4 React Design System Standard of @lumina-w/dev-standards.
+# @lumina-w/*-ui design system repositories on the dev -> stg -> main flow.
+# Implements the React design system standard of engineering-standards: a push
+# to stg publishes X.Y.Z-rc.N on the `next` dist-tag, a push to main publishes
+# X.Y.Z on `latest`, and dev publishes nothing. The channels come from the
+# repository's semantic-release config (templates/react-design-system/.releaserc.json:
+# `"branches": ["main", {"name": "stg", "channel": "next", "prerelease": "rc"}]`).
 
 name: Release Design System (reusable)
 
@@ -39,13 +43,13 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - name: Verify main branch target
+      - name: Verify release branch
         env:
           REF: ${{ github.ref }}
           DRY_RUN: ${{ inputs.dry-run }}
         run: |
-          if [ "$DRY_RUN" != "true" ] && [ "$REF" != "refs/heads/main" ]; then
-            echo "::error::Design system publication is only permitted from refs/heads/main (got '$REF')"
+          if [ "$DRY_RUN" != "true" ] && [ "$REF" != "refs/heads/main" ] && [ "$REF" != "refs/heads/stg" ]; then
+            echo "::error::Design system publication is only permitted from refs/heads/stg (next) or refs/heads/main (latest) (got '$REF')"
             exit 1
           fi
 

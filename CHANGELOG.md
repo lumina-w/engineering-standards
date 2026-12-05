@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.1 (2026-12-05)
+
+- Agent standard: formatters and linters skip `.agents/`, so the copy in each product repo stays byte-for-byte (Prettier rewrapped it in luminaw-page#48).
+
+## 0.16.0 (2026-12-05)
+
+- `shared-release-design-system.yml` also publishes from `stg`: `X.Y.Z-rc.N` on the `next` dist-tag, with `X.Y.Z` on `latest` from `main`, as the React design system standard requires. The channels come from the library's semantic-release config.
+
 ## 0.15.0 (2026-12-05)
 
 - BREAKING: `shared-cd-docker-publish.yml` always scans the image with Trivy and fails on any fixable `CRITICAL` or `HIGH` finding (it was optional and `CRITICAL` only), as the container dependencies standard requires. The `trivy-scan` input is ignored and `false` only logs a warning. Accepted findings go in `.trivyignore` with an `exp:YYYY-MM-DD` expiry; an entry without one fails the job.
