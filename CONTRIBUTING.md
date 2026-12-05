@@ -35,7 +35,7 @@ hooks, docs and PR text.
 | How an agent's command is parsed | `claude-hooks/lib/common.sh`, `claude-hooks/lib/tokenize.jq` |
 | Installation per hook manager | `setup.sh`, `husky-templates/` |
 | Branch protection, required checks and repo settings that `lumina-w/agents`' sync workflow applies | `rules/flow.json` |
-| Release and versioning standard of the product repos (tag format, version choice, changelog shape, workflow checks) | `docs/release-standard.md`, and `shared-release.yml` in `lumina-w/agents` when a check changes. |
+| Release and versioning standard of the product repos (automatic version computation, tag format, generated changelog, workflow checks) | `docs/release-standard.md`, and the release workflow in `lumina-w/agents` when a rule or check changes. |
 
 Principles to keep:
 

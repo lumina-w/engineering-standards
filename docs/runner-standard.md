@@ -182,9 +182,15 @@ it is never committed, pasted into a chat with an agent, or stored in a file.
 Build runners are not registered by hand: a listener on the build host
 (`gha-listener-lumina-w.service`, system user `gha-runner`, rootless Docker)
 creates one just-in-time runner per job in a `--rm` container with no volumes,
-no host Docker socket, `cap-drop ALL` and `no-new-privileges`. A product build
-runner is a second listener of that kind registering into `<product>-build`
-with the labels `[self-hosted, build, <product>]`.
+no host Docker socket, `cap-drop ALL` and `no-new-privileges`. Each product
+has its own listener (`gha-listener-<product>.service`) registering into
+`<product>-build` with the labels `[self-hosted, build, <product>]`, 1 CPU and
+2 GB per job. Its configuration lives in
+`/home/gha-runner/.config/gha-listener-<product>/` (`config.env` with
+`RUNNER_GROUP_ID`, `RUNNER_LABELS` and a unique `NAME_PREFIX=jit-<product>`,
+plus the GitHub App key) and the unit is a copy of the organization listener's
+unit pointing at that directory. The listener script takes its lock per
+`NAME_PREFIX`, so several organization listeners run side by side.
 
 Image runners are installed by the owner with `runners/image-runner/install.sh`
 of this repo, as root on the build host, once per product:
@@ -217,17 +223,18 @@ slug and group; sysbox is installed once per host.
 
 ## Adoption
 
-State on 2026-12-04, from the organization's runner API and the workflows on
-each repo's `dev`:
+State on 2026-12-05, from the organization's runner API, the VPS and the
+workflows on each repo's `dev`:
 
-| Item | Current | Target |
-|---|---|---|
-| Group `terracore-deploy` | created, `terracore-back`, allowlist `deploy-on-dispatch.yml` on `dev`, `stg` and `main` | done |
-| `terracore-vps` | still the repository-level runner of `terracore-back` (user `gh-runner`, labels `[self-hosted, terracore-vps]`) | re-registered into `terracore-deploy` with `--reconfigure --keep-default-labels`, then `runs-on: [terracore-vps]` and no default labels |
-| Group `okroot-deploy` | renamed from `okroot`, runner `okroot-vps` | done |
-| Group `lumina-os-deploy` | created, `luminaw-os-back`, allowlist `cd.yml` on `stg` (`main` has no `cd.yml` yet) | add `main` when `cd.yml` reaches it |
-| `lumina-os-vps` | not installed; `cd.yml` deploys over SSH from `ubuntu-latest` | installed with `--docker`, then the deploy job moves to it |
-| `mikairo` deploy | no deploy runner | `mikairo-vps` in `mikairo-deploy` when Mikairo deploys |
-| Build runners | one listener for the whole organization, `[self-hosted, build, lumina-w]`, group `Default`, one job at a time, no public repo can use it | one `<product>-build` group and listener per product, when the product's repos become private |
-| Image runners | none | `mikairo` first (its back and front build and test images), then the other products as their repos become private |
-| Public repos on the build runner | `terracore-docs`, `terracore-page`, `okroot-docs`, `okroot-page`, `mikairo-docs`, `mikairo-page`, `luminaw-docs`, `luminaw-page` moved to `ubuntu-latest` (PRs of 2026-12-04) | done |
+| Item | State |
+|---|---|
+| `terracore-vps` | organization runner in `terracore-deploy` (user `gh-runner`, `/home/gh-runner/actions-runner`), still with the default labels until `deploy-on-dispatch.yml` asks for `[terracore-vps]` on every branch; the repository-level entry is deleted |
+| `okroot-vps` | organization runner in `okroot-deploy` (renamed from `okroot`) |
+| `lumina-os-vps` | organization runner in `lumina-os-deploy`, user `lumina-os-runner` without the `docker` group; it deploys through a sudoers entry point (`luminaw-os-back` `docs/operations.md`, "Deploy runner"); `main` joins the allowlist when `cd.yml` reaches it |
+| Systemd limits | `MemoryMax=2G` and `CPUQuota=100%` on the four deploy runners |
+| `terracore-back` `cd-staging.yml` and `cd-production.yml` | still deploy over SSH from `ubuntu-latest`; target `terracore-vps` |
+| `mikairo-vps` | organization runner in `mikairo-deploy`, user `mikairo-runner` without the `docker` group, sudoers entry point like `lumina-os-vps` |
+| Build runners | `terracore-build` and `mikairo-build` listeners online, 1 CPU and 2 GB per job; `lumina-w-build` group created for `luminaw-page`, `blog-w` and `luminaw-docs`, which still use the organization listener (`[self-hosted, build, lumina-w]`, group `Default`, now capped at 1 CPU and 2 GB); the repository-level `terracore-front` listener is disabled |
+| Image runners | none online yet; `mikairo` first (its back and front build and test images), installed with `runners/image-runner/install.sh`, then the other products as their repos become private |
+| Private repos | `luminaw-page`, `mikairo-docs`, `mikairo-page` and `terracore-page` (2026-12-05) |
+| Public repos | every public repo runs CI on `ubuntu-latest` |

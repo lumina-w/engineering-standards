@@ -2,10 +2,14 @@
 
 ## 0.11.0 (unreleased)
 
+- Runner standard: per-product build listeners (`gha-listener-<product>.service`), their configuration layout and the adoption state after the first private repos.
+- `register-deploy-runner.sh` also treats a `.runner_migrated` file as an existing registration, as left by newer runner versions.
+- Update the runner adoption state after the deploy runners moved to organization groups.
 - Add the environment standard (`docs/engineering-standard/environment-standard.md`) and its registry `rules/environments.json`, the single source of truth for environments (`local`, `dev`, `stg`, `prod`), service roles, local hostnames `{role}.{product}.localhost`, local ports, database port blocks and hosted domains of every product. One committed `.env.example` per repository and `.env.<environment>` files that are never committed. A regression test checks the registry for port collisions and ranges.
 - Add the versioning standard (`docs/engineering-standard/versioning-standard.md`): semantic versions per repository, product manifests, images by version and digest, API major versions in the URL with a committed OpenAPI contract, libraries published by semantic-release, and versioned schema, env contract, toolchain, base images and infrastructure.
 - Amend the container dependencies standard: Docker is mandatory in every environment including `local` and `dev`, every repository has the `deps`, `dev`, `build` and `runtime` stages, and Vercel sites deploy prebuilt from the `build` stage.
 - Extend the release standard scope to every product repository in the environment registry.
+- Make releases automatic in the release standard: the version is computed from the PR titles that reach each branch, a promotion to `stg` publishes `vX.Y.Z-rc.N`, a promotion to `main` publishes `vX.Y.Z` on the same image digest, and the workflow writes the notes and opens the changelog PR. Only `1.0.0` stays an owner decision.
 - Add the image runner to the runner standard: ephemeral `[self-hosted, image, <product>]` runners with their own Docker engine under sysbox, for the Docker jobs of private repos, and `runners/image-runner/` to install them on the build host.
 - Add `docs/claude-instructions.md`, the canonical copy of the owner's global Claude Code instructions, read by the `lumina-w/agents` dev and QA agents before every run.
 - Add the container dependencies standard (`docs/engineering-standard/container-dependencies-standard.md`): dependencies are installed once at image build from a lockfile, never at container start or per test run, and CI tests inside the built image with a layer cache.
