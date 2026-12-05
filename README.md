@@ -262,9 +262,10 @@ consumer's `package-lock.json` resolves it as
   private key is stored in the consumer repo as the `DEV_STANDARDS_DEPLOY_KEY`
   secret. The shared workflows load it with `webfactory/ssh-agent` before
   `npm ci`.
-- **Dependabot:** runs triggered by Dependabot only see the Dependabot secret
-  store, so `DEV_STANDARDS_DEPLOY_KEY` has to exist there too, or Dependabot
-  PRs fail to install the package.
+- **Dependency bots:** Renovate PRs run with the normal Actions secrets. While
+  a repo still has Dependabot, its runs only see the Dependabot secret store,
+  so `DEV_STANDARDS_DEPLOY_KEY` has to exist there too, or Dependabot PRs fail
+  to install the package.
 
 ## Installing it in a product repo
 

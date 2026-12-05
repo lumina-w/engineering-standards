@@ -22,7 +22,7 @@ available to this repo (see [Repo sync](#repo-sync)).
 
 | Workflow | Purpose | Status |
 |---|---|---|
-| `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not Dependabot). | In use by the 8 product repos |
+| `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). | In use by the 8 product repos |
 | `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. | In use by the 8 product repos |
 | `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. | In use by the 8 product repos |
 | `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). | In use by the 8 product repos |
@@ -119,7 +119,7 @@ Rules that apply to every workflow:
 - **Pin a release tag** (`@vX.Y.Z`), never `@main` or a branch. This repo has
   no moving major tag: while it is `0.x` a minor release can reject what used
   to pass (see "Releasing" in `CONTRIBUTING.md`), so each caller moves to a
-  new tag on purpose, by PR (Dependabot's `github-actions` ecosystem can open
+  new tag on purpose, by PR (Renovate's `github-actions` manager opens
   those PRs).
 - **Triggers belong to the caller.** The workflows only declare
   `workflow_call`.
@@ -128,9 +128,10 @@ Rules that apply to every workflow:
   than its caller). Exception: `shared-cd-docker-publish.yml` uses the
   caller's.
 - **Secrets:** pass them one by one under `secrets:`, or `secrets: inherit`
-  (what the `lumina-w/agents` callers do). Secrets are not
-  available to workflows triggered by Dependabot unless they also exist in the
-  Dependabot secret store.
+  (what the `lumina-w/agents` callers do). While a repo still has
+  Dependabot, its runs only see the Dependabot secret store, so every secret
+  they need must exist there too; Renovate PRs run with the normal Actions
+  secrets.
 - **Check names** show up as `<caller job> / <job name>`. Moving a repo to a
   shared workflow changes the names, so the required checks of its branch
   protection must be updated in the same change.
@@ -197,7 +198,7 @@ longer needs to read another repo: `rules/flow.json` comes from the checkout.
 ### `automerge-dev.yml`
 
 Arms merge-commit auto-merge on PRs into `dev` (until v4.16.0 it was a squash). Skips drafts, PRs from forks and
-PRs opened by `dependabot[bot]` (those wait for a person). It only arms the
+PRs opened by `renovate[bot]` or `dependabot[bot]` (those wait for a person). It only arms the
 auto-merge: branch protection holds the merge until the required checks pass,
 so `dev` must be protected with required checks. Uses `PROMOTE_TOKEN`, not the
 workflow token, so the push to `dev` triggers the repo's workflows. The dev
@@ -329,14 +330,14 @@ ancestor, lints the commits no other branch contains) against the caller
 repo's `.commitlintrc.json`. It runs `@commitlint/cli` directly instead of a
 container action, so it also runs on the ephemeral self-hosted runners.
 
-Commits authored by `dependabot[bot]` (git author name) are linted without the
-header length rules the resolved config defines, the same exemption
-`shared-pr-title.yml` gives Dependabot's PR titles. That covers the commits on
-Dependabot's branches and the merges of its PRs, whose author is also
-`dependabot[bot]`. The job writes `.commitlintrc.dependabot-commits.json` next
+Commits authored by a dependency bot, `renovate[bot]` or `dependabot[bot]` (git
+author name), are linted without the header length rules the resolved config
+defines, the same exemption `shared-pr-title.yml` gives their PR titles. That
+covers the commits on the bot's branches and the merges of its PRs, whose
+author is also the bot. The job writes `.commitlintrc.bot-commits.json` next
 to the config, extending it and turning off only those rules; type, scope and
 the rest still apply, so a title like `Bump the ... group` or a `deps-dev`
-scope still fails. A push with no Dependabot commit is linted in one
+scope still fails. A push with no bot commit is linted in one
 commitlint run over the range; a push with one is linted commit by commit,
 each against the config that applies to it. The git author name can be set by
 anyone who pushes, so the exemption is only as strong as the header length
@@ -365,14 +366,14 @@ Origin: `pr-title.yml`. PRs land with a merge commit that carries the title
 on the base branch; it is linted with the same `.commitlintrc.json`. The title
 is passed through the environment, never interpolated into the script.
 
-PRs opened by `dependabot[bot]` (the PR author) are linted without the header
+PRs opened by `renovate[bot]` or `dependabot[bot]` (the PR author) are linted without the header
 length rules the resolved config defines: `header-max-length`, and
 `header-max-length-no-pr-suffix` in repos that extend `@lumina-w/dev-standards`.
-Dependabot writes those titles and they often pass 72 characters (okroot-page's
-group bumps reach 78). The job writes `.commitlintrc.dependabot-title.json` next
+The bot writes those titles and they often pass 72 characters (okroot-page's
+Dependabot group bumps reach 78). The job writes `.commitlintrc.bot-title.json` next
 to the config, extending it and turning off only those rules, so type, scope and
 the rest still apply. PRs opened by anyone else are linted as is.
-`shared-commitlint.yml` gives Dependabot's commits the same exemption.
+`shared-commitlint.yml` gives the bots' commits the same exemption.
 
 - Caller trigger: `pull_request: types: [opened, edited, synchronize, reopened]`
 - Permissions: `contents: read`
