@@ -72,6 +72,12 @@ class StandardsTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIsInstance(json.loads(path.read_text()), dict)
 
+    def test_claude_instructions_have_one_copy_marker(self):
+        marker = '<!-- verbatim-copy-of: wavival-coding-config/claude/CLAUDE.md -->'
+        text = (ROOT / 'docs/claude-instructions.md').read_text()
+        self.assertEqual(text.count(marker), 1)
+        self.assertTrue(text.split(marker, 1)[1].lstrip('\n').startswith('# '))
+
     def test_contract_checksum(self):
         directory = ROOT / 'contracts/internal-commercial/v1'
         checksum, filename = (directory / 'SHA256SUMS').read_text().split()

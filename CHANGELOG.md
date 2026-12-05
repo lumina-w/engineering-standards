@@ -2,6 +2,7 @@
 
 ## 0.11.0 (unreleased)
 
+- Release standard: `lumina-w/agents` and `lumina-w/engineering-standards` release automatically on every merge into `main` (the agents major tag moves with them); pull requests are opened with the organization GitHub App `lumina-w-release` instead of `GITHUB_TOKEN`; hotfixes follow `dev -> stg -> main`; rollbacks redeploy the previous image without a new version; promotions with no versionable change deploy by commit SHA; pages, documentation sites and libraries still cut `rc` pre-releases on `stg`.
 - `.github/repo-sync.config.yml` lists the managed repos by their current names (`mikairo-*`, `luminaw-os-back`, `luminaw-os-front`), as lumina-w/agents#54 did before the move.
 - `repo-sync.yml` runs a daily read-only drift check: a dry run against the latest release of `rules/flow.json` that compares the plan with each managed repo's live settings and branch protection and keeps the issue `repo-sync: drift detected` open while anything differs. Applying stays manual.
 - Versioning and release standards: every product has a documentation repository holding its `versions.json` manifest, updated by the release workflow; the product version rises by its repositories' largest increment; reaching production is `v1.0.0` (no more owner-declared `1.0.0` or new `0.x` versions); 90-day API deprecation for outside consumers; libraries publish `-rc.N` from `stg` and releases from `main`; breaking environment or schema changes carry `!`; the public health endpoint returns only status and version. Registry 1.3.0 reserves a docs port for Lúmina OS.
@@ -19,6 +20,7 @@
 - Make releases automatic in the release standard: the version is computed from the PR titles that reach each branch, a promotion to `stg` publishes `vX.Y.Z-rc.N`, a promotion to `main` publishes `vX.Y.Z` on the same image digest, and the workflow writes the notes and opens the changelog PR. Only `1.0.0` stays an owner decision.
 - Add the image runner to the runner standard: ephemeral `[self-hosted, image, <product>]` runners with their own Docker engine under sysbox, for the Docker jobs of private repos, and `runners/image-runner/` to install them on the build host.
 - Add `docs/claude-instructions.md`, the canonical copy of the owner's global Claude Code instructions, read by the `lumina-w/agents` dev and QA agents before every run.
+- `docs/claude-instructions.md` holds a byte-for-byte copy of the owner's `~/.claude/CLAUDE.md` below a marker line, so `wavival-coding-config` can check the two copies mechanically instead of by hand.
 - Add the container dependencies standard (`docs/engineering-standard/container-dependencies-standard.md`): dependencies are installed once at image build from a lockfile, never at container start or per test run, and CI tests inside the built image with a layer cache.
 - Add `runners/register-deploy-runner.sh`, which registers or migrates a product deploy runner on the VPS at the organization level.
 - Add the runner standard (`docs/runner-standard.md`): organization-level runner groups per product, build and deploy runner rules, and the current adoption state.

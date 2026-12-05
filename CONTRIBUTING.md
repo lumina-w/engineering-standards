@@ -105,6 +105,10 @@ when the change touches those paths.
 
 ## Releasing
 
+The [release standard](docs/release-standard.md#main-only-repositories) makes
+this repository release automatically on every merge into `main`. Until its
+release workflow is adopted here, the manual process below applies.
+
 Each release is an immutable git tag `vX.Y.Z` on a merge commit of `main`,
 with the same version in `package.json` and `package-lock.json`. The private package is consumed from immutable Git tags, not an npm registry.
 A GitHub release can be created with the manual release workflow after the
