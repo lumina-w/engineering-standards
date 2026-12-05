@@ -19,9 +19,23 @@ repos:
   - mikairo-front
   - mikairo-page
   - mikairo-docs
-# A repo's own jobs that flow.json does not list and that the owner wants
-# required too, per branch, added to the checks repo-sync sets. Names exactly
-# as GitHub shows them on a pull request. Decided by the owner on 10-11-2026.
+# Repos with no dev or stg that integrate directly into main: shared UI
+# libraries, the standards, the configuration and agents repos and the
+# organization's .github. repo-sync applies rules/main-only.json to them:
+# main is their default branch and is always protected. Every other repo
+# (back, front, page, docs) belongs in repos above, with dev as its default
+# branch. Decided by the owner on 2026-12-05.
+main_only_repos:
+  - agents
+  - engineering-standards
+  - wavival-coding-config
+  - w-ui
+  - mikairo-ui
+  - .github
+# A repo's own jobs that the policy does not list and that the owner wants
+# required too, per branch (only main for a main-only repo), added to the
+# checks repo-sync sets. Names exactly as GitHub shows them on a pull
+# request. Decided by the owner on 10-11-2026.
 extra_required_checks:
   mikairo-back:
     dev:

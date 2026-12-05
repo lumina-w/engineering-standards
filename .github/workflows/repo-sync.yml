@@ -1,7 +1,8 @@
-# Applies this repo's rules/flow.json to every repo listed in
-# .github/repo-sync.config.yml: branch protection (required checks, the
-# up-to-date requirement, review count, deletion/force-push) and the
-# repo-level merge settings. Applying is manual only, per flow.json's own
+# Applies this repo's rules/flow.json to every repo listed under `repos` in
+# .github/repo-sync.config.yml, and rules/main-only.json to every repo under
+# `main_only_repos`: branch protection (required checks, the up-to-date
+# requirement, review count, deletion/force-push) and the repo-level
+# settings (default branch, merge methods). Applying is manual only, per flow.json's own
 # $comment ("nothing here runs on its own"): a person triggers it. Dispatch it
 # from a release tag (`gh workflow run repo-sync.yml --ref vX.Y.Z`) so the
 # flow.json it applies is a released one; the checkout reads rules/flow.json
@@ -13,9 +14,9 @@
 # ("repo-sync: drift detected"): opened or updated while something differs,
 # closed when nothing does. The schedule never writes to a managed repo.
 #
-# Change check: a push to main that touches rules/flow.json, the config or
-# this workflow runs the same dry run at once against main's flow.json and
-# reports the drift in the run summary only (main's policy is not released
+# Change check: a push to main that touches rules/flow.json,
+# rules/main-only.json, the config or this workflow runs the same dry run at
+# once against main's policy and reports the drift in the run summary only (main's policy is not released
 # yet, so it does not touch the issue). A release tag push runs it against
 # that tag and updates the issue like the schedule. Neither ever writes to a
 # managed repo.
@@ -87,6 +88,7 @@ on:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
     paths:
       - rules/flow.json
+      - rules/main-only.json
       - .github/repo-sync.config.yml
       - .github/workflows/repo-sync.yml
   schedule:
@@ -136,11 +138,18 @@ jobs:
           OVERRIDE: ${{ inputs.repos }}
         run: |
           set -euo pipefail
-          yq -o=json '.repos' .github/repo-sync.config.yml > "$RUNNER_TEMP/all-repos.json"
+          yq -o=json '.repos' .github/repo-sync.config.yml > "$RUNNER_TEMP/flow-repos.json"
+          yq -o=json '.main_only_repos // []' .github/repo-sync.config.yml > "$RUNNER_TEMP/main-only-repos.json"
+          jq -s 'add' "$RUNNER_TEMP/flow-repos.json" "$RUNNER_TEMP/main-only-repos.json" > "$RUNNER_TEMP/all-repos.json"
+          both=$(jq -c --slurpfile m "$RUNNER_TEMP/main-only-repos.json" '[.[] | select(. as $r | $m[0] | index($r))]' "$RUNNER_TEMP/flow-repos.json")
+          if [ "$(jq 'length' <<<"$both")" -gt 0 ]; then
+            echo "::error::listed in both repos and main_only_repos: $both"
+            exit 1
+          fi
           yq -o=json '.extra_required_checks // {}' .github/repo-sync.config.yml > "$RUNNER_TEMP/extra-checks.json"
           unknown_extra=$(jq -c --slurpfile all "$RUNNER_TEMP/all-repos.json" 'keys - $all[0]' "$RUNNER_TEMP/extra-checks.json")
           if [ "$(jq 'length' <<<"$unknown_extra")" -gt 0 ]; then
-            echo "::error::extra_required_checks names repos not in repos: $unknown_extra"
+            echo "::error::extra_required_checks names repos not in repos or main_only_repos: $unknown_extra"
             exit 1
           fi
           if [ -n "$OVERRIDE" ]; then
@@ -156,9 +165,11 @@ jobs:
           fi
           echo "Targets: $(jq -c . "$RUNNER_TEMP/target-repos.json")"
 
-      # The schedule runs from main, so it reads flow.json from the latest
+      # The schedule runs from main, so it reads the policy from the latest
       # release tag instead: drift is measured against released policy only.
-      - name: Read flow.json
+      # A tag older than rules/main-only.json has no main-only policy; the
+      # main-only repos are then reported as skipped.
+      - name: Read the policy
         env:
           EVENT: ${{ github.event_name }}
         run: |
@@ -167,9 +178,11 @@ jobs:
             tag=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
             echo "Policy: rules/flow.json at $tag"
             git show "$tag:rules/flow.json" | jq . > "$RUNNER_TEMP/flow.json"
+            git show "$tag:rules/main-only.json" 2>/dev/null | jq . > "$RUNNER_TEMP/main-only.json" || echo '{}' > "$RUNNER_TEMP/main-only.json"
           else
-            echo "Policy: rules/flow.json at $GITHUB_REF_NAME"
+            echo "Policy: rules/flow.json and rules/main-only.json at $GITHUB_REF_NAME"
             jq . rules/flow.json > "$RUNNER_TEMP/flow.json"
+            jq . rules/main-only.json > "$RUNNER_TEMP/main-only.json"
           fi
 
       - name: Plan and apply
@@ -194,6 +207,8 @@ jobs:
           required_checks_by_branch = flow["required_checks"]
           repo_settings = flow["repo_settings"]
           extra_checks = json.load(open(f"{RUNNER_TEMP}/extra-checks.json"))
+          main_only = json.load(open(f"{RUNNER_TEMP}/main-only.json"))
+          main_only_repos = set(json.load(open(f"{RUNNER_TEMP}/main-only-repos.json")))
           all_methods = {m for ms in repo_settings["allowed_merge_methods"].values() for m in ms}
 
           # Which shared workflow, if called anywhere in a branch's
@@ -253,15 +268,16 @@ jobs:
               if not current:
                   return ["no branch protection"]
               out = []
+              want_rsc = payload["required_status_checks"] or {"strict": False, "checks": []}
               have = {c.get("context") for c in ((current.get("required_status_checks") or {}).get("checks") or [])}
-              want = {c["context"] for c in payload["required_status_checks"]["checks"]}
+              want = {c["context"] for c in want_rsc["checks"]}
               if want - have:
                   out.append(f"missing checks: {', '.join(sorted(want - have))}")
               if have - want:
                   out.append(f"extra checks: {', '.join(sorted(have - want))}")
               strict = bool((current.get("required_status_checks") or {}).get("strict", False))
-              if strict != payload["required_status_checks"]["strict"]:
-                  out.append(f"up-to-date requirement: {strict} (want {payload['required_status_checks']['strict']})")
+              if strict != want_rsc["strict"]:
+                  out.append(f"up-to-date requirement: {strict} (want {want_rsc['strict']})")
               if flag(current.get("enforce_admins")) != bool(payload["enforce_admins"]):
                   out.append(f"enforce_admins: {flag(current.get('enforce_admins'))} (want {payload['enforce_admins']})")
               have_pr = current.get("required_pull_request_reviews")
@@ -283,6 +299,11 @@ jobs:
               for entry in entries:
                   if entry.get("type") != "file" or not entry["name"].endswith((".yml", ".yaml")):
                       continue
+                  # This repo's own shared-*.yml define the checks and this
+                  # workflow names them all: neither calls them, and reading
+                  # them would mark every check as wired up here.
+                  if entry["name"].startswith("shared-") or entry["name"] == "repo-sync.yml":
+                      continue
                   blob = gh_api(f"repos/{ORG}/{repo}/contents/{entry['path']}?ref={branch}", ok404=True)
                   if blob and blob.get("content"):
                       parts.append(base64.b64decode(blob["content"]).decode("utf-8", "replace"))
@@ -291,21 +312,41 @@ jobs:
           rows, errors = [], []
 
           for repo in targets:
-              repo_patch = {
-                  # The first branch of the chain (dev) is the default branch:
-                  # scheduled callers (promotion, branch cleanup) and Dependabot
-                  # run from it.
-                  "default_branch": chain[0],
-                  "delete_branch_on_merge": repo_settings["delete_head_branches_on_merge"],
-                  # automerge-dev.yml arms auto-merge on PRs into dev; GitHub
-                  # refuses it unless the repo allows auto-merge.
-                  "allow_auto_merge": any(
-                      (cfg.get("auto_merge") or {}).get("enabled", False) for cfg in branches_cfg.values()
-                  ),
-                  "allow_squash_merge": "squash" in all_methods,
-                  "allow_merge_commit": "merge" in all_methods,
-                  "allow_rebase_merge": "rebase" in all_methods,
-              }
+              is_main_only = repo in main_only_repos
+              if is_main_only and not main_only:
+                  rows.append({"repo": repo, "branch": "(all)", "action": "skipped (policy has no rules/main-only.json)", "detail": ""})
+                  continue
+              if is_main_only:
+                  mo_methods = set(main_only["repo_settings"]["allowed_merge_methods"])
+                  repo_patch = {
+                      "default_branch": main_only["default_branch"],
+                      "delete_branch_on_merge": main_only["repo_settings"]["delete_head_branches_on_merge"],
+                      "allow_auto_merge": main_only["repo_settings"]["allow_auto_merge"],
+                      "allow_squash_merge": "squash" in mo_methods,
+                      "allow_merge_commit": "merge" in mo_methods,
+                      "allow_rebase_merge": "rebase" in mo_methods,
+                  }
+                  branch_plan = [(main_only["branch"], main_only, main_only["required_checks"], [])]
+              else:
+                  branch_plan = [
+                      (b, branches_cfg[b], required_checks_by_branch[b], flow.get("required_baseline_checks", {}).get(b, []))
+                      for b in chain
+                  ]
+                  repo_patch = {
+                      # The first branch of the chain (dev) is the default
+                      # branch: scheduled callers (promotion, branch cleanup)
+                      # and Dependabot run from it.
+                      "default_branch": chain[0],
+                      "delete_branch_on_merge": repo_settings["delete_head_branches_on_merge"],
+                      # automerge-dev.yml arms auto-merge on PRs into dev;
+                      # GitHub refuses it unless the repo allows auto-merge.
+                      "allow_auto_merge": any(
+                          (cfg.get("auto_merge") or {}).get("enabled", False) for cfg in branches_cfg.values()
+                      ),
+                      "allow_squash_merge": "squash" in all_methods,
+                      "allow_merge_commit": "merge" in all_methods,
+                      "allow_rebase_merge": "rebase" in all_methods,
+                  }
               action = "dry-run" if DRY_RUN else "applied"
               if DRY_RUN:
                   try:
@@ -323,9 +364,7 @@ jobs:
                       action = f"error: {e}"
               rows.append({"repo": repo, "branch": "(repo settings)", "action": action, "detail": json.dumps(repo_patch)})
 
-              for branch in chain:
-                  cfg = branches_cfg[branch]
-                  required_checks = required_checks_by_branch[branch]
+              for branch, cfg, required_checks, baseline in branch_plan:
                   try:
                       texts = workflow_texts(repo, branch)
                   except RuntimeError as e:
@@ -337,7 +376,6 @@ jobs:
                   for check in required_checks:
                       (matched if check_matches(check, texts) else missing).append(check)
 
-                  baseline = flow.get("required_baseline_checks", {}).get(branch, [])
                   absent_baseline = [check for check in baseline if check not in matched]
                   if absent_baseline:
                       rows.append({
@@ -347,7 +385,9 @@ jobs:
                       })
                       continue
 
-                  if not matched:
+                  # A main-only repo is protected even with no shared workflow
+                  # wired up: its own required checks are kept below.
+                  if not matched and not is_main_only:
                       rows.append({
                           "repo": repo, "branch": branch,
                           "action": "skipped (no shared workflow wired up yet)",
@@ -387,11 +427,12 @@ jobs:
                   ]
                   kept = kept + [{"context": c} for c in extras]
 
+                  all_checks = kept + [{"context": c} for c in matched]
                   payload = {
-                      "required_status_checks": {
-                          "strict": cfg["require_branch_up_to_date"],
-                          "checks": kept + [{"context": c} for c in matched],
-                      },
+                      "required_status_checks": (
+                          {"strict": cfg["require_branch_up_to_date"], "checks": all_checks}
+                          if all_checks else None
+                      ),
                       "enforce_admins": cfg.get(
                           "enforce_admins",
                           ((current or {}).get("enforce_admins") or {}).get("enabled", False),
@@ -417,13 +458,13 @@ jobs:
                           errors.append(f"{repo}@{branch}: protection: {e}")
                           action = f"error: {e}"
                   dropped = [c.get("context", "?") for c in existing_checks if c.get("context") in SHARED_MARKERS and c.get("context") not in matched]
-                  detail = f"checks: {', '.join(matched)}"
+                  detail = f"checks: {', '.join(matched) or 'none from the policy'}"
                   if DRY_RUN:
                       detail += f" | protection payload: {json.dumps(payload, sort_keys=True)}"
                   if dropped:
                       detail += f" | dropped (flow.json no longer requires on this branch): {', '.join(dropped)}"
                   if kept:
-                      detail += f" | kept (not from flow.json): {', '.join(c.get('context', '?') for c in kept)}"
+                      detail += f" | kept (not from the policy): {', '.join(c.get('context', '?') for c in kept)}"
                   if missing:
                       detail += f" | not found yet: {', '.join(missing)}"
                   rows.append({"repo": repo, "branch": branch, "action": action, "detail": detail})
@@ -435,12 +476,12 @@ jobs:
                   f.write(f"| {r['repo']} | {r['branch']} | {r['action']} | {r['detail']} |\n")
 
           if DRY_RUN:
-              lines = ["| Repo | Branch | Differs from flow.json |", "|---|---|---|"]
+              lines = ["| Repo | Branch | Differs from the policy |", "|---|---|---|"]
               lines += [f"| {r} | {b} | {'; '.join(d)} |" for r, b, d in drift]
               report = "\n".join(lines) + "\n" if drift else ""
               open(f"{RUNNER_TEMP}/drift.md", "w").write(report)
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-                  f.write("\n## Drift\n\n" + (report or "None: every managed repo matches flow.json.\n"))
+                  f.write("\n## Drift\n\n" + (report or "None: every managed repo matches the policy.\n"))
 
           # Also to the job log (the step summary has no REST endpoint, only
           # the run's own page), so a run's outcome can be read without a
@@ -485,5 +526,5 @@ jobs:
               gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
             fi
           elif [ -n "$number" ]; then
-            gh issue close "$number" --comment "No drift on $(date -u +%F): every managed repo matches flow.json. $RUN_URL"
+            gh issue close "$number" --comment "No drift on $(date -u +%F): every managed repo matches the policy. $RUN_URL"
           fi

@@ -26,6 +26,32 @@ class StandardsTests(unittest.TestCase):
         with (ROOT / 'rules/flow.json').open() as source:
             self.assertIsInstance(json.load(source), dict)
 
+    def test_main_only_policy_and_repo_lists(self):
+        policy = json.loads((ROOT / 'rules/main-only.json').read_text())
+        flow = json.loads((ROOT / 'rules/flow.json').read_text())
+        self.assertEqual(policy['branch'], 'main')
+        self.assertEqual(policy['default_branch'], 'main')
+        self.assertEqual(policy['repo_settings']['allowed_merge_methods'], ['merge'])
+        for key in ('require_pull_request', 'enforce_admins', 'restrict_deletion', 'restrict_force_push'):
+            with self.subTest(key=key):
+                self.assertIs(policy[key], True)
+        self.assertEqual(policy['required_approving_review_count'], 0)
+        self.assertEqual(flow['chain'][0], 'dev')
+
+        lists, current = {}, None
+        for line in (ROOT / '.github/repo-sync.config.yml').read_text().splitlines():
+            if line and not line.startswith((' ', '#')):
+                current = line.rstrip(':')
+                lists.setdefault(current, [])
+            elif current and line.startswith('  - '):
+                lists[current].append(line[4:].strip())
+        flow_repos, main_only = lists['repos'], lists['main_only_repos']
+        self.assertTrue(flow_repos and main_only)
+        self.assertFalse(set(flow_repos) & set(main_only))
+        for repo in flow_repos:
+            with self.subTest(repo=repo):
+                self.assertRegex(repo, r'-(back|front|page|docs)$|^blog-w$|^luminaw-os-(back|front)$')
+
     def test_environment_registry_is_consistent(self):
         registry = json.loads((ROOT / 'rules/environments.json').read_text())
         self.assertEqual(set(registry['environments']), {'local', 'dev', 'stg', 'prod'})
