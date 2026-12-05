@@ -24,6 +24,7 @@ available to this repo (see [Repo sync](#repo-sync)).
 |---|---|---|
 | `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). | In use by the 8 product repos |
 | `automerge-main.yml` | Arms merge-commit auto-merge on every ready PR into `main` of a main-only repo (no `dev` branch), not forks, not dependency bots; refuses to arm in a flow repo or when `main` has no required checks. | In use by this repo (`automerge.yml`) |
+| `shared-release-main-only.yml` | Releases a main-only repo on every push to `main`: computes the next version from the titles of the PRs merged since the last `vX.Y.Z` tag, creates the tag and the GitHub release, and optionally moves the major tag. | In use by `lumina-w/agents` (`release.yml`, moves its major tag) |
 | `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. | In use by the 8 product repos |
 | `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. | In use by the 8 product repos |
 | `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). | In use by the 8 product repos |
@@ -57,7 +58,8 @@ okroot-back, okroot-front, okroot-page, blog-w and luminaw-page.
 | Workflow | Callers (on `dev` and `stg`) |
 |---|---|
 | `automerge-dev.yml` | the 8 product repos (`automerge-dev.yml`) |
-| `automerge-main.yml` | engineering-standards (`automerge.yml`). wavival-coding-config keeps its own equivalent `automerge.yml` |
+| `automerge-main.yml` | engineering-standards (`automerge.yml`), agents (`automerge.yml`). wavival-coding-config keeps its own equivalent `automerge.yml` |
+| `shared-release-main-only.yml` | agents (`release.yml`, `move-major-tag: true`) |
 | `delete-merged-branches.yml` | the 8 product repos (`delete-merged-branches.yml`, `30 4,16 * * *`) |
 | `shared-commitlint.yml` | the 8 product repos (`commit-lint.yml`); terracore-back with `install-dependencies: true` |
 | `shared-pr-title.yml` | the 8 product repos (`pr-title.yml`); terracore-back with `install-dependencies: true` |
@@ -224,6 +226,28 @@ at once, without CI). The caller uses `pull_request` on `main` (types
 with it, the merge triggers the repo's push workflows; without it, the
 workflow token arms the merge and a warning says no push workflow will run.
 Input: `runner-label` (`''`).
+
+### `shared-release-main-only.yml`
+
+Implements "Main-only repositories" of the
+[release standard](release-standard.md) for the tag and the release. The
+caller runs it on `push` to `main` and grants `contents: write` and
+`pull-requests: read`. It fails in a repo with a `dev` branch. On each push it
+takes the highest `vX.Y.Z` tag reachable from the pushed commit, lists the PRs
+whose merge commits are on the first-parent history since that tag (merged
+into `main`), and applies the increment table to their titles and bodies: a
+`!` or `BREAKING CHANGE:` is MAJOR, `feat` MINOR, `fix` and `perf` PATCH,
+anything else nothing. When an increment applies it creates `vX.Y.Z` and its
+GitHub release on the pushed commit, with notes grouped as Breaking, Added,
+Fixed and Other. With `move-major-tag: true` it also points `vX` at the new
+version (only `lumina-w/agents` does this; its callers pin `v5`). It creates
+nothing when no PR is versionable, when the commit already has a version tag,
+or when the tag exists; it never moves a version tag. `PROMOTE_TOKEN` is
+optional: with it, the tag push triggers the repo's tag workflows; without it
+the workflow token is used and a warning says they will not run. Inputs:
+`move-major-tag` (`false`), `dry-run` (`false`), `runner-label` (`''`).
+Output: `tag`. Not done yet: the `chore(release)` PR with the changelog and the
+version file (see `ROADMAP.md`).
 
 ### `delete-merged-branches.yml`
 

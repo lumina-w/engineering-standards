@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Workflow catalog rewritten as an inventory with a status per workflow (released, gap, legacy, planned): adds `automerge-main.yml`, `shared-release-main-only.yml`, this repository's own workflows and the planned automatic release of the flow repos, `check-environment` and OpenAPI contract check; marks `shared-release.yml` legacy, the design system release as still `main`-only, the host installs of the Node CI workflows and the optional, `CRITICAL`-only Trivy scan as gaps, and the missing release changelog PR as a gap; `repo-sync.yml` is no longer described as manual only.
+- Add `shared-release-main-only.yml`: on every push to `main` of a main-only repo it computes the next version from the PR titles merged since the last `vX.Y.Z` tag, creates the tag and its GitHub release with grouped notes, and optionally moves the major tag. `lumina-w/agents` calls it with `move-major-tag: true`. The `chore(release)` changelog PR is not automated yet.
 - Internal product integration standard 1.4.0: the internal API also runs `stg` to `stg` with seeded data, on its own `luminaw-os-<product>-stg` network and keys (ADR-013 amended); restores are tested monthly; the 6-month MAJOR overlap is an explicit exception to the 90-day deprecation period.
 
 ## 0.12.0 (2026-12-05)

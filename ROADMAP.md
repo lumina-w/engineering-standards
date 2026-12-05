@@ -45,3 +45,17 @@ action moved here from `lumina-w/agents` on 2026-12-05
 Until a caller moves, a fix to one of these workflows reaches it only through
 a `v4.21.Z` release of `agents`, cut from `v4.21.0`; do that only for an
 urgent fix, and land the same fix here.
+
+### Finish the automatic release of the main-only repos
+
+`shared-release-main-only.yml` creates the tag, the release and (in
+`lumina-w/agents`) moves the major tag on every merge into `main`. Still
+missing from the release standard's "Main-only repositories":
+
+1. The `chore(release): vX.Y.Z` PR with the changelog section and the version
+   file, opened with the `lumina-w-release` GitHub App and auto-merge.
+2. This repo itself: once that PR exists, replace the manual tag and the
+   `Publish versioned release` run with a `release.yml` caller of
+   `shared-release-main-only.yml`.
+3. The automatic release of the flow repos (`stg` pre-releases, `main`
+   releases), which `shared-release.yml` still does by hand.
