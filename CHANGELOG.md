@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.1 (2026-12-05)
+
+- Docs: README records which product repos carry the agent standard and the
+  shared git flow copy, and from which tag; ROADMAP records the progress of
+  the shared workflow migration and the remaining agent standard rollout
+  (seven repos, then the layer 2 hooks). No rule or workflow changes.
+
 ## 0.19.0 (2026-12-05)
 
 - Only the owner merges into `stg` and `main` of a flow repo, by hand, by any path (owner decision of 2026-12-05, after three `stg -> main` PRs were merged with her account without her): `rules/flow.json` says so and sets `branches.main.promotion.auto_merge_allowed: false`; `shared-validate-pr-base.yml` fails its required check while auto-merge is armed on a PR into `stg` or `main` (callers add the `auto_merge_enabled` type); `shared-promote-dev-to-stg.yml` refuses any pair but `dev -> stg`; `docs/claude-git-flow.md` and `docs/claude-instructions.md` name every merge path.

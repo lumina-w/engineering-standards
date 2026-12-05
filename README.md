@@ -457,6 +457,34 @@ In the repos without the package, a change to the rules here does not reach
 them: their `.commitlintrc.json` is a copy and they have no local hooks from
 this package.
 
+### Agent standard and shared git flow copies
+
+Verified on 2026-12-05 against each repo's `dev`. These are committed copies,
+not installed files, so a repo can carry them without the package. All
+changes landed in `dev` only; `stg` and `main` get them through the normal
+promotion.
+
+| Repo | `.agents/agent-standard.md` | `.claude/shared-git-flow.md` | PRs into `dev` |
+|---|---|---|---|
+| blog-w | `v0.18.1` | `v0.18.1` | #101 (adopt), #106 (recopy) |
+| luminaw-page | `v0.18.1` | `v0.18.1` | #48 (adopt), #54 (recopy) |
+| luminaw-os-back | `v0.16.1` (same text as `v0.18.1`) | `v0.18.1` | #72, #75 |
+| luminaw-os-front | `v0.16.1` (same text) | `v0.18.1` | #42, #44 |
+| okroot-back | `v0.16.1` (same text) | `v0.18.1` | #101, #103 |
+| okroot-front | `v0.16.1` (same text) | `v0.18.1` | #99, #102 |
+| okroot-page | `v0.16.1` (same text) | `v0.18.1` | #65, #67 |
+| terracore-docs | `v0.16.1` (same text) | `v0.18.1` | #55, #58 |
+| luminaw-docs | `v0.16.1` (same text) | none | #18 |
+| okroot-docs | `v0.16.1` (same text) | none | #24 |
+| terracore-back, terracore-front, terracore-page | none | older copy | pending |
+| mikairo-back, mikairo-front, mikairo-page, mikairo-docs | none | older copy | pending |
+
+Where a repo had no `AGENTS.md` or `CLAUDE.md` (luminaw-docs, okroot-docs),
+a minimal one was created that points to the standard and the README. Where
+the repo uses Prettier, `.prettierignore` lists `.agents/agent-standard.md`
+so the format check does not rewrap the copy. No product repo registers the
+layer 2 Claude Code hooks yet: that needs this package installed first.
+
 ## Relationship with `lumina-w/agents`
 
 - **This repo defines the rules and enforces them in CI.** Commit format,
