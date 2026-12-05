@@ -112,6 +112,12 @@ health checks and the server. They never run `pip install`, `npm install`,
   is installed on the workstation for the editor either.
 - Running tests locally means running them in the `dev` image
   (`docker compose run --rm api pytest`), the same image CI uses.
+- Every work branch, created from `dev` with the branch naming convention, is
+  developed in this environment: the developer or agent starts it right after
+  creating the branch and installs, tests and runs everything inside it.
+  Missing Docker support in a repository is fixed in that repository, never
+  worked around by installing on the workstation. The agent rules are in the
+  [Agent standard](../agent-standard.md#develop-inside-the-container).
 - Docker is mandatory in every environment, `local` and `dev` included, so
   that a repository behaves as it does in production. Nothing is installed on
   the workstation besides Docker and git. Hostnames, ports and env files
