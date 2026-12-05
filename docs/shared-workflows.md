@@ -192,9 +192,9 @@ takes the image runner through `runner-label`.
 `PROMOTE_TOKEN` is an organization secret. `BRANCH_PROTECTION_TOKEN` is an
 organization secret too, a fine-grained PAT with Administration: write and
 Contents: read on every repo of `.github/repo-sync.config.yml`. Its
-repository access today is `agents`, `luminaw-os-back` and `luminaw-page`;
-this repo must be added before `repo-sync.yml` can run from here. It no
-longer needs to read another repo: `rules/flow.json` comes from the checkout.
+repository access is all the organization's repos (verified on 2026-12-05), so
+`repo-sync.yml` can run from here. It no longer needs to read another repo:
+`rules/flow.json` comes from the checkout.
 
 ## Flow workflows
 
@@ -261,6 +261,19 @@ callers and Dependabot run from), `delete_branch_on_merge`, the allowed
 merge methods and `allow_auto_merge` (on when a branch of `flow.json` has
 `auto_merge.enabled`, which `automerge-dev.yml` needs).
 
+`main_only_repos` in the same config file lists the repos with no `dev` or
+`stg` (`agents`, `engineering-standards`, `wavival-coding-config`, `w-ui`,
+`mikairo-ui`, `.github`). For them it applies `rules/main-only.json` instead:
+`main` as the default branch, merge commits only, auto-merge allowed, and
+`main` protected (pull request with no approvals, administrators included, up
+to date before a merge, no force push or deletion). Required checks on `main`
+are the shared title, commit, secret scan and audit checks its workflows
+call, plus the checks it already requires that the policy does not manage. A
+main-only repo is protected even when it calls no shared workflow. A repo
+listed in both lists fails the run. When this repo's own workflows are read,
+the `shared-*.yml` definitions and `repo-sync.yml` are skipped: they name
+every check without calling any.
+
 `extra_required_checks` in the same config file adds, per repo and branch, a
 repo's own jobs that `flow.json` does not list (today `mikairo-back`'s
 `Types, Redis tests and coverage` and `Deploy scripts (...)` on `dev`). They
@@ -322,7 +335,15 @@ drift. The result goes to one issue in this repo, `repo-sync: drift detected`:
 created or updated while something differs, closed with a comment when
 nothing does. The schedule never writes to a managed repo; applying stays a
 manual dispatch with `dry_run: false`. It needs `BRANCH_PROTECTION_TOKEN`
-like any run, so it fails daily until this repo has access to that secret. A dry run never calls a write API:
+like any run.
+
+**Change check.** The same dry run also starts at once, without waiting for
+the schedule, on a push to `main` that touches `rules/flow.json`,
+`.github/repo-sync.config.yml` or `repo-sync.yml`, and on every release tag
+push (`vX.Y.Z`). A push to `main` compares against `main`'s `rules/flow.json`
+and only writes the drift to the run summary, since that policy is not
+released yet; a tag push compares against the tag and updates the drift issue
+like the schedule. Neither ever writes to a managed repo. A dry run never calls a write API:
 it only prints, per repo and branch, the exact protection payload it would
 send, or why a branch was skipped, to the run summary. Review that output
 before a real run, and scope `repos` to one repo for the first one.

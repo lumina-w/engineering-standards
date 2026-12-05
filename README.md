@@ -186,8 +186,8 @@ The adapters apply the rules even when the command uses `--no-verify`, which ski
 
 ## Rules data files
 
-`rules/commit-format.env`, `rules/flow.json` and `rules/environments.json`
-are the machine-readable
+`rules/commit-format.env`, `rules/flow.json`, `rules/main-only.json` and
+`rules/environments.json` are the machine-readable
 single source of the policy this package and its shared workflows enforce. A
 consumer or a workflow reads one of these files; it never keeps its own copy
 of the values in it.
@@ -247,7 +247,31 @@ Two things worth knowing before reading it:
   list is the minimum required per branch; synchronization skips a branch
   until every check in that list is detected.
 
-This file folds in and supersedes the branch-protection model that used to
+### `rules/main-only.json`
+
+The protection and repo settings of the main-only repos, the ones with no
+`dev` or `stg` that integrate directly into `main`. Every repo in the
+organization belongs to exactly one of the two kinds, as listed in
+`.github/repo-sync.config.yml` (owner decision of 2026-12-05):
+
+| Kind | Repos | Default branch | Policy |
+|---|---|---|---|
+| Flow (`dev -> stg -> main`) | every product's back, front, page and docs repos (`repos`) | `dev` | `rules/flow.json` |
+| Main-only | shared UI libraries (`w-ui`, `mikairo-ui`), `engineering-standards`, `wavival-coding-config`, `agents`, `.github` (`main_only_repos`) | `main` | `rules/main-only.json` |
+
+Every long-lived branch is always protected: `dev`, `stg` and `main` of a flow
+repo, `main` of a main-only repo. `main` of a main-only repo requires a pull
+request (no approvals), applies to administrators, blocks force pushes and
+deletion, must be up to date before a merge, and allows merge commits only.
+Its required checks are the shared title, commit, secret scan and audit
+checks that `main`'s own workflows call, plus the repo's own jobs (its CI,
+the default CodeQL setup) that `main` already requires or that
+`extra_required_checks` lists. A new repo goes into one of the two lists in
+the same PR that creates it, and `repo-sync.yml` protects it from then on.
+
+### Earlier governance model
+
+`rules/flow.json` folds in and supersedes the branch-protection model that used to
 live as `docs/GOVERNANCE.md` in `terracore-page`, written before this project
 had a place to centralize it. That document's CI/CD standard (explicit
 `permissions:`, `concurrency: cancel-in-progress`, `timeout-minutes`, a
@@ -457,7 +481,7 @@ this package.
 The global Claude Code hooks in `wavival-coding-config` (`claude/hooks/`, linked to `~/.claude/hooks/`) were retired, and this package replaces them, installed in each repo:
 
 - `guard_protected_commit.sh` and `guard_merge_confirmation.sh`: removed from `wavival-coding-config`, along with their `PreToolUse` registration in `claude/settings.json`. Their branch rules are now layer 1 (`hooks/`), and the adapters with the same names apply them to Claude Code.
-- `guard_branch_scoped_git.sh`: its working tree rules were rebuilt in `claude-hooks/guard_branch_scoped_git.sh`. Its old push and merge rules were not carried over; layer 1 applies the `dev -> stg -> main` chain instead. The global copy stays in `wavival-coding-config` as a fallback for repos without this package, and exits without checking anything in repos that have `node_modules/@lumina-w/dev-standards/` (or a `claude-hooks/` folder, as in this repo).
+- `guard_branch_scoped_git.sh`: its working tree rules were rebuilt in `claude-hooks/guard_branch_scoped_git.sh`. Its old push and merge rules were not carried over; layer 1 applies the `dev -> stg -> main` chain instead. The global copy stays in `wavival-coding-config` and, since 2026-12-05, runs in every repo, including the ones with this package, to enforce the owner's merge policy: no PR into `main` except from `stg`, and only the owner merges into `stg` and `main` of a flow repo.
 
 ## Contributing
 
