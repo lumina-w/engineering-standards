@@ -46,6 +46,32 @@ Until a caller moves, a fix to one of these workflows reaches it only through
 a `v4.21.Z` release of `agents`, cut from `v4.21.0`; do that only for an
 urgent fix, and land the same fix here.
 
+### Keep every merge into `stg` and `main` with the owner
+
+Owner decision of 2026-12-05: only the owner merges into `stg` and `main` of
+a flow repo, by hand (the `dev -> stg` promotion workflow is the one
+automatic exception). That day luminaw-page #47, blog-w #104 and
+luminaw-os-front #41 (`stg -> main`) were merged with her account without
+her; no auto-merge event or workflow did it, and every Claude Code session on
+her machine denied it. Done: 0.19.0 (`rules/flow.json`,
+`shared-validate-pr-base.yml` fails while auto-merge is armed on a PR into
+`stg` or `main`, `shared-promote-dev-to-stg.yml` refuses any pair but
+`dev -> stg`) and wavival-coding-config #9 (the global Claude Code guard runs
+on every Bash command and catches `gh pr merge` anywhere, `gh api
+.../pulls/N/merge` and the GraphQL merge mutations). Still open:
+
+1. **Callers.** While migrating each caller (above), add `auto_merge_enabled`
+   to the `validate-pr-base.yml` types, so the check fails the moment
+   auto-merge is armed on a PR into `stg` or `main`.
+2. **A separate GitHub identity for agents.** Agents use the owner's token,
+   so GitHub cannot tell their merges from hers. Give them a bot account or a
+   GitHub App token (`GH_TOKEN` in Claude Code's settings), then restrict who
+   may push to `stg` and `main` (the protection's `restrictions`) to the owner
+   and the promotion token, applied by repo-sync from `rules/flow.json`.
+   Needs the owner to create the account or App.
+3. **Find who merged the three PRs.** luminaw-0b never answered; the Claude
+   Desktop session and any GitHub MCP server were not checked.
+
 ### Finish the automatic release of the main-only repos
 
 `shared-release-main-only.yml` creates the tag, the release and (in
