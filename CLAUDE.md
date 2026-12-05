@@ -10,7 +10,8 @@ verification steps. Read both before changing a rule.
 ## What this repo is
 
 - The single source of truth for the commit format, the protected branches
-  and the `dev -> stg -> main` chain of the product repos.
+  and the `dev -> stg -> main` chain of the product repos, and for the
+  protection of the main-only repos (`rules/main-only.json`).
 - Also the single source of the prose version of that flow,
   `docs/claude-git-flow.md`, copied into each product repo's `CLAUDE.md` as
   `.claude/shared-git-flow.md` and imported with `@.claude/shared-git-flow.md`.
@@ -35,7 +36,7 @@ verification steps. Read both before changing a rule.
 - Not the AI agents. The dev agent, the QA agent, the Claude code review and
   the docs sync live in `lumina-w/agents`.
 - Not the user-level Claude Code config. That is `wavival-coding-config`,
-  whose global branch guard steps aside in repos that have this package.
+  whose global branch guard also runs in repos that have this package.
 
 ## Shared workflows
 
