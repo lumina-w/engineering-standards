@@ -67,7 +67,9 @@ rebuild it.
   Dockerfile never runs a blanket `apt-get upgrade` or `apk upgrade`.
 - Renovate is the only dependency bot, with the shared baseline in
   `configs/renovate`. It updates lockfiles, base image digests, Compose
-  service images and GitHub Actions. Dependabot version updates are off.
+  service images and GitHub Actions. Patch and minor updates at least 3 days
+  old merge themselves once the required checks pass; major updates wait for
+  review. Dependabot version updates are off.
 - The language versions live once, in `.python-version` and `.nvmrc`. The
   Dockerfile receives them as build arguments (`ARG PYTHON_VERSION`) passed
   by Compose and CI from those files, never as a second hard-coded copy.

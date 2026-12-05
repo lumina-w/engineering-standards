@@ -30,8 +30,8 @@ action moved here from `lumina-w/agents` on 2026-12-05
    `lumina-w/agents/.github/actions/start-postgres@v4` likewise. Check names
    stay the same (`<caller job> / <job name>`), so branch protection does
    not change, but confirm it on the PR. The `automerge-dev.yml` caller
-   must use `pull_request_target`, pass only trusted metadata, and never check
-   out or run PR code. Callers, from the table in
+   stays on `pull_request` (forks are excluded, so it never needs
+   `pull_request_target`). Callers, from the table in
    [Shared workflows](docs/shared-workflows.md#callers-today) plus a fresh
    search (`gh search code 'lumina-w/agents/.github' --owner lumina-w`):
    terracore-back, terracore-front, terracore-page, okroot-back,

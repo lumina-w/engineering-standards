@@ -30,13 +30,14 @@
 # for a new consumer; install-dependencies remains for the one that already
 # uses the other shape.
 #
-# Commits authored by dependabot[bot] are linted without the header length
-# rules (header-max-length and dev-standards' header-max-length-no-pr-suffix),
-# the same exemption shared-pr-title.yml gives Dependabot's PR titles: its
-# commits and the merges of its PRs carry titles Dependabot writes, often past
-# 72 characters. Every other rule still applies to them. A push with no
-# Dependabot commit is linted in one commitlint run, as before; a push with one
-# is linted commit by commit, each against the config that applies to it.
+# Commits authored by a dependency bot (renovate[bot], or dependabot[bot] while
+# a repo still has Dependabot) are linted without the header length rules
+# (header-max-length and dev-standards' header-max-length-no-pr-suffix), the
+# same exemption shared-pr-title.yml gives their PR titles: the bot writes
+# those commits and the merges of its PRs, often past 72 characters. Every
+# other rule still applies to them. A push with no bot commit is linted in one
+# commitlint run, as before; a push with one is linted commit by commit, each
+# against the config that applies to it.
 
 name: Commit lint (reusable)
 
@@ -176,12 +177,12 @@ jobs:
           set -euo pipefail
           commitlint="$LINT_DIR/node_modules/.bin/commitlint"
           config="$LINT_DIR/$LINT_CONFIG"
-          bot="dependabot[bot]"
+          bots=(-e "renovate[bot]" -e "dependabot[bot]")
 
           if [ "$EXPLICIT_LIST" != "true" ]; then
             range="${FROM:+$FROM..}$AFTER"
             # grep reads the whole list (no -q), so git log never gets SIGPIPE.
-            if ! git log --format='%an' "$range" | grep -x -F "$bot" >/dev/null; then
+            if ! git log --format='%an' "$range" | grep -x -F "${bots[@]}" >/dev/null; then
               "$commitlint" --cwd "$GITHUB_WORKSPACE" --config "$config" \
                 ${FROM:+--from "$FROM"} --to "$AFTER" --verbose
               exit 0
@@ -199,7 +200,7 @@ jobs:
 
           # A config next to the repo's one that extends it and turns off only
           # the header length rules the resolved config defines.
-          relaxed="$(dirname "$config")/.commitlintrc.dependabot-commits.json"
+          relaxed="$(dirname "$config")/.commitlintrc.bot-commits.json"
           "$commitlint" --cwd "$GITHUB_WORKSPACE" --config "$config" --print-config json \
             | BASE="./$(basename "$config")" node -e '
                 let raw = "";
@@ -211,11 +212,11 @@ jobs:
                   }
                   process.stdout.write(JSON.stringify({ extends: [process.env.BASE], rules }));
                 });' > "$relaxed"
-          echo "Commits by $bot: header length rules off ($(cat "$relaxed"))."
+          echo "Commits by a dependency bot: header length rules off ($(cat "$relaxed"))."
           failed=0
           while IFS=$'\t' read -r sha author; do
             use="$config"
-            if [ "$author" = "$bot" ]; then use="$relaxed"; fi
+            case "$author" in "renovate[bot]"|"dependabot[bot]") use="$relaxed" ;; esac
             echo "::group::$sha"
             echo "Author: $author"
             git log -1 --format=%B "$sha" \

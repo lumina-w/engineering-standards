@@ -4,10 +4,9 @@
 #
 # Only arms auto-merge: branch protection still holds the merge until the
 # required checks pass, so the repo MUST protect `dev` with required checks.
-# Callers use pull_request_target and pass only trusted metadata to this
-# workflow. No PR code is checked out or executed here. This makes PROMOTE_TOKEN
-# available for every PR, including forks and Dependabot, while CI remains the
-# gate that decides whether GitHub merges it.
+# Excluded on purpose: fork PRs and dependency bot PRs (author renovate[bot],
+# or dependabot[bot] while a repo still has Dependabot), which wait for a person. Uses PROMOTE_TOKEN (PAT or App token), not the
+# workflow token, so the resulting push to dev triggers the repo's workflows.
 
 name: Auto-merge into dev (reusable)
 
@@ -27,7 +26,10 @@ jobs:
   enable:
     if: >-
       github.event.pull_request.base.ref == 'dev' &&
-      !github.event.pull_request.draft
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'renovate[bot]' &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
     timeout-minutes: 5
     env:
