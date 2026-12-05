@@ -66,6 +66,7 @@ class StandardsTests(unittest.TestCase):
                 self.assertTrue(db_low <= low <= high <= db_high)
                 db_blocks.append((low, high))
                 self.assertIn('docs', [service['role'] for service in product['services']])
+                self.assertRegex(product['runner_slug'], r'^[a-z][a-z0-9-]*$')
                 infrastructure = product['infrastructure']
                 self.assertEqual(sorted(item['role'] for item in infrastructure), ['cache', 'db', 'mail'])
                 for item in infrastructure:
