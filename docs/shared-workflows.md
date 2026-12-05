@@ -113,7 +113,7 @@ permissions:
   contents: read
 jobs:
   commitlint:
-    uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@v0.11.0
+    uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@v0.12.0
     with:
       runner-label: ubuntu-latest
 ```
@@ -538,7 +538,7 @@ so `docker/build-push-action` cannot run there at all.
 ```yaml
 jobs:
   ci:
-    uses: lumina-w/engineering-standards/.github/workflows/shared-ci-vite-react.yml@v0.11.0
+    uses: lumina-w/engineering-standards/.github/workflows/shared-ci-vite-react.yml@v0.12.0
     with:
       runner-label: '["self-hosted", "build", "lumina-w"]'
 ```
@@ -731,7 +731,7 @@ caller passes.
 ```yaml
 jobs:
   publish:
-    uses: lumina-w/engineering-standards/.github/workflows/shared-cd-docker-publish.yml@v0.11.0
+    uses: lumina-w/engineering-standards/.github/workflows/shared-cd-docker-publish.yml@v0.12.0
     permissions:
       # write: dispatch to the same repo with the workflow token
       contents: write
@@ -845,7 +845,7 @@ on:
 permissions: {}
 jobs:
   release:
-    uses: lumina-w/engineering-standards/.github/workflows/shared-release.yml@v0.11.0
+    uses: lumina-w/engineering-standards/.github/workflows/shared-release.yml@v0.12.0
     permissions:
       contents: write
     with:
@@ -912,7 +912,7 @@ apt.postgresql.org. Without sudo it fails and lists the versions it found.
 
 ```yaml
 steps:
-  - uses: lumina-w/engineering-standards/.github/actions/start-postgres@v0.11.0
+  - uses: lumina-w/engineering-standards/.github/actions/start-postgres@v0.12.0
     with:
       database: test_db
       user: test_user

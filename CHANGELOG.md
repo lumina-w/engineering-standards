@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.11.0 (unreleased)
+## Unreleased
+
+- Internal product integration standard 1.4.0: the internal API also runs `stg` to `stg` with seeded data, on its own `luminaw-os-<product>-stg` network and keys (ADR-013 amended); restores are tested monthly; the 6-month MAJOR overlap is an explicit exception to the 90-day deprecation period.
+
+## 0.12.0 (2026-12-05)
+
+0.11.0 was never tagged; its changes ship in 0.12.0.
 
 - Add `shared-release-main-only.yml`: on every push to `main` of a main-only repo it computes the next version from the PR titles merged since the last `vX.Y.Z` tag, creates the tag and its GitHub release with grouped notes, and optionally moves the major tag. `lumina-w/agents` calls it with `move-major-tag: true`. The `chore(release)` changelog PR is not automated yet.
 - React design system standard approved: `@lumina-w/w-ui` for Lúmina W-branded surfaces and `@lumina-w/<product>-ui` for each commercial product, always the source of truth; libraries follow `dev -> stg -> main` (`rc` on `next` from `stg`, `latest` from `main`), use this repository's shared workflows by exact tag, follow the container standard with Storybook at `ui.<product>.localhost`, take Renovate's patch and minor auto-merge, and the version matrix keeps majors only.

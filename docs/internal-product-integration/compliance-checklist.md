@@ -68,7 +68,7 @@ exists, `[ ]` not met, `n/a` not applicable.
 | IPI-LOS-06 | 10 | Signing key management | [ ] |
 | IPI-LOS-07..08 | 10 | Erasure propagation, retention | [ ] |
 | IPI-LOS-09 | 10 | Sync and access audit | [ ] |
-| IPI-LOS-10 | 10 | Production only (ADR-013) | [ ] staging stack without integrations |
+| IPI-LOS-10 | 10 | Same environment only (ADR-013 as amended) | [ ] no staging stack yet |
 | IPI-LOS-11 | 10 | Encrypted copies, live volume before contacts scope | [ ] to confirm on the VPS (disk and backups) |
 | IPI-LOS-12 | 10 | Encrypted off-host backup, restore tested | [ ] backups unencrypted, on the VPS only |
 | IPI-GOV-03..07 | data-governance 3 | Roles, access audit, erasure, rectification, retention purge | [ ] |

@@ -1,6 +1,6 @@
 # ADR-013. Shared VPS: private network per product and internal API in production only
 
-- **Status:** Accepted on 2026-12-02 by the owner. Amends ADR-005 and ADR-012. Amended on 2026-12-02 (register DR-24): encryption at rest, below.
+- **Status:** Accepted on 2026-12-02 by the owner. Amends ADR-005 and ADR-012. Amended on 2026-12-02 (register DR-24): encryption at rest, below. Amended on 2026-12-05: staging integration, below.
 - **Context:** ADR-005 assumed Lúmina OS on Railway calling the products over the internet, so it chose Cloudflare Access as the default edge layer. Lúmina OS now runs on the same VPS as Mikairo, TerraCore and OKRoot, behind the shared edge proxy (`shared-edge`, versioned in `lumina-w/luminaw-os` `deploy/edge`). Mikairo's DNS is not behind Cloudflare, so Access could not protect it anyway. The owner also decided that the internal API exists only between production environments.
 - **Decision:**
   1. **Edge layer (IPI-SEC-08):** a private Docker bridge network per product, `luminaw-os-<product>`, with a fixed subnet, created once by root. Only the production Lúmina OS containers that call the API (`sync`, and `web` for manual runs) and the product's production reverse proxy join it. One network per product, never a shared one, so products cannot reach each other.
@@ -24,3 +24,27 @@ unencrypted, protected by host access control; this residual risk is
 accepted while the replica is pseudonymous and MUST be closed with an
 encrypted volume before `commercial.contacts:read` is granted to any product
 or a second consumer is added.
+
+## Amendment: staging integration (2026-12-05)
+
+The environment standard makes `stg` the place where changes are tested, with
+the same topology as `prod`. With decision 5 an integration change would run
+for the first time in production. The owner replaced decision 5:
+
+1. The internal API is enabled in `stg` and `prod`. Staging Lúmina OS calls
+   only staging producers, and production only production producers.
+2. Staging has its own private network per product, `luminaw-os-<product>-stg`,
+   joined only by the staging Lúmina OS callers and the product's staging
+   proxy. Subnets: `luminaw-os-mikairo-stg` 172.30.51.0/24,
+   `luminaw-os-terracore-stg` 172.30.61.0/24, `luminaw-os-okroot-stg`
+   172.30.71.0/24.
+3. Each environment has its own signing key pair, audiences and base URLs
+   (ADR-004 already carries the environment in `iss` and `aud`), so a staging
+   assertion is rejected by production and the reverse.
+4. Staging carries only seeded data, never production data.
+5. `local` and `dev` run on the workstation, keep `/internal/` disabled and
+   prove the contract with the test kit (section 17 of the standard).
+
+The rejected alternative "a staging integration" in this ADR is reversed.
+Integrations in `stg` start when Lúmina OS has a staging environment; Lúmina
+OS is not promoted beyond `dev` yet.

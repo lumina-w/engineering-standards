@@ -56,7 +56,9 @@ Backends, frontends, pages and documentation sites.
   `/api/v2`; `/api/v1` keeps working for the deprecation period and answers
   with `Deprecation` and `Sunset` headers until it is removed.
 - The deprecation period is 90 days when anyone outside the product consumes
-  the API (another product, an integration, a customer). When the product's
+  the API (another product, an integration, a customer). The internal
+  integration contract with Lúmina OS keeps 6 months, as its own standard
+  defines. When the product's
   own frontend is the only consumer, the old version is removed once the
   frontend that uses the new one is in `prod`.
 - The OpenAPI document is committed in the repository (`openapi.yaml`) and is
