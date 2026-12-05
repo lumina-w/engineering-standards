@@ -2,7 +2,9 @@
 
 Part of LW-STD-IPI 1.2.0. Method: STRIDE per component and data flow review.
 It replaces the Phase 1 threat model (2026-12-01), which assumed Cloudflare
-Access, Railway hosting and staging integrations; ADR-013 removed all three.
+Access, Railway hosting and staging integrations; ADR-013 removed all three,
+and its 2026-12-05 amendment brought staging integrations back, isolated
+from production.
 Controls reference requirement IDs of `standard.md`.
 
 ## 1. Assets
@@ -54,7 +56,7 @@ Controls reference requirement IDs of `standard.md`.
 | T20 | E | Token for one product used on another | Low | High | `aud` per product; network per product (IPI-SEC-02, 08) |
 | T21 | E | Scope escalation to contacts | Low | High | `commercial.contacts:read` off by default, config-only (IPI-SEC-07) |
 | T22 | E | A Lúmina OS staff user sees more than their role allows | Medium | High | Roles and permission tests (IPI-LOS-02, IPI-TEST-07) |
-| T23 | E | Non-production deployment enables integrations against production | Low | High | Internal API only in production; staging has no keys or integrations; `iss` and `aud` carry the environment (IPI-SEC-15, IPI-LOS-10) |
+| T23 | E | Staging integration reaches production, or production data reaches staging | Low | High | `stg` and `prod` have separate keys, audiences and private networks, `iss` and `aud` carry the environment, and `stg` holds only seeded data (IPI-SEC-15, IPI-LOS-10) |
 | T24 | S, T | Payment webhook spoofing corrupts facts at the source | Low | High | Signature checks, provider event store, amount, currency and environment checks, non-2xx on failure (IPI-DATA-11) |
 | T25 | supply chain | Compromised dependency in the auth path | Low | High | Maintained JWT library, pinned versions, dependency and secret scanning in CI (IPI-SEC-16) |
 
@@ -64,7 +66,6 @@ Controls reference requirement IDs of `standard.md`.
 |---|---|---|
 | T14 live database unencrypted at rest | Pseudonymous data; host access restricted; backups encrypted | Before contacts scope or a second consumer |
 | Single host for every product and Lúmina OS | Cost and current scale | A product moves off the VPS (needs a new edge layer, ADR-013) |
-| No staging rehearsal of the integration | Owner decision ADR-013 | Never, unless ADR-013 is replaced |
 
 ## 5. Credential compromise procedure
 
