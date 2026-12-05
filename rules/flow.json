@@ -53,6 +53,7 @@
         "automatic": true,
         "schedule_cron": "0 10 * * *",
         "schedule_note": "05:00 Colombia time. Outside this scheduled run, only a person merges it.",
+        "merge_condition": "Merged only when every check on the promotion PR head is green (passed or skipped), the required ones included, and the head did not move while waiting. Any failed, cancelled, timed-out or pending check, or a required check that never reported, leaves the PR open. No auto-merge fallback.",
         "conflict_resolution": "A branch off stg with `git merge -s ours main`, tree identical to stg, PR into stg."
       },
       "require_pull_request": true,
