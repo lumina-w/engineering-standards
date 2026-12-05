@@ -4,6 +4,7 @@
 
 - engineering-standards releases itself: when CI passes on a push to `main` whose `package.json` version has no tag yet, `release.yml` tags that commit, creates the GitHub release and dispatches `repo-sync.yml` from the tag with `dry_run: false`. No manual tag or release run any more.
 - `repo-sync.yml` applies the released policy on every release tag push instead of only reporting drift (owner decision of 2026-12-05); the schedule and pushes to `main` stay dry runs.
+- Add `shared-release-main-only.yml`: on every push to `main` of a main-only repo it computes the next version from the PR titles merged since the last `vX.Y.Z` tag, creates the tag and its GitHub release with grouped notes, and optionally moves the major tag. `lumina-w/agents` calls it with `move-major-tag: true`. The `chore(release)` changelog PR is not automated yet.
 - Internal product integration standard 1.4.0: the internal API also runs `stg` to `stg` with seeded data, on its own `luminaw-os-<product>-stg` network and keys (ADR-013 amended); restores are tested monthly; the 6-month MAJOR overlap is an explicit exception to the 90-day deprecation period.
 
 ## 0.12.0 (2026-12-05)
