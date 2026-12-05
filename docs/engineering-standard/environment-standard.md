@@ -2,7 +2,9 @@
 
 - Status: Approved by the owner on 2026-12-05; amended on 2026-12-05 (`dev`
   defined as an environment, `db` and `cache` hostnames and ports for every
-  product, containers per process, servers listen on every interface). The
+  product, containers per process, servers listen on every interface,
+  product networks, `APP_ENV`, external services, data, backups,
+  observability, parity and container settings). The
   decisions listed under [Pending owner confirmation](#pending-owner-confirmation)
   are written as recommended and await confirmation in review.
 - Scope: every Lúmina W product repository (backends, frontends, landings,
@@ -70,10 +72,11 @@ the port range.
 | `ui` | UI library catalog: Storybook and component previews | `6000-6099` |
 | `db` | The product's PostgreSQL database | First port of the product's block in `55400-55499` |
 | `cache` | The product's Redis (cache and queue broker) | Second port of the product's block |
+| `mail` | Mail catcher web UI (Mailpit), `local` and `dev` only | Third port of the product's block |
 
 Each product owns a block of ten ports in `55400-55499` for its
-infrastructure: `db` takes the first, `cache` the second, and the remaining
-eight are for infrastructure added later (a mail catcher, object storage),
+infrastructure: `db` takes the first, `cache` the second, `mail` the third,
+and the remaining seven are for infrastructure added later (a mail catcher, object storage),
 assigned in the registry before use. A port appears once in the whole
 registry; the regression test fails on any repetition.
 
@@ -85,7 +88,7 @@ registry; the regression test fails on any repetition.
 
 Examples: `api.mikairo.localhost:8000`, `app.os.localhost:5173`,
 `ui.mikairo.localhost:6007`, `db.mikairo.localhost:55400`,
-`cache.mikairo.localhost:55401`.
+`cache.mikairo.localhost:55401`, `mail.mikairo.localhost:55402`.
 
 - `{product}` is the product key in the registry: `luminaw`, `os`, `blog`,
   `mikairo`, `okroot`, `terracore`, `wavival`, `nullbreach`.
@@ -188,6 +191,79 @@ the workstation besides Docker and git.
 - UI libraries are built and published from the `build` stage; Storybook runs
   from the `dev` stage.
 
+## Operating every environment
+
+### Product network
+
+- Each product has one Docker network, `<product>-net`. The backend
+  repository's Compose file creates it (`networks: { product: { name:
+  <product>-net } }`); the frontend, page and documentation Compose files join
+  it as `external: true`, so the backend starts first.
+- Across repositories, containers reach each other by service name on that
+  network: the frontend's dev server proxies `/api/` to `http://api:<port>`.
+  The browser keeps using the registry hostnames.
+- Each Compose project has a fixed name, `<product>-<role>` (`name:
+  mikairo-api`), so two products never share containers, volumes or
+  networks by accident.
+
+### Environment name
+
+Every application reads `APP_ENV`, with the value `local`, `dev`, `stg` or
+`prod`, and nothing else to know where it runs. Framework switches (Django
+`DEBUG`, Vite `mode`) are derived from it, never set separately. An unknown or
+missing value stops the application at start.
+
+### External services
+
+- Only `prod` talks to real providers with real money or real people. `local`,
+  `dev` and `stg` use the provider's sandbox or test mode (payments) and never
+  share credentials with `prod`.
+- In `local` and `dev`, outgoing mail goes to Mailpit in the backend's Compose
+  project (SMTP `mailpit:1025` inside the network, web UI at
+  `mail.<product>.localhost`). `stg` sends only to an allowlist of internal
+  addresses.
+
+### Data
+
+- `local` and `dev` start from fictitious seed data loaded by a committed
+  command (for example `manage.py seed`). Volumes can be dropped at any time
+  with `docker compose down -v`.
+- `stg` holds test data only and can be reset from seeds at any time.
+- Production data never leaves `prod`, unless it is anonymized as the
+  [data governance](../internal-product-integration/data-governance.md)
+  requires.
+
+### Backups
+
+- `prod` and `stg` databases are backed up daily, outside the VPS, encrypted.
+  `prod` keeps 30 days and `stg` 7.
+- A restore is tested every month into a throwaway database, and the result
+  is recorded in the product's runbook. A backup that was never restored does
+  not count.
+
+### Observability
+
+- Applications log one JSON object per line to stdout, with the environment,
+  the version and a request id. No log file inside a container.
+- Errors go to the error tracker tagged with `APP_ENV` and the release
+  version. `local` reports nothing.
+
+### Parity
+
+`stg` runs the same topology as `prod`: the same services, the same
+PostgreSQL and Redis versions and the same edge configuration, only smaller.
+`local` and `dev` run the same database and cache versions in Compose.
+
+### Container settings
+
+- Time zone `America/Bogota` in every container (`TZ=America/Bogota`), every
+  database session and every application setting (Django `TIME_ZONE`).
+  Timestamps are stored with their offset (`timestamptz`, Django `USE_TZ =
+  True`) so they stay unambiguous.
+- In `stg` and `prod`, every container declares memory and CPU limits
+  (`deploy.resources.limits`) and a restart policy, so one service cannot
+  starve the others on the shared VPS.
+
 ## Hosting, routing and security
 
 Domains are registered at Namecheap and their DNS is managed in Cloudflare by
@@ -246,7 +322,10 @@ the repository pins and fails when:
   container;
 - a file named `.env` or `.env.<environment>` is tracked, or `.gitignore` or
   `.dockerignore` does not exclude them;
-- `.env.example` is missing or a variable the code reads is not in it.
+- `.env.example` is missing, does not define `APP_ENV`, or a variable the
+  code reads is not in it;
+- the Compose project name, the product network or `TZ` differs from this
+  standard.
 
 Until the job exists, reviewers check the list above.
 

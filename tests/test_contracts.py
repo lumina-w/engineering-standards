@@ -40,7 +40,7 @@ class StandardsTests(unittest.TestCase):
                 self.assertTrue(db_low <= low <= high <= db_high)
                 db_blocks.append((low, high))
                 infrastructure = product['infrastructure']
-                self.assertEqual(sorted(item['role'] for item in infrastructure), ['cache', 'db'])
+                self.assertEqual(sorted(item['role'] for item in infrastructure), ['cache', 'db', 'mail'])
                 for item in infrastructure:
                     self.assertIn(item['status'], {'active', 'reserved'})
                     self.assertTrue(low <= item['port'] <= high, (key, item))
