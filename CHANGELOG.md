@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.1 (unreleased)
+
+- `register-deploy-runner.sh` also treats a `.runner_migrated` file as an existing registration, as left by newer runner versions.
+- Update the runner adoption state after the deploy runners moved to organization groups.
+
 ## 0.11.0 (unreleased)
 
 - Add the container dependencies standard (`docs/engineering-standard/container-dependencies-standard.md`): dependencies are installed once at image build from a lockfile, never at container start or per test run, and CI tests inside the built image with a layer cache.

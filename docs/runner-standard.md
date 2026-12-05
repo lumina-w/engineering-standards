@@ -162,16 +162,16 @@ with the labels `[self-hosted, build, <product>]`.
 
 ## Adoption
 
-State on 2026-12-04, from the organization's runner API and the workflows on
-each repo's `dev`:
+State on 2026-12-05, from the organization's runner API, the VPS and the
+workflows on each repo's `dev`:
 
-| Item | Current | Target |
-|---|---|---|
-| Group `terracore-deploy` | created, `terracore-back`, allowlist `deploy-on-dispatch.yml` on `dev`, `stg` and `main` | done |
-| `terracore-vps` | still the repository-level runner of `terracore-back` (user `gh-runner`, labels `[self-hosted, terracore-vps]`) | re-registered into `terracore-deploy` with `--reconfigure --keep-default-labels`, then `runs-on: [terracore-vps]` and no default labels |
-| Group `okroot-deploy` | renamed from `okroot`, runner `okroot-vps` | done |
-| Group `lumina-os-deploy` | created, `luminaw-os-back`, allowlist `cd.yml` on `stg` (`main` has no `cd.yml` yet) | add `main` when `cd.yml` reaches it |
-| `lumina-os-vps` | not installed; `cd.yml` deploys over SSH from `ubuntu-latest` | installed with `--docker`, then the deploy job moves to it |
-| `mikairo` deploy | no deploy runner | `mikairo-vps` in `mikairo-deploy` when Mikairo deploys |
-| Build runners | one listener for the whole organization, `[self-hosted, build, lumina-w]`, group `Default`, one job at a time, no public repo can use it | one `<product>-build` group and listener per product, when the product's repos become private |
-| Public repos on the build runner | `terracore-docs`, `terracore-page`, `okroot-docs`, `okroot-page`, `mikairo-docs`, `mikairo-page`, `luminaw-docs`, `luminaw-page` moved to `ubuntu-latest` (PRs of 2026-12-04) | done |
+| Item | State |
+|---|---|
+| `terracore-vps` | organization runner in `terracore-deploy` (user `gh-runner`, `/home/gh-runner/actions-runner`), still with the default labels until `deploy-on-dispatch.yml` asks for `[terracore-vps]` on every branch; the repository-level entry is deleted |
+| `okroot-vps` | organization runner in `okroot-deploy` (renamed from `okroot`) |
+| `lumina-os-vps` | organization runner in `lumina-os-deploy`, user `lumina-os-runner` without the `docker` group; it deploys through a sudoers entry point (`luminaw-os-back` `docs/operations.md`, "Deploy runner"); `main` joins the allowlist when `cd.yml` reaches it |
+| Systemd limits | `MemoryMax=2G` and `CPUQuota=100%` on the three deploy runners |
+| `terracore-back` `cd-staging.yml` and `cd-production.yml` | still deploy over SSH from `ubuntu-latest`; target `terracore-vps` |
+| `mikairo` deploy | no deploy runner; `mikairo-vps` in `mikairo-deploy` when Mikairo deploys |
+| Build runners | one listener for the whole organization, `[self-hosted, build, lumina-w]`, group `Default`; per-product `<product>-build` listeners when the product's repos become private |
+| Public repos | every public repo runs CI on `ubuntu-latest` |
