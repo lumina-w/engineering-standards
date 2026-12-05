@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.1 (unreleased)
+
+- Runner standard: per-product build listeners (`gha-listener-<product>.service`), their configuration layout and the adoption state after the first private repos.
+- `register-deploy-runner.sh` also treats a `.runner_migrated` file as an existing registration, as left by newer runner versions.
+- Update the runner adoption state after the deploy runners moved to organization groups.
+
 ## 0.11.0 (unreleased)
 
 - Add `docs/claude-instructions.md`, the canonical copy of the owner's global Claude Code instructions, read by the `lumina-w/agents` dev and QA agents before every run.

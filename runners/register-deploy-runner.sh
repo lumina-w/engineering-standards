@@ -71,13 +71,13 @@ fi
 mkdir -p "$dir"
 chown "$user:" "$dir"
 
-if [ -f "$dir/.runner" ]; then
+if [ -f "$dir/.runner" ] || [ -f "$dir/.runner_migrated" ]; then
   [ "$reconfigure" -eq 1 ] || die "$dir already holds a configured runner; pass --reconfigure"
   if [ -f "$dir/.service" ]; then
     (cd "$dir" && ./svc.sh stop || true)
     (cd "$dir" && ./svc.sh uninstall)
   fi
-  rm -f "$dir/.runner" "$dir/.credentials" "$dir/.credentials_rsaparams"
+  rm -f "$dir/.runner" "$dir/.runner_migrated" "$dir/.credentials" "$dir/.credentials_migrated" "$dir/.credentials_rsaparams"
   echo "Dropped the old local registration. Delete the old runner entry in GitHub if it is still listed."
 fi
 
