@@ -184,7 +184,8 @@ callers inherit the change: `shared-ci-django`, `shared-ci-vite-react`,
 `shared-ci-astro` and `shared-cd-docker-publish`. The audit of 2026-12-04
 found that no container reinstalls at start. The gaps are:
 
-- CI installs on the host;
+- CI installs on the host: the shared CI workflows run the checks inside the
+  `dev` image only when the caller sets `test-image-target`;
 - CI builds have no layer cache;
 - Python requirements are not fully locked;
 - base image tags float;

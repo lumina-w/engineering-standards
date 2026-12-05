@@ -173,6 +173,28 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('@AGENTS.md', claude)
         self.assertIn('@.agents/agent-standard.md', claude)
 
+    def test_node_ci_workflows_can_run_in_the_dev_image(self):
+        # Container dependencies standard, rule 6: CI checks run inside the
+        # dev image. With test-image-target set, the host jobs are skipped.
+        workflows = {
+            'shared-ci-vite-react.yml': ['lint-build-test'],
+            'shared-ci-astro.yml': ['quality', 'build', 'e2e'],
+            'shared-ci-design-system.yml': ['quality', 'a11y'],
+            'shared-ci-node.yml': ['verify'],
+        }
+        for name, host_jobs in workflows.items():
+            text = (ROOT / '.github/workflows' / name).read_text()
+            with self.subTest(workflow=name):
+                self.assertIn('      test-image-target:\n', text)
+                self.assertIn('  test-in-image:\n    name: Checks (in image)\n    if: inputs.test-image-target != \'\'\n', text)
+                self.assertNotIn('npm ci', text.split('  test-in-image:')[1])
+                for job in host_jobs:
+                    block = text.split(f'\n  {job}:\n', 1)[1].split('\n    steps:', 1)[0]
+                    self.assertIn("if: inputs.test-image-target == ''", block, job)
+                if '\n  gate:\n' in text:
+                    gate = text.split('\n  gate:\n', 1)[1]
+                    self.assertIn('test-in-image]', gate.split('\n    steps:', 1)[0])
+
     def test_main_only_release_computes_the_version(self):
         workflow = (ROOT / '.github/workflows/shared-release-main-only.yml').read_text()
         block = workflow.split('id: compute', 1)[1].split('run: |\n', 1)[1]
