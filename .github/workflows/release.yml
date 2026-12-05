@@ -1,19 +1,38 @@
 name: Publish versioned release
 
+# Releases this repo by itself: when CI passes on a push to main and
+# package.json carries a version with no tag yet, it tags that commit
+# vX.Y.Z, creates the GitHub release and dispatches repo-sync.yml from the
+# new tag with dry_run false, so the released policy reaches every managed
+# repo. A merge that does not bump the version releases nothing. The tag is
+# created with the workflow token, which starts no tag workflow, so the
+# repo-sync dispatch is explicit (workflow_dispatch is the one event that
+# token may start). The manual dispatch re-runs the same steps for an
+# existing or new tag.
+
 on:
+  workflow_run:
+    workflows: [Standards verification]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing immutable version tag on main (vX.Y.Z)
+        description: Version tag on main (vX.Y.Z); created on main's head if it does not exist
         required: true
         type: string
 
 permissions:
   contents: write
-  actions: read
+  actions: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,29 +40,77 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Verify version and successful main CI
+      - name: Resolve the version and verify main CI
+        id: version
         env:
-          RELEASE_TAG: ${{ inputs.tag }}
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo 'Expected a stable semantic version tag vX.Y.Z' >&2
-            exit 1
-          fi
+          set -euo pipefail
           git fetch origin main --tags
-          release_sha=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
-          git merge-base --is-ancestor "$release_sha" origin/main
-          package_version=$(git show "$release_sha:package.json" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
-          lock_version=$(git show "$release_sha:package-lock.json" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
-          test "$RELEASE_TAG" = "v$package_version"
-          test "$package_version" = "$lock_version"
-          successful_runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$release_sha&status=success&per_page=100" --jq '[.workflow_runs[] | select(.event == "push" and .head_branch == "main" and .conclusion == "success")] | length')
-          if [ "$successful_runs" -eq 0 ]; then
-            echo 'A successful CI run for this commit on main is required.' >&2
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            tag="$INPUT_TAG"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              sha=$(git rev-parse "refs/tags/$tag^{commit}")
+            else
+              sha=$(git rev-parse origin/main)
+            fi
+          else
+            sha="$RUN_SHA"
+            tag="v$(git show "$sha:package.json" | jq -r .version)"
+          fi
+          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Expected a stable semantic version tag vX.Y.Z, got $tag" >&2
             exit 1
           fi
-      - name: Create GitHub release
+          git merge-base --is-ancestor "$sha" origin/main
+          package_version=$(git show "$sha:package.json" | jq -r .version)
+          lock_version=$(git show "$sha:package-lock.json" | jq -r .version)
+          test "$tag" = "v$package_version"
+          test "$package_version" = "$lock_version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            if [ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$sha" ]; then
+              if [ "$EVENT" = "workflow_dispatch" ]; then
+                echo "$tag already points at another commit; tags are never moved." >&2
+                exit 1
+              fi
+              echo "$tag already exists: this merge did not bump the version, nothing to release."
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          successful_runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&status=success&per_page=100" --jq '[.workflow_runs[] | select(.event == "push" and .head_branch == "main")] | length')
+          if [ "$successful_runs" -eq 0 ]; then
+            echo "A successful CI run for $sha on main is required." >&2
+            exit 1
+          fi
+          {
+            echo "release=true"
+            echo "tag=$tag"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
+      - name: Tag and create the GitHub release
+        if: steps.version.outputs.release == 'true'
         env:
-          RELEASE_TAG: ${{ inputs.tag }}
+          TAG: ${{ steps.version.outputs.tag }}
+          SHA: ${{ steps.version.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$RELEASE_TAG" --verify-tag --generate-notes --title "$RELEASE_TAG"
+        run: |
+          set -euo pipefail
+          if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            git tag "$TAG" "$SHA"
+            git push origin "refs/tags/$TAG"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists."
+          else
+            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
+          fi
+      - name: Apply the released policy with repo-sync
+        if: steps.version.outputs.release == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run repo-sync.yml --ref "$TAG" -f dry_run=false

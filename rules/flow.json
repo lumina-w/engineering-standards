@@ -1,5 +1,5 @@
 {
-  "$comment": "Single source for the dev -> stg -> main flow's branch and repo settings. This repo's repo-sync workflow reads this file at the release tag it is dispatched from, to apply (manually) and check daily (read-only) the same branch protection and repo settings to every managed repo. Consumers must read it, never copy these values into their own files.",
+  "$comment": "Single source for the dev -> stg -> main flow's branch and repo settings. This repo's repo-sync workflow applies this file when a release tag is pushed (or on a manual dispatch) and checks it daily (read-only), applying the same branch protection and repo settings to every managed repo. Consumers must read it, never copy these values into their own files.",
   "chain": [
     "dev",
     "stg",
@@ -102,7 +102,7 @@
   "required_checks_note": "Each branch requires the checks listed here when the matching caller actually runs for that branch. dev includes commit and title validation and applicable dependency and security audits. stg and main additionally require the secret scan and CI gate. Repository-specific jobs are configured in repo-sync. Do not enable a check until a matching PR run proves its exact name and trigger; a missing caller must remain visible in the dry-run report.",
   "enforcement": {
     "mechanism": "classic_branch_protection",
-    "reason": "Require pull requests with zero approvals, enforce protection for administrators, and forbid force pushes and deletions. Apply via repo-sync only after a reviewed dry run for each repository and branch.",
+    "reason": "Require pull requests with zero approvals, enforce protection for administrators, and forbid force pushes and deletions. repo-sync applies it on every release tag; review the dry run of the push to main that changes it before releasing.",
     "scope": "Managed product and documentation repositories with the dev to stg to main flow."
   },
   "branch_cleanup": {

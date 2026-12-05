@@ -210,10 +210,11 @@ collisions, ports outside their role's range and overlapping database blocks.
 The `dev -> stg -> main` chain, each branch's protection and merge method,
 the required checks, and the repo settings the flow depends on (auto-merge,
 delete-head-branches, allowed merge methods per branch). This repo's
-`repo-sync.yml` reads this file from the release tag it is dispatched from and
-applies it to every managed repo; nothing here applies on its own. A daily
-dry run compares the latest release of this file with every managed repo and
-reports differences in an issue, without changing anything.
+`repo-sync.yml` applies the released version of this file (and of
+`rules/main-only.json`) to every managed repo each time a release tag
+`vX.Y.Z` is pushed, so a policy change reaches the repos with the release
+that contains it. A daily dry run compares the latest release with every
+managed repo and reports differences in an issue, without changing anything.
 
 Two things worth knowing before reading it:
 
