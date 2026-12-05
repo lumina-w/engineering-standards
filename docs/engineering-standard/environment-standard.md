@@ -308,7 +308,8 @@ A repository complies when:
 
 ### `check-environment`
 
-`check-environment` is a shared CI job in `lumina-w/agents` that every product
+`check-environment` is a shared CI job in this repo's shared workflows
+([Shared workflows](../shared-workflows.md)) that every product
 repository calls on every pull request. It reads the registry at the version
 the repository pins and fails when:
 

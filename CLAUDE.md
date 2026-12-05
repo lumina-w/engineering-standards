@@ -26,12 +26,24 @@ verification steps. Read both before changing a rule.
 
 ## What it is not
 
-- Not CI. The workflows that lint commits and PR titles in CI live in
-  `lumina-w/agents` (`shared-commitlint.yml`, `shared-pr-title.yml`); they read
-  this package's config only when the consumer passes
-  `install-dependencies: true`.
+- Not the AI agents. The dev agent, the QA agent, the Claude code review and
+  the docs sync live in `lumina-w/agents`.
 - Not the user-level Claude Code config. That is `wavival-coding-config`,
   whose global branch guard steps aside in repos that have this package.
+
+## Shared workflows
+
+- `.github/workflows/` holds, besides this repo's own `ci.yml` and
+  `release.yml`, the reusable workflows the product repos call (`shared-*.yml`,
+  `automerge-dev.yml`, `delete-merged-branches.yml`), `repo-sync.yml` and
+  `.github/actions/start-postgres`. They moved here from `lumina-w/agents` on
+  2026-12-05; callers still pin `lumina-w/agents/...@v4` until the migration
+  in `ROADMAP.md` is done. Reference: `docs/shared-workflows.md`.
+- A workflow change ships like any other change: version bump in the same PR,
+  tag after the merge. A change a caller must adapt to is breaking.
+- Every reusable workflow declares only `on: workflow_call`, keeps
+  `permissions` minimal per job, and passes untrusted values (PR titles,
+  labels, comments) through `env:`, never into `run:` scripts.
 
 ## Rules for changes
 

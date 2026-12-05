@@ -7,7 +7,7 @@
   their files)
 - Scope: every Lúmina W product repository: backends, frontends, landings,
   documentation sites, internal tools, and the shared workflows in
-  `lumina-w/agents`
+  `lumina-w/engineering-standards` (in `lumina-w/agents` until 2026-12-05)
 
 ## Principle
 
@@ -170,7 +170,8 @@ A repository complies when:
 ## Adoption
 
 Adoption is tracked per repository in a PR against each repository's `dev`
-branch, starting with the shared workflows in `lumina-w/agents`. Their
+branch, starting with the shared workflows (now in this repo, see
+[Shared workflows](../shared-workflows.md)). Their
 callers inherit the change: `shared-ci-django`, `shared-ci-vite-react`,
 `shared-ci-astro` and `shared-cd-docker-publish`. The audit of 2026-12-04
 found that no container reinstalls at start. The gaps are:

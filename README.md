@@ -8,8 +8,12 @@ evolves into the corporate engineering platform.
 The [shared configuration baselines](configs/README.md) are opt-in. The
 reusable `.github/workflows/shared-ci-node.yml` runs npm installation, lint,
 type checking, tests and build for consumers that provide those scripts. It
-is not yet released or adopted, and does not replace the existing workflows
-in `lumina-w/agents`.
+is not yet released or adopted. The rest of the shared CI/CD and flow
+workflows (commit and PR title lint, PR base validation, promotion,
+auto-merge, branch cleanup, stack CI, security scans, Docker publishing,
+releases and `repo-sync.yml`) moved here from `lumina-w/agents` on
+2026-12-05; see [Shared workflows](docs/shared-workflows.md). `lumina-w/agents`
+keeps only the AI agents.
 
 Changes to the corporate package are recorded in [CHANGELOG.md](CHANGELOG.md).
 The `templates/` directory contains Astro landing, Astro documentation,
@@ -28,7 +32,9 @@ repos: the commit message format, the protected branches and the
 `dev -> stg -> main` promotion chain. It is the single source of truth for
 those rules. Its hooks run locally on the machine where git (or a Claude Code
 agent) runs. The repository CI verifies its own contracts and scripts; product
-CI uses the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/agents).
+CI uses the [shared workflows](docs/shared-workflows.md) in this repo's
+`.github/workflows/` (callers still pin the old copies in `lumina-w/agents@v4`
+until the migration in [`ROADMAP.md`](ROADMAP.md) is done).
 
 - **Version:** `0.10.0` (`package.json`). Each release is a `vX.Y.Z` tag on
   `main` (see [CONTRIBUTING](CONTRIBUTING.md#releasing)). The proposed manual
@@ -48,6 +54,8 @@ CI uses the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/
 | `husky-templates/` | Forwarding blocks for Husky and for native hooks that already exist in a repo. |
 | `rules/` | Machine-readable single source of the policy other files enforce: `commit-format.env` (types, scopes, header length), `flow.json` (branches, checks, branch protection) and `environments.json` (environments, service roles, local hostnames and ports, database port blocks and hosted domains of every product, defined by `docs/engineering-standard/environment-standard.md`). See [Rules data files](#rules-data-files). |
 | `setup.sh` | Installer: detects the repo's hook manager and wires layers 1 and 2. |
+| `.github/workflows/`, `.github/actions/` | The reusable workflows and actions the product repos call (`shared-*.yml`, `automerge-dev.yml`, `delete-merged-branches.yml`, `start-postgres`), `repo-sync.yml` with `.github/repo-sync.config.yml`, and this repo's own `ci.yml` and `release.yml`. Reference: [`docs/shared-workflows.md`](docs/shared-workflows.md). |
+| `ROADMAP.md` | Pending work, starting with the migration of the callers from `lumina-w/agents`. |
 | `docs/claude-instructions.md` | Canonical copy of the owner's global Claude Code instructions: how the owner works (language, branches, commits, PRs, tests, docs, merges). The `lumina-w/agents` dev and QA agents read it before every run. Prose, not machine-readable. |
 | `docs/claude-git-flow.md` | Canonical text of the `CLAUDE.md` "Shared git flow" section, prose for a human or an agent, not machine-readable. See [Shared CLAUDE.md text](#shared-claudemd-text). |
 | `docs/release-standard.md` | Canonical release standard of the product repos: automatic releases computed from the PR titles that reach each branch (`vX.Y.Z-rc.N` on `stg`, `vX.Y.Z` on `main`), tag and version format, the generated changelog and the workflow checks. Implemented by a reusable release workflow in `lumina-w/agents`; repos that have not adopted it keep the manual `shared-release.yml@v4`. Prose, not machine-readable. |
@@ -153,7 +161,7 @@ Result:
 - Script with `exit 1`: `deny`, with the script's message as the reason.
 - Script with `exit 0`: no decision; Claude Code's normal permission flow applies. They never emit `allow`.
 - `ask` when the result cannot be known without running the command (variables, `bash -c`, a branch change earlier in the same command), when the command itself sets `LUMINA_MERGE_CONFIRMED=1`, because an agent cannot confirm its own merge, and for the working tree rules.
-- `gh pr merge` only goes through the confirmation; its base branch is validated by `shared-validate-pr-base.yml` (from `lumina-w/agents`) in CI.
+- `gh pr merge` only goes through the confirmation; its base branch is validated by `shared-validate-pr-base.yml` (see [Shared workflows](docs/shared-workflows.md)) in CI.
 
 Working tree rules of `guard_branch_scoped_git.sh`. They always `ask`, never `deny`: they are legitimate commands that must not run without a person seeing which branch they land on.
 
@@ -173,7 +181,7 @@ The adapters apply the rules even when the command uses `--no-verify`, which ski
 
 `rules/commit-format.env`, `rules/flow.json` and `rules/environments.json`
 are the machine-readable
-single source of the policy this package and `lumina-w/agents` enforce. A
+single source of the policy this package and its shared workflows enforce. A
 consumer or a workflow reads one of these files; it never keeps its own copy
 of the values in it.
 
@@ -194,8 +202,8 @@ collisions, ports outside their role's range and overlapping database blocks.
 
 The `dev -> stg -> main` chain, each branch's protection and merge method,
 the required checks, and the repo settings the flow depends on (auto-merge,
-delete-head-branches, allowed merge methods per branch). `lumina-w/agents`'
-repo-sync workflow reads this file, pinned to a tag of this package, and
+delete-head-branches, allowed merge methods per branch). This repo's
+`repo-sync.yml` reads this file from the release tag it is dispatched from and
 applies it to every managed repo; nothing here runs on its own.
 
 Two things worth knowing before reading it:
@@ -212,7 +220,7 @@ Two things worth knowing before reading it:
   already-gated merge commits promoted from the chain, so they require
   `validate-base`, `ci / gate` and Gitleaks. Each check still assumes the migrated
   shape: every product repo's stack CI caller job is named `ci` (calling one
-  of `lumina-w/agents`' `shared-ci-*.yml`, each ending in a job named
+  of the `shared-ci-*.yml` workflows, each ending in a job named
   `gate`), secret scanning is `shared-gitleaks.yml`, and the security audits
   and CodeQL are wired up as `audit` and `analyze` caller jobs. A repo not
   yet in that shape does not match a given check; the sync workflow skips
@@ -235,7 +243,7 @@ live as `docs/GOVERNANCE.md` in `terracore-page`, written before this project
 had a place to centralize it. That document's CI/CD standard (explicit
 `permissions:`, `concurrency: cancel-in-progress`, `timeout-minutes`, a
 single source for the runtime version, fail-fast job ordering) is unchanged
-and belongs in `lumina-w/agents`, which builds the reusable workflows; its
+and applies to the reusable workflows in `.github/workflows/`; its
 licensing and per-repo governance-file sections were never flow policy and
 belong wherever each repo keeps its own docs.
 
@@ -323,12 +331,15 @@ From the product repo root, on a branch created from `dev`:
    or `reset`.
 
 6. **Wire CI.** Call the shared workflows with the repo's dependencies so they
-   resolve the shared config (same callers as terracore-back):
+   resolve the shared config. A repo already wired to
+   `lumina-w/agents/...@v4` (terracore-back) keeps that reference until the
+   migration in [`ROADMAP.md`](ROADMAP.md); a new caller pins this repo's
+   release tag (available from `v0.11.0`):
 
    ```yaml
    jobs:
      commitlint:
-       uses: lumina-w/agents/.github/workflows/shared-commitlint.yml@v4
+       uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@v0.11.0
        with:
          install-dependencies: true
        secrets:
@@ -407,28 +418,25 @@ this package.
 
 ## Relationship with `lumina-w/agents`
 
-- **dev-standards defines the rules.** Commit format, scopes and the branch
-  chain are decided here and nowhere else.
-- **agents runs checks in CI.** `shared-commitlint.yml` lints every pushed
-  commit, `shared-pr-title.yml` lints PR titles (carried by the merge commit), and
-  `shared-validate-pr-base.yml` enforces the `dev -> stg -> main` PR direction
-  on the server side.
-- **How CI gets the rules today.** The shared commitlint workflows read the
+- **This repo defines the rules and enforces them in CI.** Commit format,
+  scopes and the branch chain are decided here, and since 2026-12-05 the
+  workflows that check them (`shared-commitlint.yml`, `shared-pr-title.yml`,
+  `shared-validate-pr-base.yml`, `repo-sync.yml` and the rest of
+  [Shared workflows](docs/shared-workflows.md)) live here too.
+- **`lumina-w/agents` keeps only the AI agents:** the dev agent, the QA agent,
+  the Claude code review and the docs sync. Its `v4` tag stays frozen at
+  `v4.21.0`, the last release that contains the moved workflows, so the
+  callers that still point there keep working until they migrate
+  ([`ROADMAP.md`](ROADMAP.md)).
+- **How CI gets the rules.** The shared commitlint workflows read the
   consumer repo's own `.commitlintrc.json`. With `install-dependencies: true`
-  they first run `npm ci` in the consumer repo, loading `DEV_STANDARDS_DEPLOY_KEY`,
-  so that a config extending `@lumina-w/dev-standards/commitlint` resolves.
-  Only terracore-back does this. The other product repos lint against their
-  local copy of the rules.
-- **Temporary exception: terracore-back.** To get the shared rules in CI,
-  terracore-back carries its own install setup: a `package.json` and
-  `package-lock.json` that exist only for this package, the
-  `install-dependencies: true` flag in `commit-lint.yml` and `pr-title.yml`,
-  and its own `DEV_STANDARDS_DEPLOY_KEY`. Every repo that adopts the package
-  the same way repeats that setup.
-- **Pending design, not implemented.** `shared-commitlint.yml` and
-  `shared-pr-title.yml` would install dev-standards themselves with the deploy
-  key, so a consumer only needs the one-line `.commitlintrc.json` for CI and
-  the install logic lives in one place. Until that lands, follow step 6 above.
+  they first run `npm ci` in the consumer repo, loading
+  `DEV_STANDARDS_DEPLOY_KEY`, so that a config extending
+  `@lumina-w/dev-standards/commitlint` resolves; only terracore-back does
+  this. With `dev-standards-ref: vX.Y.Z` they clone this repo at that tag
+  into a scratch install instead, so the consumer needs only the one-line
+  `.commitlintrc.json`; prefer it for a new consumer. The other product repos
+  lint against their local copy of the rules.
 
 ## Replaced global hooks
 

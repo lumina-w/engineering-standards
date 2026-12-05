@@ -2,8 +2,9 @@
 
 Where the GitHub Actions jobs of the Lúmina W repos run, how a self-hosted
 runner is registered, and which jobs may use it. This is the canonical text: the
-`runner-label` input of the reusable workflows in
-[`lumina-w/agents`](https://github.com/lumina-w/agents) is how a repo applies it.
+`runner-label` input of the reusable workflows in this repo
+([Shared workflows](shared-workflows.md)) and in `lumina-w/agents` (the AI
+agents) is how a repo applies it.
 
 Last updated: 2026-12-04.
 
@@ -148,7 +149,7 @@ all external contributors (`fork-pr-contributor-approval` =
 
 ## Workflow side
 
-- The reusable workflows of `lumina-w/agents` take the runner from the
+- The reusable workflows of this repo and of `lumina-w/agents` take the runner from the
   `runner-label` input (empty means `ubuntu-latest`). They never hard-code a
   self-hosted label.
 - A caller passes its own product's label. A repo-local job sets `runs-on`

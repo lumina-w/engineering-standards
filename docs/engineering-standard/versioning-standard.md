@@ -94,6 +94,6 @@ UI libraries and any shared package.
 | Toolchain | `.python-version`, `.nvmrc` and the exact `packageManager` field. The Dockerfile uses the same versions. |
 | Base and service images | Pinned by digest: language runtimes, nginx, PostgreSQL, Redis. |
 | Infrastructure and deploy configuration | `compose.yml`, proxy configuration and deploy scripts live in the repository and are versioned with the application. |
-| Shared workflows | `lumina-w/agents` by major tag (`@v4`). |
+| Shared workflows | `lumina-w/engineering-standards` by release tag (`@vX.Y.Z`); callers not yet migrated still pin `lumina-w/agents@v4`, frozen at `v4.21.0`. AI agents: `lumina-w/agents` by major tag. |
 | Standards and the environment registry | This repository's tags. Changing a port or a domain is a new version. |
 | Documentation | Documents the version running in `prod` and states which version it covers. |
