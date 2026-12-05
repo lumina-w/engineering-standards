@@ -46,6 +46,40 @@ Until a caller moves, a fix to one of these workflows reaches it only through
 a `v4.21.Z` release of `agents`, cut from `v4.21.0`; do that only for an
 urgent fix, and land the same fix here.
 
+### Align every runner with the runner standard
+
+Owner goal of 2026-12-05: every runner of the organization follows
+[the runner standard](docs/runner-standard.md); the runners are fixed to match
+it, never the standard to match the hosts. State on 2026-12-05:
+
+- Done: the extra build listeners (`*-2`, `lumina-w`, `terracore-front`) were
+  removed from the build host, so each product with a private repo has one
+  (`jit-mikairo`, `jit-terracore`) and the `Default` and `lumina-w-build`
+  groups are empty. The four deploy runners (`okroot-vps`, `terracore-vps`,
+  `lumina-os-vps`, `mikairo-vps`) are online with their `<product>-vps`
+  label only, and every deploy group has its workflow allowlist. Mi Kairo has
+  its two image slots (`image-runner-mikairo-1` and `-2`, 2 GB and 1 CPU each)
+  with the listener of 0.17.3.
+- Install 0.19.1 on the build host (`install.sh` again, it changes the image
+  and the listener together) so the image runners stop exposing the JIT
+  config in `ps`. Reinstalling restarts the slots and kills the jobs they are
+  running: do it while they are idle.
+- The build listeners (`gha-listener-<product>.service`) still pass
+  `--jitconfig` on the command line, readable by every user of the build
+  host. Their script exists only on that host: bring it into `runners/`,
+  with the same fix and tests, and reinstall it from here.
+- TerraCore image runners: `terracore-page` is private, so it needs two
+  `image-runner-terracore-<slot>` units.
+- `okroot-vps` runs from `/home/okroot-runner/actions-runner` and
+  `terracore-vps` as user `gh-runner`: re-register both with
+  `register-deploy-runner.sh --reconfigure` (the owner, who holds the
+  registration token) so they use `<product>-runner` and
+  `/opt/actions-runner/<product>-deploy`.
+- Capacity: the build host has 2 CPU and 7 GB with a load average near 8
+  while Mi Kairo CI runs. More slots there add parallelism, not speed; when
+  jobs time out or hit their memory limit, move the build and image runners
+  to a larger host.
+
 ### Finish the automatic release of the main-only repos
 
 `shared-release-main-only.yml` creates the tag, the release and (in
