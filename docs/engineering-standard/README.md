@@ -25,3 +25,7 @@ architecture, version matrix and package publication specification.
 
 Every backend serves its OpenAPI reference as the
 [API Reference Standard](api-reference-standard.md) defines.
+
+Every containerized application installs its dependencies once, at image
+build time, and CI tests inside that image, as the
+[Container Dependencies Standard](container-dependencies-standard.md) defines.

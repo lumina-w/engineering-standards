@@ -1,0 +1,136 @@
+# Container Dependencies Standard
+
+- Status: Approved by the owner on 2026-12-04
+- Scope: every Lúmina W product repository: backends, frontends, landings,
+  documentation sites, internal tools, and the shared workflows in
+  `lumina-w/agents`
+
+## Principle
+
+Dependencies are installed once, when the image is built, from a lockfile.
+Starting a container, running a test or opening a shell never installs a
+dependency. The only way to change the dependencies inside an environment is
+to change the lockfile and build a new image.
+
+This applies to local development, CI and every deployed environment
+(`dev`, `stg`, `prod`).
+
+## Rules
+
+### 1. One Dockerfile, layered by how often things change
+
+Each containerized application has one multi-stage Dockerfile:
+
+| Stage | Contents | Used by |
+|---|---|---|
+| `deps` | Base image, system packages, production dependencies from the lockfile | Every other stage |
+| `dev` | `deps` plus development and test tooling (test runner, linters, formatters, type checker, Playwright browsers when used) and the source | Local compose and CI |
+| `build` (frontends) | `deps` plus source, compiled assets | `runtime` |
+| `runtime` | Only what production runs: `deps` or the compiled assets, the source, no test tooling | `stg` and `prod` |
+
+Inside each stage, copy only the manifest and lockfile, install, and only then
+copy the source:
+
+```dockerfile
+COPY requirements/ requirements/          # or package.json + pnpm-lock.yaml
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-deps --require-hashes -r requirements/base.txt
+COPY . .
+```
+
+A source change must reuse the dependency layer. A lockfile change must
+rebuild it.
+
+### 2. Locked, reproducible installs
+
+- Node: `pnpm install --frozen-lockfile` or `npm ci`. One lockfile per
+  package; a repository never tracks two package managers' lockfiles.
+- Python: a fully resolved requirements file per stage (direct and
+  transitive versions pinned, with hashes), installed with
+  `--require-hashes`. Ranges (`>=`, `~=`) and wildcards (`5.1.*`) are not
+  allowed in what an image installs. The resolver tool (`pip-tools` or `uv`)
+  is the repository's choice; its output is committed.
+- Every tool CI runs (ruff, black, mypy, eslint, prettier, playwright) is
+  pinned in a manifest or lockfile. No ad-hoc `pip install ruff` or
+  `npx some-tool@latest` in a workflow.
+- Base images are pinned by digest (`python:3.12-slim@sha256:...`), and
+  Dependabot or Renovate updates them. A Dockerfile never runs a blanket
+  `apt-get upgrade` or `apk upgrade`.
+
+### 3. Nothing installs at start
+
+Entrypoints, compose `command:` values and process managers run migrations,
+health checks and the server. They never run `pip install`, `npm install`,
+`pnpm install`, `npx` with a download, or `playwright install`. Static assets
+(`collectstatic`, `vite build`) are produced at build time too.
+
+### 4. Local development
+
+- `docker compose` builds the `dev` target. The source is bind-mounted for
+  live reload. The dependencies stay where the image put them, outside the
+  mounted source tree: `/opt/venv` for Python, and for Node an anonymous
+  volume over `node_modules` that is renewed on every rebuild.
+- Named volumes over `node_modules` or a virtualenv are not allowed: they keep
+  the first install forever and hide lockfile changes.
+- A dependency change is picked up by rebuilding: `docker compose up --build
+  --renew-anon-volumes`, or `docker compose watch` with a `rebuild` action on
+  the manifest and lockfile.
+- Running tests locally means running them in the `dev` image
+  (`docker compose run --rm api pytest`), the same image CI uses.
+- Working without Docker is still allowed. It follows the same lockfile and
+  the same install command, and is never the documented default.
+
+### 5. CI
+
+- A pipeline builds the `dev` image once per run, with BuildKit and a layer
+  cache (`docker/setup-buildx-action` plus `cache-from` and `cache-to`,
+  `type=gha` or a registry cache). An unchanged lockfile reuses the
+  dependency layer, so a run installs nothing.
+- Lint, type checks and tests run inside that image. Jobs that need it share
+  it as an artifact or as a `sha`-tagged image in GHCR. They do not each
+  install dependencies again.
+- Service containers (PostgreSQL, Redis) run as job services or with compose,
+  pinned to the versions production uses.
+- The `runtime` image is built from the same Dockerfile and the same layer
+  cache, and a PR proves it builds.
+- CD publishes the `runtime` image and deploys it by digest. It does not
+  install dependencies on the runner, and it does not rerun the PR's test
+  suite on the host.
+- Jobs that need a Docker daemon run on runners that have one (see the
+  [runner standard](../runner-standard.md)).
+
+### 6. Projects without an image
+
+Landings and documentation sites deployed by Vercel have no runtime container.
+They follow rules 2 and 5 without Docker:
+
+- one locked install per CI run, with the package manager cache;
+- shared between jobs, not repeated in each job;
+- Playwright browsers cached by version.
+
+## Verification
+
+A repository complies when:
+
+- `docker build --target runtime .` and `docker build --target dev .`
+  succeed from a clean cache, and a source-only change rebuilds without
+  re-running the install step.
+- No entrypoint, compose file or workflow step runs an install outside a
+  Dockerfile, except as rule 6 allows.
+- CI test jobs run in the built `dev` image.
+- `grep` for `>=`, `~=` or `.*` in the requirements an image installs finds
+  nothing.
+
+## Adoption
+
+Adoption is tracked per repository in a PR against each repository's `dev`
+branch, starting with the shared workflows in `lumina-w/agents`. Their
+callers inherit the change: `shared-ci-django`, `shared-ci-vite-react`,
+`shared-ci-astro` and `shared-cd-docker-publish`. The audit of 2026-12-04
+found that no container reinstalls at start. The gaps are:
+
+- CI installs on the host;
+- CI builds have no layer cache;
+- Python requirements are not fully locked;
+- base image tags float;
+- the local `node_modules` named volume in `mikairo-front`.
