@@ -37,13 +37,15 @@ while true; do
   fi
   echo "Starting $name"
   started=$(date +%s)
+  status=0
   docker run --rm --name "$name" --runtime=sysbox-runc \
     --memory "$MEMORY" --cpus "$CPUS" --pids-limit 4096 \
-    "$IMAGE" "$jit" || echo "$name exited with $?"
-  # A container that dies at once (broken runtime, bad image) must not loop:
-  # each turn registers a runner in the organization.
-  if [ $(( $(date +%s) - started )) -lt 30 ]; then
-    echo "$name lived less than 30 s; waiting 5 minutes before the next one."
+    "$IMAGE" "$jit" || status=$?
+  # A container that fails at once (broken runtime, bad image) must not loop:
+  # each turn registers a runner in the organization. A runner that exits 0
+  # ran its job, however short, so the next one is registered right away.
+  if [ "$status" -ne 0 ] && [ $(( $(date +%s) - started )) -lt 30 ]; then
+    echo "$name exited with $status after less than 30 s; waiting 5 minutes before the next one."
     sleep 300
   fi
 done

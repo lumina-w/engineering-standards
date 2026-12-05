@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.3 (2026-12-05)
+
+- `runners/image-runner/listener.sh` only waits 5 minutes when the runner container fails within 30 s. A runner that exits 0 ran its job, however short, so the next one is registered at once; before, every short job left the slot without a runner for 5 minutes and private repo CI queued for hours.
+
 ## 0.17.2 (2026-12-05)
 
 - The approved phase 1 policy (standard, profile matrix and final review decisions) is consolidated into `docs/engineering-standard/engineering-standard.md`, with the parts later standards replaced pointing to them. The phase 0 audit, the phase 2 checkpoint and the three phase 1 drafts are removed (they stay in the git history), and the docs no longer refer to phases.

@@ -285,5 +285,54 @@ class StandardsTests(unittest.TestCase):
         self.assertNotIn('### Fixed', text)
 
 
+    def run_image_listener_once(self, docker_status):
+        """Runs one turn of the image runner listener with stubbed commands.
+
+        The stubbed curl succeeds once and then fails, and the stubbed sleep
+        records its argument and stops the listener, so the log shows the
+        first wait after the container exits.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            bin_dir = tmp_path / 'bin'
+            bin_dir.mkdir()
+            log = tmp_path / 'sleep.log'
+            stubs = {
+                'curl': f"""#!/usr/bin/env bash
+cat >/dev/null
+count_file={tmp_path}/curl.count
+n=$(($(cat "$count_file" 2>/dev/null || echo 0) + 1))
+echo "$n" >"$count_file"
+[ "$n" -eq 1 ] || exit 22
+echo '{{"encoded_jit_config": "jit"}}'
+""",
+                'docker': f'#!/usr/bin/env bash\nexit {docker_status}\n',
+                'sleep': f'#!/usr/bin/env bash\necho "$1" >>{log}\nkill -TERM "$PPID"\n',
+            }
+            for name, body in stubs.items():
+                stub = bin_dir / name
+                stub.write_text(body)
+                stub.chmod(0o755)
+            token = tmp_path / 'token'
+            token.write_text('t')
+            env = {
+                'PATH': f'{bin_dir}:/usr/bin:/bin',
+                'PRODUCT': 'mikairo',
+                'SLOT': '1',
+                'RUNNER_GROUP_ID': '10',
+                'TOKEN_FILE': str(token),
+            }
+            subprocess.run(
+                ['bash', str(ROOT / 'runners/image-runner/listener.sh')],
+                env=env, capture_output=True, text=True, timeout=30,
+            )
+            return log.read_text().split()
+
+    def test_image_listener_registers_next_runner_after_short_job(self):
+        self.assertEqual(self.run_image_listener_once(0), ['60'])
+
+    def test_image_listener_backs_off_when_container_fails_at_once(self):
+        self.assertEqual(self.run_image_listener_once(125), ['300'])
+
 if __name__ == '__main__':
     unittest.main()
