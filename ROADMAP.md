@@ -4,47 +4,57 @@ Pending work for this repo.
 
 ## Next
 
-### Migrate the callers of the shared workflows from `lumina-w/agents`
+### Finish moving the callers off `lumina-w/agents`
 
 The shared CI/CD and flow workflows, `repo-sync.yml` and the `start-postgres`
 action moved here from `lumina-w/agents` on 2026-12-05
-([Shared workflows](docs/shared-workflows.md)). Every caller still points to
-`lumina-w/agents/.github/workflows/<file>@v4`, which stays frozen at
-`v4.21.0` and keeps working. The migration, in order:
+([Shared workflows](docs/shared-workflows.md)). Status on 2026-12-05, read
+from each repo's `dev` (or `main` for main-only repos):
 
-1. **Release.** Done: `v0.12.0` (the first release that contains the
-   workflows and the all-PR auto-merge rule), tagged on 2026-12-05.
-   `shared-ci-django.yml` already points its `start-postgres` step at it.
-2. **repo-sync.** `BRANCH_PROTECTION_TOKEN` is visible to every repo of the
-   organization, and `repo-sync.yml` already ran here (dry run, on the push of
-   2026-12-05). Run a dry run from the tag
-   (`gh workflow run repo-sync.yml --ref v0.12.0`), compare it with the last
-   run in `agents`, and then stop the `agents` copy.
-3. **One PR per caller repo, against `dev`.** Replace
-   `lumina-w/agents/.github/workflows/<file>@v4` with
-   `lumina-w/engineering-standards/.github/workflows/<file>@v0.12.0`, and
-   `lumina-w/agents/.github/actions/start-postgres@v4` likewise. Check names
-   stay the same (`<caller job> / <job name>`), so branch protection does
-   not change, but confirm it on the PR. The `automerge-dev.yml` caller
-   stays on `pull_request` (forks are excluded, so it never needs
-   `pull_request_target`). Callers, from the table in
-   [Shared workflows](docs/shared-workflows.md#callers-today) plus a fresh
-   search (`gh search code 'lumina-w/agents/.github' --owner lumina-w`):
-   terracore-back, terracore-front, terracore-page, okroot-back,
-   okroot-front, okroot-page, blog-w, luminaw-page, the three `*-docs` repos,
-   luminaw-os-back, luminaw-os-front, the Mikairo repos and any `mikairo-ui`.
-   Start with one low-risk repo (blog-w or luminaw-page) and wait for its
-   promotion to `main` before the rest.
-4. **Promotion.** Each PR reaches `stg` and `main` through the normal
-   `dev -> stg -> main` chain; a repo is migrated only when no branch of it
-   references `lumina-w/agents` for these workflows.
-5. **Close.** When no caller in the organization references the moved files,
-   record it here and in `lumina-w/agents`' README. The `v4` tag of `agents`
-   can then stay as history; nothing needs it.
+- Migrated, on `v0.18.1` or later: terracore-docs, okroot-back,
+  okroot-front, okroot-page, okroot-docs, blog-w, luminaw-page, luminaw-docs,
+  luminaw-os-back, luminaw-os-front, agents, `.github`,
+  wavival-coding-config, w-ui. terracore-page and mikairo-ui call this repo
+  too, still on `v0.14.0`, with open upgrade PRs.
+- Still on `lumina-w/agents/...@v4`: terracore-back, terracore-front,
+  mikairo-back, mikairo-front, mikairo-page, mikairo-docs. Their migration
+  PRs are in progress in other sessions (the Mikairo ones wait for their
+  merge-policy PRs). Release propagation skips a repo until it calls this
+  one, so each repo needs this one manual PR and nothing after it.
 
-Until a caller moves, a fix to one of these workflows reaches it only through
-a `v4.21.Z` release of `agents`, cut from `v4.21.0`; do that only for an
-urgent fix, and land the same fix here.
+When no caller in the organization references the moved files, record it
+here and in `lumina-w/agents`' README; the `v4` tag of `agents` then stays as
+history. Until then, an urgent fix to one of these workflows also needs a
+`v4.21.Z` release of `agents`, cut from `v4.21.0`.
+
+### Make the release propagation complete
+
+`propagate-release.yml` (0.18.0) ran for the first time on 2026-12-05: the
+upgrade PRs work end to end (w-ui#11 merged on its own once green), and the
+16 consumers got the `Adopt engineering-standards v0.18.0` issue. Pending:
+
+1. **The dev agent ignores the adoption issues.** The issue and its
+   `dev-ft-ready` label come from the `lumina-w-release[bot]` App, and the
+   trigger guard of `agents`' `dev-agent.yml` skips a label set by a bot that
+   is not in the organization variable `AGENT_TRUSTED_BOTS`. Adding the bot
+   there is an organization change that needs the owner's approval; after
+   it, re-label the issues of the repos with a `claude.yml` caller
+   (luminaw-os-back#78, luminaw-os-front#46, okroot-back#104,
+   okroot-front#103, okroot-page#68, okroot-docs#26). The repos without the
+   caller (w-ui, mikairo-ui, agents, `.github`, wavival-coding-config,
+   blog-w, luminaw-page, luminaw-docs, terracore-page, terracore-docs) keep
+   the issue for a person.
+2. **Older upgrade PRs stay open.** When a newer release is propagated, the
+   upgrade PR of the previous one is left open (terracore-page and
+   mikairo-ui each had two). The workflow should close the open
+   `chore/engineering-standards-v*` PRs of older versions in the same repo
+   and delete their branches. The three `v0.18.0` PRs it superseded were
+   closed by hand (terracore-page#181, luminaw-os-back#77, mikairo-ui#10).
+3. **Only `.github/workflows` is upgraded.** Package consumers
+   (`github:lumina-w/engineering-standards#vX.Y.Z` in `package.json`, today
+   terracore-back) and the copied texts (`.claude/shared-git-flow.md`,
+   `.agents/agent-standard.md`) are not touched; adopting them still needs
+   an `### Adoption` item or a manual PR.
 
 ### Finish the automatic release of the main-only repos
 

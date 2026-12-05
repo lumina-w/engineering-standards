@@ -302,6 +302,9 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    of `lumina-w/agents` applies the new features as they fit the repo, in a
    PR to its base branch. A repo without the agent caller (`claude.yml`)
    keeps the issue for a person.
+   The dev agent only acts on it when `lumina-w-release[bot]` is listed in
+   the organization variable `AGENT_TRUSTED_BOTS`: its trigger guard ignores
+   labels set by any other bot.
 
 It works only through the GitHub API with a `lumina-w-release` App token
 (`contents`, `pull-requests`, `issues` and `workflows`: write; GitHub refuses
