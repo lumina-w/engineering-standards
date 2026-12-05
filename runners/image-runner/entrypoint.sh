@@ -13,4 +13,4 @@ done
 docker info >/dev/null 2>&1 || { echo "dockerd did not start"; cat /var/log/dockerd.log; exit 1; }
 
 cd /home/runner
-exec sudo -u runner -E --preserve-env=PATH ./run.sh --jitconfig "$jitconfig"
+exec runuser -u runner -- env HOME=/home/runner ./run.sh --jitconfig "$jitconfig"
