@@ -2,6 +2,7 @@
 
 ## 0.11.0 (unreleased)
 
+- Add the image runner to the runner standard: ephemeral `[self-hosted, image, <product>]` runners with their own Docker engine under sysbox, for the Docker jobs of private repos, and `runners/image-runner/` to install them on the build host.
 - Add `docs/claude-instructions.md`, the canonical copy of the owner's global Claude Code instructions, read by the `lumina-w/agents` dev and QA agents before every run.
 - Add the container dependencies standard (`docs/engineering-standard/container-dependencies-standard.md`): dependencies are installed once at image build from a lockfile, never at container start or per test run, and CI tests inside the built image with a layer cache.
 - Add `runners/register-deploy-runner.sh`, which registers or migrates a product deploy runner on the VPS at the organization level.
