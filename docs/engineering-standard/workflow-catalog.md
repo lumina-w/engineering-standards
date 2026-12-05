@@ -39,7 +39,7 @@ whether it already meets the standards it serves.
 | `shared-gitleaks.yml` | Secret scanning | released |
 | `shared-security-audit-node.yml`, `shared-security-audit-python.yml` | Dependency audits | released |
 | `shared-codeql.yml` | Code analysis | released |
-| `shared-cd-docker-publish.yml` | Builds the `runtime` image with the layer cache, pushes it to GHCR and returns its digest | gap: the Trivy scan is optional and fails only on `CRITICAL`; the standard makes it mandatory and fails on fixable `CRITICAL` and `HIGH` |
+| `shared-cd-docker-publish.yml` | Builds the `runtime` image with the layer cache, scans it with Trivy (fails on fixable `CRITICAL` and `HIGH`, exceptions in `.trivyignore` with an expiry), pushes it to GHCR and returns its digest | released |
 | `shared-lighthouse.yml` | Performance budget | released |
 | `shared-release-main-only.yml` | Releases a main-only repo on every merge to `main`: computes the version from the merged PR titles, creates the tag and the GitHub release, and optionally moves the major tag (`lumina-w/agents`) | gap: the `chore(release)` pull request with the changelog and the version file, opened with the `lumina-w-release` GitHub App, is not automated yet ([`ROADMAP.md`](../../ROADMAP.md)) |
 | `shared-release.yml` | Creates the tag and the GitHub release of a version given by hand | legacy: replaced by the automatic release of the flow repos below |
