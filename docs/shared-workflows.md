@@ -41,7 +41,7 @@ available to this repo (see [Repo sync](#repo-sync)).
 | `shared-lighthouse.yml` | Lighthouse CI (performance, accessibility, SEO) for pnpm projects. | New, not yet called by any repo |
 | `shared-release.yml` | Creates the tag and the GitHub release of one version, after checking the version, the version file and the changelog section. Implements the release standard of dev-standards. | New, not yet called by any repo |
 | `shared-ci-design-system.yml` | Format, lint, typecheck, unit + SSR coverage, Vite library build, Storybook build, tarball dry-run and Playwright + axe WCAG 2.2 AA audit for `@lumina-w/*-ui` packages. | New, for React design system repos (`mikairo-ui`) |
-| `shared-release-design-system.yml` | Semantic Release and GitHub Packages publication from `main` for `@lumina-w/*-ui` packages. | New, for React design system repos (`mikairo-ui`) |
+| `shared-release-design-system.yml` | Semantic Release and GitHub Packages publication for `@lumina-w/*-ui` packages: `rc` on `next` from `stg`, `latest` from `main`. | New, for React design system repos (`mikairo-ui`) |
 
 | Action | Purpose | Status |
 |---|---|---|
@@ -901,13 +901,19 @@ static build and `pnpm pack --dry-run`), `a11y` (Playwright + `axe-core` WCAG
 
 ### `shared-release-design-system.yml`
 
-Runs `semantic-release` on `main` for `@lumina-w/*-ui` packages after verifying
-`refs/heads/main` (unless `dry-run: true`) and executing the lint, typecheck,
-coverage and build gates. Publishes immutable packages to GitHub Packages
-(`https://npm.pkg.github.com`) and creates the matching Git tag and GitHub
-release without pushing commits back to `main`.
+Runs `semantic-release` for `@lumina-w/*-ui` packages after verifying the
+ref is `refs/heads/stg` or `refs/heads/main` (unless `dry-run: true`) and
+executing the lint, typecheck, coverage and build gates. A push to `stg`
+publishes `X.Y.Z-rc.N` on the `next` dist-tag and a push to `main` publishes
+`X.Y.Z` on `latest`, as the [React design system
+standard](engineering-standard/react-design-system-standard.md) requires;
+`dev` publishes nothing. The channels come from the repository's
+semantic-release config, `"branches": ["main", {"name": "stg", "channel":
+"next", "prerelease": "rc"}]` (the template's `.releaserc.json`). Publishes
+immutable packages to GitHub Packages (`https://npm.pkg.github.com`) and
+creates the matching Git tag and GitHub release without pushing commits back.
 
-- Caller trigger: `push` to `main` and `workflow_dispatch`
+- Caller trigger: `push` to `stg` and `main`, and `workflow_dispatch`
 - Permissions: `contents: write`, `packages: write`, `issues: write`, `pull-requests: write`
 - Secrets: `RELEASE_TOKEN` (optional; defaults to `github.token`)
 - Check: `Publish package & GitHub release`
