@@ -136,8 +136,10 @@ around another branch's work on its own.
   promotion PR is green; with one check missing, failed or pending it stays
   open. `main` is merged only by the owner, by hand.
 - Main-only repos (no `dev` branch): every PR into `main` merges through
-  auto-merge, armed by the agent that opened it
-  (`gh pr merge --merge --auto`), so it lands only once CI passes. No agent
+  auto-merge, so it lands only once CI passes. The repo's `automerge.yml`
+  (calling `automerge-main.yml` of this package) arms it; in a repo that does
+  not have it yet, the agent that opened the PR arms it
+  (`gh pr merge --merge --auto`). No agent
   merges into `main` by hand, and none merges a PR whose checks are red or
   still running.
 - Every merge is a merge commit. Never squash, never rebase.
