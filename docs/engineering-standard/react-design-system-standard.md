@@ -1,31 +1,41 @@
-# React Design System Standard (Phase 4)
+# React Design System Standard
 
-**Status:** Proposed Phase 4 specification, pending owner approval. It details the `React design system` profile defined in the [Phase 1 standard](engineering-standard-phase-1-draft.md) and [profile matrix](engineering-standard-phase-1-profile-matrix.md). The template in `templates/react-design-system/` passed lint, typecheck, coverage, build, Storybook build, tarball and axe checks locally on Node 24.18.0 with pnpm 11.10.0. Publication through GitHub Packages and the shared `agents` workflows has not run on GitHub yet.
+- Status: Approved by the owner on 2026-12-05 (branches `dev -> stg -> main`,
+  shared workflows from this repository, Docker, Renovate auto-merge, major
+  versions only in the matrix, `w-ui` and product libraries).
+- Scope: every UI library of the `lumina-w` organization, the role `ui` in
+  [`rules/environments.json`](../../rules/environments.json). The template is
+  `templates/react-design-system/`.
 
 ## 1. Purpose and scope
 
-Each Lúmina W product with multiple web surfaces (application, landing, documentation) may maintain a dedicated private design-system package named `@lumina-w/<product>-ui` in repository `lumina-w/<product>-ui`.
+Two kinds of library exist, and every Lúmina W interface is built from one of them:
+
+- **`@lumina-w/w-ui`** (repository `lumina-w/w-ui`): the Lúmina W brand library, used by every Lúmina W-branded surface: `luminaw-page`, Blog W, Lúmina OS and wavival.dev.
+- **`@lumina-w/<product>-ui`** (repository `lumina-w/<product>-ui`): the library of each commercial product with its own brand (Mi Kairo, TerraCore, OKroot), used by that product's application, page and documentation site.
+
+The library is the source of truth. A consumer composes its screens from the library's tokens, icons and components and never builds a local look-alike of one; a missing component is added to the library first.
 
 The package owns visual tokens, base styles, icons, layout primitives and reusable UI components following Atomic Design. Product business rules, API contracts, routing, state persistence and copy translations remain in the consuming repositories.
 
 ## 2. Validated version matrix
 
-Every repository using the `React design system` profile pins its runtime and toolchain within this validated matrix:
+The matrix fixes major versions only. The exact versions live in the lockfile and the `packageManager` field, and Renovate moves them; a new major is a reviewed change to this table and to the template together.
 
-| Capability | Target version | Peer / engine range | Notes |
-|---|---|---|---|
-| Node.js runtime | `24` LTS (`24.18.0+`) | `>=24 <25` | Declared in `.nvmrc` and `package.json#engines` |
-| Package manager | `pnpm@11.10.0` | `pnpm 11.x` | Single `pnpm-lock.yaml`, `--frozen-lockfile` in CI |
-| React / React DOM | `19.3.1` (dev) | `^19.0.0` (peer) | Externalized in the library build |
-| TypeScript | `6.0.3` | `^6.0.0` | Strict mode plus declaration emit (`tsconfig.build.json`) |
-| Tailwind CSS | `4.3.5` | `^4.0.0` | CSS variable tokens in `./tokens.css`, `@theme` in `./theme.css` |
-| Bundler | `vite@8.3.7` | build-only | Library mode (`es`), `preserveModules: true` |
-| Component catalog | `storybook@10.6.6` | build-only | `@storybook/react-vite`, `addon-docs`, `addon-a11y`, `addon-themes` |
-| Unit and SSR tests | `vitest@5.1.0` | dev-only | `@vitest/coverage-v8`, `@testing-library/react@16.3.3`, `jsdom@31.0.0` |
-| Browser and a11y tests | `@playwright/test@1.63.0` | dev-only | Paired with `@axe-core/playwright@4.14.0` (WCAG 2.2 AA) |
-| Linting and formatting | `eslint@10.14.0`, `prettier@3.9.10` | dev-only | `typescript-eslint@8.72.2`, `eslint-plugin-jsx-a11y@6.10.2` strict |
-| Release automation | `semantic-release@26.0.1` | CI-only | Publishes immutable tags, GitHub releases and GitHub Packages |
-| Dependency updates | Renovate | repository preset | Extends `configs/renovate/default.json` (`automerge: false` initially) |
+| Capability | Major | Notes |
+|---|---|---|
+| Node.js runtime | `24` LTS | `.nvmrc` and `package.json#engines` (`>=24 <25`) |
+| Package manager | `pnpm` 11 | Exact version in `packageManager`, enabled with Corepack; one `pnpm-lock.yaml`, `--frozen-lockfile` |
+| React / React DOM | `19` | Peer `^19.0.0`, externalized in the library build |
+| TypeScript | `6` | Strict mode plus declaration emit (`tsconfig.build.json`) |
+| Tailwind CSS | `4` | CSS variable tokens in `./tokens.css`, `@theme` in `./theme.css` |
+| Bundler | Vite `8` | Library mode (`es`), `preserveModules: true` |
+| Component catalog | Storybook `10` | `@storybook/react-vite`, `addon-docs`, `addon-a11y`, `addon-themes` |
+| Unit and SSR tests | Vitest `5` | `@vitest/coverage-v8`, Testing Library, `jsdom` |
+| Browser and a11y tests | Playwright `1` | With `@axe-core/playwright` (WCAG 2.2 AA) |
+| Linting and formatting | ESLint `10`, Prettier `3` | `typescript-eslint`, `eslint-plugin-jsx-a11y` strict |
+| Release automation | semantic-release `26` | See section 5 |
+| Dependency updates | Renovate | Extends `configs/renovate/default.json`: patch and minor merge themselves once CI passes, majors wait for review |
 
 ## 3. Architecture and boundaries
 
@@ -41,7 +51,7 @@ Every repository using the `React design system` profile pins its runtime and to
 
 ## 4. Quality and accessibility gates
 
-Every pull request to `main` must pass these blocking checks before merge or release:
+Every pull request into `dev`, and every promotion into `stg` and `main`, must pass these blocking checks:
 
 - **Formatting and linting:** `pnpm run format:check` and `pnpm run lint` (`--max-warnings=0`, including strict `jsx-a11y` rules).
 - **Type and declaration check:** `pnpm run typecheck` and `pnpm run build` (verifying emitted `.d.ts` files).
@@ -52,7 +62,23 @@ Every pull request to `main` must pass these blocking checks before merge or rel
 
 ## 5. Branch, release and registry model
 
-- **Branch model:** Scoped branches (`<type>/<description>`) integrate into `main` via pull requests protected by required checks (`shared-ci-design-system.yml@v4`, `shared-commitlint.yml@v4`, `shared-pr-title.yml@v4`, `shared-gitleaks.yml@v4`, `shared-security-audit-node.yml@v4`).
+- **Branches:** a library follows the same `dev -> stg -> main` chain as the products. Work branches (`<type>/<description>`) merge into `dev`; the owner promotes to `stg` and `main`.
+- **Release:** semantic-release derives the version from the Conventional Commit titles, as the [release standard](../release-standard.md) defines for libraries: a promotion to `stg` publishes `X.Y.Z-rc.N` on the `next` dist-tag, a promotion to `main` publishes `X.Y.Z` on `latest`, and nothing is published from `dev`. Consumers test a candidate in their own `stg` before it becomes `latest`. Plugins: `@semantic-release/commit-analyzer`, `@semantic-release/release-notes-generator`, `@semantic-release/npm`, `@semantic-release/github`; nothing is pushed back to the branch.
+- **Workflows:** the shared workflows of this repository, pinned to an exact release tag (`lumina-w/engineering-standards/.github/workflows/<file>@vX.Y.Z`): `shared-ci-design-system.yml`, `shared-commitlint.yml`, `shared-pr-title.yml`, `shared-gitleaks.yml`, `shared-security-audit-node.yml` and `shared-release-design-system.yml`.
 - **Registry:** GitHub Packages (`https://npm.pkg.github.com`) under `@lumina-w`, `publishConfig.access = "restricted"`.
-- **Release workflow:** `shared-release-design-system.yml@v4` runs on `main` with `semantic-release`, deriving `MAJOR.MINOR.PATCH` from Conventional Commits without pushing back to `main` (`@semantic-release/commit-analyzer`, `@semantic-release/release-notes-generator`, `@semantic-release/npm`, `@semantic-release/github`).
-- **Consumer authentication:** Consumers configure `@lumina-w:registry=https://npm.pkg.github.com` in `.npmrc` and read credentials from `NPM_PACKAGES_TOKEN` in CI (`lumina-w/agents` workflows), BuildKit Docker secrets (`npm_token`) and hosting providers (such as Vercel environment variables). Never hardcode tokens in `.npmrc`, `Dockerfile` layers or repository files.
+- **Consumer authentication:** consumers configure `@lumina-w:registry=https://npm.pkg.github.com` in `.npmrc` and read credentials from `NPM_PACKAGES_TOKEN` in CI, BuildKit secrets (`npm_token`) in Docker builds and hosting provider variables (such as Vercel). Never hardcode tokens in `.npmrc`, `Dockerfile` layers or repository files.
+
+## 6. Containers and local development
+
+A library follows the [Container Dependencies Standard](container-dependencies-standard.md) like every other repository:
+
+- One Dockerfile with the `deps`, `dev`, `build` and `runtime` stages. Storybook and the tests run from `dev`; the package is built and published from `build`; `runtime` serves the built Storybook as a static site.
+- Locally, Storybook runs in Compose at `ui.<product>.localhost:<port>`, with the port of the library's `ui` entry in [`rules/environments.json`](../../rules/environments.json) (`w-ui` is 6006).
+- Each published version has its Storybook built from the same commit, attached to the release.
+
+## 7. Adoption
+
+Gaps known on 2026-12-05:
+
+- `w-ui` and `mikairo-ui` are still main-only repositories (`main_only_repos` in `.github/repo-sync.config.yml`, protected through `rules/main-only.json`). Each one moves to the flow when it creates `dev` and `stg` and leaves that list, in one change.
+- The template publishes from `main` and `stg` already, but has no Dockerfile and its CI pins the workflows of `lumina-w/agents@v4`.
