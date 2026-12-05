@@ -54,12 +54,10 @@ urgent fix, and land the same fix here.
 the version file, with the `lumina-w-release` GitHub App and auto-merge.
 Still missing:
 
-1. The commit format has no `release` scope, so the `chore(release)` PR fails
-   the commit and PR title checks until the owner decides whether to add it.
-2. This repo itself: since 0.13.0 its own `release.yml` tags the
+1. This repo itself: since 0.13.0 its own `release.yml` tags the
    `package.json` version on merge and dispatches repo-sync, so nothing is
    manual, but the version is still bumped by hand in each PR. Once that PR
    exists, switch it to a caller of `shared-release-main-only.yml` and keep
    the repo-sync dispatch.
-3. The automatic release of the flow repos (`stg` pre-releases, `main`
+2. The automatic release of the flow repos (`stg` pre-releases, `main`
    releases), which `shared-release.yml` still does by hand.
