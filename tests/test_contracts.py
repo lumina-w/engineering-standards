@@ -205,6 +205,13 @@ class StandardsTests(unittest.TestCase):
         self.assertLess(text.index('name: Scan image with Trivy'), text.index('name: Push image'))
         self.assertIn('exp:[0-9]', text)
 
+    def test_design_system_releases_from_stg_and_main(self):
+        text = (ROOT / '.github/workflows/shared-release-design-system.yml').read_text()
+        self.assertIn('"$REF" != "refs/heads/main" ] && [ "$REF" != "refs/heads/stg" ]', text)
+        config = json.loads((ROOT / 'templates/react-design-system/.releaserc.json').read_text())
+        self.assertIn({'name': 'stg', 'channel': 'next', 'prerelease': 'rc'}, config['branches'])
+        self.assertIn('main', config['branches'])
+
     def test_main_only_release_computes_the_version(self):
         workflow = (ROOT / '.github/workflows/shared-release-main-only.yml').read_text()
         block = workflow.split('id: compute', 1)[1].split('run: |\n', 1)[1]
