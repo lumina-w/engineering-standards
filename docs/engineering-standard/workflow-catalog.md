@@ -3,39 +3,70 @@
 The reusable workflows of the organization live in this repository's
 `.github/workflows/` since 2026-12-05, when they moved here from
 `lumina-w/agents`. The full reference (inputs, secrets, callers, runner
-selection) is [Shared workflows](../shared-workflows.md). Existing consumers
-still call the copies in `lumina-w/agents` at the `v4` reference, frozen at
-`v4.21.0`, and must retain those references and secret contracts until their
-migration PR is tested ([`ROADMAP.md`](../../ROADMAP.md)).
+selection) is [Shared workflows](../shared-workflows.md). Callers pin an exact
+release tag of this repository (`@vX.Y.Z`) and Renovate proposes upgrades.
+Existing consumers still call the copies in `lumina-w/agents` at the `v4`
+reference, frozen at `v4.21.0`, and keep those references and secret contracts
+until their migration PR is tested ([`ROADMAP.md`](../../ROADMAP.md)).
 
-- Astro CI: `shared-ci-astro.yml`
-- React and Vite CI: `shared-ci-vite-react.yml`
-- Django CI: `shared-ci-django.yml`
-- Node CI: `shared-ci-node.yml`, opt-in for consumers that supply lint,
-  typecheck, test and build scripts and an exact Node version; not yet
-  released or validated on GitHub, and not a drop-in replacement for the
-  profile-specific workflows, security scanning, deployment or release gates
-- Commit and pull request title checks: `shared-commitlint.yml` and
-  `shared-pr-title.yml`
-- Pull request branch validation: `shared-validate-pr-base.yml`
-- Promotion and branch hygiene: `shared-promote-dev-to-stg.yml`,
-  `automerge-dev.yml` and `delete-merged-branches.yml`
-- Branch protection sync: `repo-sync.yml` (runs in this repo, manual)
-- Secret scanning: `shared-gitleaks.yml`
-- Dependency audits: `shared-security-audit-node.yml` and
-  `shared-security-audit-python.yml`
-- Code analysis: `shared-codeql.yml`
-- Release: `shared-release.yml`, preserving manual product confirmation
-- Docker publishing: `shared-cd-docker-publish.yml`
-- Performance: `shared-lighthouse.yml`
-- Design system CI and release: `shared-ci-design-system.yml` and
-  `shared-release-design-system.yml` (for `main`-based `@lumina-w/*-ui`
-  packages published to GitHub Packages; Node and Docker workflows also accept
-  an optional `NPM_PACKAGES_TOKEN` secret for private package reads)
-- Composite action: `.github/actions/start-postgres`
+This catalog is an inventory: each row says whether the workflow exists and
+whether it already meets the standards it serves.
+
+| Status | Meaning |
+|---|---|
+| released | Exists in this repository and meets its standards |
+| gap | Exists, but does not yet meet a rule of a standard; the gap is named |
+| legacy | Exists and still works, but a standard replaces it; kept until the replacement is released |
+| planned | Required by a standard and not built yet |
+
+## Shared workflows
+
+| Workflow | Purpose | Status |
+|---|---|---|
+| `shared-ci-django.yml` | Django CI: lint, tests, migration check and Docker build | released: with `test-image-target` the tests run inside the `dev` image; without it, `lint-and-test` keeps the host install for repos that have not adopted the `dev` stage yet |
+| `shared-ci-vite-react.yml` | React and Vite CI | gap: installs dependencies on the host instead of running in the `dev` image ([container dependencies](container-dependencies-standard.md#6-ci)) |
+| `shared-ci-astro.yml` | Astro CI | gap: installs on the host, as above |
+| `shared-ci-node.yml` | Node CI, opt-in for consumers that supply lint, typecheck, test and build scripts and an exact Node version; not a drop-in replacement for the profile-specific workflows | gap: not yet validated on GitHub, and installs on the host with `npm ci` instead of `pnpm` |
+| `shared-ci-design-system.yml` | Design system CI for `@lumina-w/*-ui` libraries | gap: installs on the host, as above |
+| `shared-release-design-system.yml` | Publishes `@lumina-w/*-ui` libraries to GitHub Packages, `X.Y.Z-rc.N` on `next` from `stg` and `X.Y.Z` on `latest` from `main` ([React design system](react-design-system-standard.md)) | gap: still written for `main`-only libraries |
+| `shared-commitlint.yml` | Commit message check; Renovate and Dependabot commits use the relaxed config | released |
+| `shared-pr-title.yml` | Pull request title check; bot titles use the relaxed config | released |
+| `shared-validate-pr-base.yml` | Enforces `dev → stg → main` pull request bases | released |
+| `shared-promote-dev-to-stg.yml` | Opens the `dev → stg` promotion pull request | released |
+| `automerge-dev.yml` | Arms auto-merge on ready pull requests into `dev`; skips forks and dependency bots | released |
+| `automerge-main.yml` | Arms auto-merge on ready pull requests into `main` of main-only repos; refuses repos with a `dev` branch or without required checks; skips forks and dependency bots | released |
+| `delete-merged-branches.yml` | Deletes merged branches | released |
+| `shared-gitleaks.yml` | Secret scanning | released |
+| `shared-security-audit-node.yml`, `shared-security-audit-python.yml` | Dependency audits | released |
+| `shared-codeql.yml` | Code analysis | released |
+| `shared-cd-docker-publish.yml` | Builds the `runtime` image with the layer cache, pushes it to GHCR and returns its digest | gap: the Trivy scan is optional and fails only on `CRITICAL`; the standard makes it mandatory and fails on fixable `CRITICAL` and `HIGH` |
+| `shared-lighthouse.yml` | Performance budget | released |
+| `shared-release-main-only.yml` | Releases a main-only repo on every merge to `main`: computes the version from the merged PR titles, creates the tag and the GitHub release, and optionally moves the major tag (`lumina-w/agents`) | gap: the `chore(release)` pull request with the changelog and the version file, opened with the `lumina-w-release` GitHub App, is not automated yet ([`ROADMAP.md`](../../ROADMAP.md)) |
+| `shared-release.yml` | Creates the tag and the GitHub release of a version given by hand | legacy: replaced by the automatic release of the flow repos below |
+| Automatic release of the flow repos | Computes the version from Conventional Commits, writes the changelog, tags `vX.Y.Z-rc.N` on `stg` and `vX.Y.Z` on `main`, and opens the `versions.json` pull request in the product's documentation repository with a `lumina-w-release` GitHub App token ([release standard](../release-standard.md)) | planned |
+| `check-environment` | Validates a repository's hostnames, ports and env files against [`rules/environments.json`](../../rules/environments.json) ([environment standard](environment-standard.md)) | planned |
+| OpenAPI contract check | Regenerates `openapi.yaml` and fails when it differs from the committed file, and runs `oasdiff` against `dev` to block a breaking change without a new major URL version ([API reference](api-reference-standard.md)) | planned |
+
+The composite action `.github/actions/start-postgres` starts a PostgreSQL
+service for CI jobs. Node and Docker workflows accept an optional
+`NPM_PACKAGES_TOKEN` secret for private package reads.
+
+## Workflows of this repository
+
+| Workflow | Purpose | Status |
+|---|---|---|
+| `ci.yml` | This repository's checks | released |
+| `automerge.yml` | Arms auto-merge on ready pull requests into `main` | released |
+| `release.yml` | Publishes the GitHub release of an existing tag, by hand | legacy: to be replaced by a caller of `shared-release-main-only.yml` |
+| `repo-sync.yml` | Applies [`rules/flow.json`](../../rules/flow.json) to the managed repositories and reports drift; its triggers are in [Shared workflows](../shared-workflows.md) | released |
+
+## Workflows outside this repository
 
 The AI workflows stay in `lumina-w/agents`: `dev-agent.yml`, `qa-agent.yml`,
-`shared-claude-code-review.yml` and `docs-sync.yml`.
+`shared-claude-code-review.yml` and `docs-sync.yml`. Dependency updates come
+from Renovate, configured from [`configs/renovate`](../../configs/renovate),
+not from a workflow: patch and minor updates at least 3 days old merge
+themselves once the required checks pass.
 
 A workflow reference is not a guarantee that the referenced check runs or
 blocks integration. Verify the caller, event, permissions, secrets, required
