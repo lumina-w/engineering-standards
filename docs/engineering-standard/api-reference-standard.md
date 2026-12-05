@@ -1,11 +1,12 @@
 # API Reference Standard
 
-**Status:** Adopted on 2026-12-04 and being applied to the
-Lúmina OS, Mikairo, TerraCore and OKRoot Django backends and to the blog
-(Next.js). The `templates/django-backend/` starter implements it and passes
-its own tests. `templates/next-application/` has no API route handlers, so it
-carries no reference yet; the Next.js rules below apply as soon as a product
-adds one.
+- Status: Adopted on 2026-12-04; amended on 2026-12-05 (the committed
+  `openapi.yaml` is the contract, one document for every served major
+  version, `info.version` from the release tag, `uv` dependencies, `dev`
+  environment, never in the public documentation sites).
+- Scope: every repository in
+  [`rules/environments.json`](../../rules/environments.json) that exposes an
+  HTTP API.
 
 ## 1. Purpose and scope
 
@@ -17,16 +18,42 @@ The standard applies to every repository that exposes an HTTP API: Django
 services and Next.js applications with route handlers. It does not apply to
 static landings or documentation sites.
 
-## 2. Where the reference is served
+## 2. The contract
+
+1. The OpenAPI document is committed in the repository as `openapi.yaml`, and
+   it is the contract the [Versioning Standard](versioning-standard.md)
+   refers to. In Django it is generated from the code
+   (`python manage.py spectacular --file openapi.yaml`); in Next.js it is
+   written by hand (section 6).
+2. CI fails when the committed `openapi.yaml` differs from what the code
+   produces (Django: regenerate and compare; Next.js: the drift test). A route
+   change and its contract change land in the same PR.
+3. CI compares `openapi.yaml` with the one on `dev` with `oasdiff`; a breaking
+   change without a new major URL version fails, as the Versioning Standard
+   defines.
+4. The schema route serves that same content: what developers browse is what
+   CI checked.
+5. One document covers every major version the backend serves. While
+   `/api/v1` and `/api/v2` coexist, both are in it, and the operations of the
+   version being retired are marked `deprecated: true` until they are
+   removed.
+6. `info.version` is the backend's semantic version, taken from the release
+   tag at build time (`git describe --tags`), never typed by hand. The
+   committed file carries a placeholder that the build replaces, so a release
+   does not rewrite the contract.
+
+## 3. Where the reference is served
 
 1. The reference is served by the backend itself, on the **app domain**, in
-   **every environment** (local, `stg` and production).
+   **every environment** (`local`, `dev`, `stg` and `prod`).
 2. Staging never has a landing; it only has the app. The reference therefore
    lives on the staging app domain like any other route.
 3. The reference is never served from a landing domain or a landing
-   repository.
+   repository, and never published in a documentation repository (`*-docs`):
+   those are public user guides, and the API reference is for Lúmina W
+   developers only.
 
-## 3. Who can read it
+## 4. Who can read it
 
 1. The reference is restricted to Lúmina W developers. In Django they are
    staff users (`is_staff`); in Next.js they are the application's admins.
@@ -35,11 +62,11 @@ static landings or documentation sites.
 3. A staff browser session must be enough to open the UI, even when the API
    itself authenticates with tokens (for example JWT).
 
-## 4. Django services
+## 5. Django services
 
 | Item | Rule |
 |---|---|
-| Generator | `drf-spectacular`, with `drf-spectacular-sidecar` for UI assets. Pin both in `requirements.txt`. |
+| Generator | `drf-spectacular`, with `drf-spectacular-sidecar` for UI assets, declared in `pyproject.toml` and locked in `uv.lock` (see the [Container Dependencies Standard](container-dependencies-standard.md)). |
 | Schema | `GET /api/v1/schema/` (OpenAPI 3) |
 | Swagger UI | `GET /api/v1/docs/` |
 | Redoc | `GET /api/v1/redoc/` |
@@ -48,6 +75,7 @@ static landings or documentation sites.
 | Assets | `SWAGGER_UI_DIST`, `SWAGGER_UI_FAVICON_HREF` and `REDOC_DIST` set to `"SIDECAR"`. No CDN: the UI loads only from the service's own static files. |
 | Internal routes | Service-to-service integration routes (`/internal/...`) are excluded from the schema with a `PREPROCESSING_HOOKS` entry. |
 | Schema quality | `python manage.py spectacular --validate --fail-on-warn` passes. |
+| Committed contract | `openapi.yaml` at the repository root matches `python manage.py spectacular --file -` in CI. |
 
 Required tests:
 
@@ -57,15 +85,16 @@ Required tests:
 - The UI pages reference only self-hosted sidecar assets.
 - A schema generated with an `/internal/...` route present does not contain
   it.
+- The committed `openapi.yaml` matches the generated schema.
 
 Reference implementation: `templates/django-backend/` (`config/settings.py`,
 `config/urls.py`, `config/openapi.py`, `tests/test_api_reference.py`).
 
-## 5. Next.js applications
+## 6. Next.js applications
 
 | Item | Rule |
 |---|---|
-| Document | A committed OpenAPI 3.1 document, served at `GET /api/openapi.json`. |
+| Document | The committed `openapi.yaml` (OpenAPI 3.1), served as JSON at `GET /api/openapi.json`. |
 | UI | Swagger UI at `/api/docs`, self-hosted from the `swagger-ui-dist` (or equivalent) package. No CDN. |
 | Access | Both routes check the admin session on the server and answer `404` to anyone else. |
 | Drift test | A test lists every route handler (`app/**/route.ts`) and fails when one is missing from the document, or when the document lists a route that no longer exists. |
@@ -73,10 +102,21 @@ Reference implementation: `templates/django-backend/` (`config/settings.py`,
 The document is written and reviewed by hand with the change that adds or
 modifies a route handler; the drift test makes forgetting it a red build.
 
-## 6. Adoption
+## 7. Adoption
 
 1. New backends start from the templates and get the reference from day one.
 2. Existing backends adopt it in a dedicated PR per repository, through the
    normal `dev -> stg -> main` flow.
 3. A backend that cannot meet a rule records the exception and its reason in
    its own `CLAUDE.md` or README.
+
+Gaps known on 2026-12-05, to close with each repository's adoption PR:
+
+- `templates/django-backend/` serves the reference and passes its tests, but
+  pins its dependencies in `requirements.txt` instead of `uv`, has no
+  committed `openapi.yaml` and no contract check in CI.
+- `templates/next-application/` has no API route handlers, so it carries no
+  reference yet; section 6 applies as soon as a product adds one.
+- The Lúmina OS, Mikairo, TerraCore and OKRoot backends and `blog-w` were
+  adopting the 2026-12-04 version: none commits `openapi.yaml` or runs
+  `oasdiff` yet.
