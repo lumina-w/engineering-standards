@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1 (2026-12-05)
+
+- Agent standard: formatters and linters skip `.agents/`, so the copy in each product repo stays byte-for-byte (Prettier rewrapped it in luminaw-page#48).
+
 ## 0.16.0 (2026-12-05)
 
 - `shared-release-design-system.yml` also publishes from `stg`: `X.Y.Z-rc.N` on the `next` dist-tag, with `X.Y.Z` on `latest` from `main`, as the React design system standard requires. The channels come from the library's semantic-release config.
