@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.1 (2026-12-05)
+
+- `docs/claude-git-flow.md`: the `dev -> stg` promotion merges only when every check on its head is green, as `shared-promote-dev-to-stg.yml` does since 0.12.0; it said "once the required checks pass".
+
 ## 0.18.0 (2026-12-05)
 
 - `propagate-release.yml`: after every release, `release.yml` dispatches it, and it opens `ci(ci): use engineering-standards vX.Y.Z` in every repo of `.github/repo-sync.config.yml` that calls these workflows (auto-merge unless the release is breaking) and, when the release has an `### Adoption` subsection, the `dev-ft-ready` issue `Adopt engineering-standards vX.Y.Z` that the dev agent applies. It uses the `lumina-w-release` App, which now also needs `issues: write` and `workflows: write`.
