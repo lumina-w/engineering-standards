@@ -39,8 +39,14 @@ class StandardsTests(unittest.TestCase):
                 low, high = product['database_ports']
                 self.assertTrue(db_low <= low <= high <= db_high)
                 db_blocks.append((low, high))
-                for database in product.get('databases', []):
-                    self.assertTrue(low <= database['port'] <= high, database)
+                self.assertIn('docs', [service['role'] for service in product['services']])
+                infrastructure = product['infrastructure']
+                self.assertEqual(sorted(item['role'] for item in infrastructure), ['cache', 'db', 'mail'])
+                for item in infrastructure:
+                    self.assertIn(item['status'], {'active', 'reserved'})
+                    self.assertTrue(low <= item['port'] <= high, (key, item))
+                    self.assertNotIn(item['port'], seen_ports, (key, item, seen_ports.get(item['port'])))
+                    seen_ports[item['port']] = key
                 for service in product['services']:
                     role = roles[service['role']]
                     port_range = role['full_stack_port_range'] if service.get('full_stack') else role['port_range']

@@ -49,8 +49,8 @@ PR titles are the source.
 - A change that breaks compatibility is, for example: a migration that drops data
   or changes the meaning of a column, removing or renaming a public route or
   environment variable, or changing public URLs.
-- While the version is `0.x`, a breaking change raises only the MINOR. `1.0.0` is
-  the owner's decision.
+- A product reaches `1.0.0` when it reaches production: see
+  [First release](#first-release).
 - Read the PR titles merged into `dev`, not the history of `main`: promotions
   land on `main` as `chore(deploy): promote ...` commits, which hide the types
   of what they carry.
@@ -91,15 +91,22 @@ workflow.
 
 Exceptions to automation:
 
-- **`1.0.0`** is the owner's decision. While a repo is on `0.x`, a breaking
-  change raises only the MINOR. When the owner decides a repo is stable, a PR
-  titled `chore(release)!: declare 1.0.0` into `dev` makes the next release
-  `1.0.0`.
 - **Libraries** published to a package registry (the UI libraries) release
-  with semantic-release on `main`, which applies the same table to the same
-  Conventional Commit titles and publishes the package. The
+  with semantic-release, which applies the same table to the same
+  Conventional Commit titles and follows the same branches: a promotion to
+  `stg` publishes `X.Y.Z-rc.N` on the `next` dist-tag, a promotion to `main`
+  publishes `X.Y.Z` on `latest`, and nothing is published from `dev`. The
   [React Design System Standard](engineering-standard/react-design-system-standard.md)
   covers their channels.
+
+### First release
+
+Being in production is version 1. The first release a repository publishes
+on `main` is `v1.0.0`, and the pre-releases on `stg` before it are
+`v1.0.0-rc.N`, whatever changes they carry. A repository already in
+production on a `0.x` version moves to `v1.0.0` with its next release on
+`main`. After that, the table above applies; no repository publishes a new
+`0.x` version.
 
 ## Changelog
 

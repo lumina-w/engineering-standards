@@ -2,7 +2,9 @@
 
 - Status: Approved by the owner on 2026-12-04; amended on 2026-12-05 (Docker
   in every environment, four stages in every repository, Vercel sites deployed
-  prebuilt)
+  prebuilt, `uv` and `pnpm` only, Renovate, hardened runtime, image scanning,
+  mandatory `.dockerignore`, dev containers, toolchain versions read from
+  their files)
 - Scope: every Lúmina W product repository: backends, frontends, landings,
   documentation sites, internal tools, and the shared workflows in
   `lumina-w/agents`
@@ -47,28 +49,51 @@ rebuild it.
 
 ### 2. Locked, reproducible installs
 
-- Node: `pnpm install --frozen-lockfile` or `npm ci`. One lockfile per
-  package; a repository never tracks two package managers' lockfiles.
-- Python: a fully resolved requirements file per stage (direct and
-  transitive versions pinned, with hashes), installed with
-  `--require-hashes`. Ranges (`>=`, `~=`) and wildcards (`5.1.*`) are not
-  allowed in what an image installs. The resolver tool (`pip-tools` or `uv`)
-  is the repository's choice; its output is committed.
+- Node: `pnpm` only, installed with `pnpm install --frozen-lockfile` from
+  the committed `pnpm-lock.yaml`. The exact `pnpm` version is in the
+  `packageManager` field and enabled with Corepack. `npm`, `yarn` and their
+  lockfiles are not used.
+- Python: `uv` only. Dependencies are declared in `pyproject.toml` and locked
+  in the committed `uv.lock` (every direct and transitive version pinned, with
+  hashes); the image installs them with `uv sync --frozen`, production
+  dependencies in `deps` and the `dev` group in `dev`. Ranges and wildcards
+  are allowed in `pyproject.toml` only; what an image installs is always the
+  lockfile. `requirements*.txt` files and `pip install` in a Dockerfile are
+  not used.
 - Every tool CI runs (ruff, black, mypy, eslint, prettier, playwright) is
   pinned in a manifest or lockfile. No ad-hoc `pip install ruff` or
   `npx some-tool@latest` in a workflow.
-- Base images are pinned by digest (`python:3.12-slim@sha256:...`), and
-  Dependabot or Renovate updates them. A Dockerfile never runs a blanket
-  `apt-get upgrade` or `apk upgrade`.
+- Base images are pinned by digest (`python:3.12-slim@sha256:...`). A
+  Dockerfile never runs a blanket `apt-get upgrade` or `apk upgrade`.
+- Renovate is the only dependency bot, with the shared baseline in
+  `configs/renovate`. It updates lockfiles, base image digests, Compose
+  service images and GitHub Actions. Dependabot version updates are off.
+- The language versions live once, in `.python-version` and `.nvmrc`. The
+  Dockerfile receives them as build arguments (`ARG PYTHON_VERSION`) passed
+  by Compose and CI from those files, never as a second hard-coded copy.
 
-### 3. Nothing installs at start
+### 3. A hardened runtime image
+
+- The `runtime` stage starts from a `slim` (or distroless) image and holds
+  only what production runs: no compilers, build tools, package managers'
+  caches, test tooling or source maps that are not served.
+- It runs as a dedicated non-root user with a fixed UID (`USER app`), and the
+  application files are owned by root and read-only for that user.
+- It declares a `HEALTHCHECK` that calls the service's own health endpoint
+  (`/api/v1/health` for a backend).
+- Every repository has a `.dockerignore` that excludes at least `.env*`
+  (except `.env.example`), `.git`, `node_modules`, `.venv`, build output,
+  caches, coverage reports and local credentials files, so a local build can
+  never copy a secret into an image.
+
+### 4. Nothing installs at start
 
 Entrypoints, compose `command:` values and process managers run migrations,
 health checks and the server. They never run `pip install`, `npm install`,
 `pnpm install`, `npx` with a download, or `playwright install`. Static assets
 (`collectstatic`, `vite build`) are produced at build time too.
 
-### 4. Local development
+### 5. Local development
 
 - `docker compose` builds the `dev` target. The source is bind-mounted for
   live reload. The dependencies stay where the image put them, outside the
@@ -79,6 +104,10 @@ health checks and the server. They never run `pip install`, `npm install`,
 - A dependency change is picked up by rebuilding: `docker compose up --build
   --renew-anon-volumes`, or `docker compose watch` with a `rebuild` action on
   the manifest and lockfile.
+- Each repository has a `.devcontainer/devcontainer.json` that attaches the
+  editor to the `dev` service of its Compose file, so the editor's language
+  server, linters and debugger use the dependencies inside the image. Nothing
+  is installed on the workstation for the editor either.
 - Running tests locally means running them in the `dev` image
   (`docker compose run --rm api pytest`), the same image CI uses.
 - Docker is mandatory in every environment, `local` and `dev` included, so
@@ -86,7 +115,7 @@ health checks and the server. They never run `pip install`, `npm install`,
   the workstation besides Docker and git. Hostnames, ports and env files
   follow the [Environment Standard](environment-standard.md).
 
-### 5. CI
+### 6. CI
 
 - A pipeline builds the `dev` image once per run, with BuildKit and a layer
   cache (`docker/setup-buildx-action` plus `cache-from` and `cache-to`,
@@ -99,16 +128,19 @@ health checks and the server. They never run `pip install`, `npm install`,
   pinned to the versions production uses.
 - The `runtime` image is built from the same Dockerfile and the same layer
   cache, and a PR proves it builds.
+- CD scans the `runtime` image with Trivy before publishing it and fails on
+  any critical or high vulnerability that has a fixed version. An accepted
+  exception is listed in `.trivyignore` with the reason and an expiry date.
 - CD publishes the `runtime` image and deploys it by digest. It does not
   install dependencies on the runner, and it does not rerun the PR's test
   suite on the host.
 - Jobs that need a Docker daemon run on runners that have one (see the
   [runner standard](../runner-standard.md)).
 
-### 6. Sites deployed on Vercel and libraries
+### 7. Sites deployed on Vercel and libraries
 
 Pages and documentation sites deployed on Vercel, and UI libraries, follow
-rules 1 to 5 like every other repository:
+rules 1 to 6 like every other repository:
 
 - `local` and `dev` run them from the `dev` stage in Compose.
 - A site is built in the `build` stage and deployed with
@@ -128,8 +160,12 @@ A repository complies when:
 - No entrypoint, compose file or workflow step runs an install outside a
   Dockerfile.
 - CI test jobs run in the built `dev` image.
-- `grep` for `>=`, `~=` or `.*` in the requirements an image installs finds
-  nothing.
+- the repository has `uv.lock` or `pnpm-lock.yaml` and no other lockfile or
+  `requirements*.txt`;
+- `docker run --rm <runtime image> id -u` is not `0`, and the image has a
+  `HEALTHCHECK`;
+- `.dockerignore` excludes `.env*`, and the Trivy scan in CD passes;
+- `.devcontainer/devcontainer.json` opens the editor in the `dev` service.
 
 ## Adoption
 
@@ -143,6 +179,13 @@ found that no container reinstalls at start. The gaps are:
 - CI builds have no layer cache;
 - Python requirements are not fully locked;
 - base image tags float;
+- Python repositories use `requirements*.txt` and `pip`, not `uv`;
+- Dependabot is used instead of Renovate;
+- runtime images run as root or have no health check, and only
+  `luminaw-os-back` scans images;
+- `.dockerignore` files miss env files (`luminaw-os-back` copies
+  `.env.integration.json` into a local build);
+- no repository has a dev container;
 - the local `node_modules` named volume in `mikairo-front`;
 - pages, documentation sites and UI libraries have no Dockerfile, and
   `local` and `dev` run without Docker in most repositories.
