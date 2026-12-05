@@ -212,6 +212,37 @@ class StandardsTests(unittest.TestCase):
         self.assertIn({'name': 'stg', 'channel': 'next', 'prerelease': 'rc'}, config['branches'])
         self.assertIn('main', config['branches'])
 
+    def test_main_only_release_writes_the_release_pr_files(self):
+        workflow = (ROOT / '.github/workflows/shared-release-main-only.yml').read_text()
+        block = workflow.split('id: files', 1)[1].split('run: |\n', 1)[1]
+        lines = []
+        for line in block.splitlines():
+            if line.strip() and not line.startswith(' ' * 10):
+                break
+            lines.append(line[10:])
+        code = '\n'.join(lines)
+        with tempfile.TemporaryDirectory() as work:
+            work = Path(work)
+            (work / 'notes.md').write_text('### Added\n\n- feat(ci): add input (#9)\n')
+            (work / 'CHANGELOG.md').write_text(
+                '# Changelog\n\n## Unreleased\n\n- hand note\n\n## 1.0.0 (2026-01-01)\n\n- old\n')
+            (work / 'package.json').write_text('{"name": "a", "version": "1.0.0"}\n')
+            (work / 'package-lock.json').write_text(
+                '{"name": "a", "version": "1.0.0", "packages": {"": {"version": "1.0.0"}}}\n')
+            env = {'TAG': 'v1.1.0', 'NOTES': str(work / 'notes.md'), 'CHANGELOG': 'CHANGELOG.md',
+                   'VERSION_FILE': 'package.json', 'GITHUB_OUTPUT': str(work / 'out'),
+                   'PATH': '/usr/bin:/bin'}
+            subprocess.run(['python3', '-c', code], cwd=work, env=env, check=True)
+            changelog = (work / 'CHANGELOG.md').read_text()
+            self.assertNotIn('## Unreleased', changelog)
+            self.assertRegex(changelog, r'## 1\.1\.0 \(\d{4}-\d{2}-\d{2}\)\n\n- hand note\n\n### Added\n\n- feat')
+            self.assertLess(changelog.index('## 1.1.0'), changelog.index('## 1.0.0'))
+            lock = json.loads((work / 'package-lock.json').read_text())
+            self.assertEqual(lock['version'], '1.1.0')
+            self.assertEqual(lock['packages']['']['version'], '1.1.0')
+            self.assertEqual(json.loads((work / 'package.json').read_text())['version'], '1.1.0')
+            self.assertIn('changed=CHANGELOG.md package.json package-lock.json', (work / 'out').read_text())
+
     def test_main_only_release_computes_the_version(self):
         workflow = (ROOT / '.github/workflows/shared-release-main-only.yml').read_text()
         block = workflow.split('id: compute', 1)[1].split('run: |\n', 1)[1]

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0 (2026-12-05)
+
+- `shared-release-main-only.yml` opens the `chore(release): vX.Y.Z` PR after each release, with the changelog section and the version file, through the `lumina-w-release` GitHub App (`RELEASE_APP_CLIENT_ID` variable, optional `RELEASE_APP_PRIVATE_KEY` secret) and with auto-merge. New inputs `changelog-file` and `version-file`, new output `release-pr`.
+
 ## 0.16.0 (2026-12-05)
 
 - `shared-release-design-system.yml` also publishes from `stg`: `X.Y.Z-rc.N` on the `next` dist-tag, with `X.Y.Z` on `latest` from `main`, as the React design system standard requires. The channels come from the library's semantic-release config.

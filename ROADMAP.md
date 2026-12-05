@@ -49,11 +49,13 @@ urgent fix, and land the same fix here.
 ### Finish the automatic release of the main-only repos
 
 `shared-release-main-only.yml` creates the tag, the release and (in
-`lumina-w/agents`) moves the major tag on every merge into `main`. Still
-missing from the release standard's "Main-only repositories":
+`lumina-w/agents`) moves the major tag on every merge into `main`, and since
+0.17.0 opens the `chore(release): vX.Y.Z` PR with the changelog section and
+the version file, with the `lumina-w-release` GitHub App and auto-merge.
+Still missing:
 
-1. The `chore(release): vX.Y.Z` PR with the changelog section and the version
-   file, opened with the `lumina-w-release` GitHub App and auto-merge.
+1. The commit format has no `release` scope, so the `chore(release)` PR fails
+   the commit and PR title checks until the owner decides whether to add it.
 2. This repo itself: since 0.13.0 its own `release.yml` tags the
    `package.json` version on merge and dispatches repo-sync, so nothing is
    manual, but the version is still bumped by hand in each PR. Once that PR
