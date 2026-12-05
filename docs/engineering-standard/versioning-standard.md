@@ -17,14 +17,19 @@ repository in this scope.
 
 Backends, frontends, pages and documentation sites.
 
-- Each repository has its own semantic version, `vMAJOR.MINOR.PATCH`, released
-  as the release standard defines. Its changelog records every version.
+- Each repository has its own semantic version, `vMAJOR.MINOR.PATCH`, computed
+  and released automatically from its own changes as the release standard
+  defines: a pre-release `vX.Y.Z-rc.N` when a change reaches `stg` and the
+  release `vX.Y.Z` when it reaches `main`. Nobody picks a version by hand. Its
+  changelog, written by the release workflow, records every version.
 - A product release is a manifest in the product's documentation repository
-  that lists the exact version of each of its repositories, for example
+  that lists the exact version of each of its repositories, updated
+  automatically by a pull request whenever one of them releases, for example
   `Mi Kairo 1.4 = mikairo-back 1.4.0, mikairo-front 1.4.2, mikairo-page 1.1.0,
   mikairo-docs 1.4.0, mikairo-ui 0.9.0`.
-- A container image is tagged with the version (`v1.4.0`) and the commit SHA,
-  and is deployed by digest. Each hosted environment records the version and
+- A container image is tagged with the commit SHA and the version
+  (`v1.4.0-rc.1` when it reaches `stg`; the release adds `v1.4.0` to the same
+  digest), and is deployed by digest. Each hosted environment records the version and
   digest it runs.
 - Every running service exposes its version:
   - a backend answers `GET /api/v1/health` with its version, commit and
@@ -52,8 +57,8 @@ Backends, frontends, pages and documentation sites.
 
 UI libraries and any shared package.
 
-- Semantic versions published by semantic-release from Conventional Commits to
-  GitHub Packages. A library is never consumed from a branch or a commit.
+- Semantic versions published automatically by semantic-release from
+  Conventional Commits to GitHub Packages on every release-worthy change. A library is never consumed from a branch or a commit.
 - Design tokens and components are part of the library version. Renaming or
   removing a token or a component prop is a major change.
 - Consumers pin the exact version in their lockfile; Renovate or Dependabot
