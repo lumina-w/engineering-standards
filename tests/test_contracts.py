@@ -111,6 +111,40 @@ class StandardsTests(unittest.TestCase):
             self.assertIn('exit 0', existing.read_text())
             self.assertTrue((consumer / '.git/hooks/commit-msg').exists())
             self.assertTrue((consumer / '.claude/hooks/guard_branch_scoped_git.sh').exists())
+            settings = json.loads((consumer / '.claude/settings.json').read_text())
+            commands = [hook['command'] for entry in settings['hooks']['PreToolUse'] for hook in entry['hooks']]
+            self.assertEqual(len(commands), 3)
+            self.assertEqual(len(set(commands)), 3)
+
+    def test_installer_keeps_existing_claude_settings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            consumer = Path(directory)
+            subprocess.run(['git', 'init', '-q', str(consumer)], check=True)
+            package = consumer / 'node_modules/@lumina-w/dev-standards'
+            package.parent.mkdir(parents=True)
+            shutil.copytree(ROOT, package, ignore=shutil.ignore_patterns('.git', 'node_modules', '__pycache__'))
+            (consumer / '.claude').mkdir()
+            own = {'permissions': {'allow': ['Bash(ls:*)']}, 'hooks': {'PreToolUse': [
+                {'matcher': 'Edit', 'hooks': [{'type': 'command', 'command': 'true'}]}]}}
+            (consumer / '.claude/settings.json').write_text(json.dumps(own))
+            for _ in range(2):
+                subprocess.run(['bash', str(package / 'setup.sh'), '--manager=none'],
+                               cwd=consumer, capture_output=True, text=True, check=True)
+            settings = json.loads((consumer / '.claude/settings.json').read_text())
+            self.assertEqual(settings['permissions'], own['permissions'])
+            self.assertEqual(settings['hooks']['PreToolUse'][0], own['hooks']['PreToolUse'][0])
+            self.assertEqual(len(settings['hooks']['PreToolUse']), 2)
+
+    def test_agent_standard_and_templates(self):
+        standard = (ROOT / 'docs/agent-standard.md').read_text()
+        agents = (ROOT / 'templates/agents/AGENTS.md').read_text()
+        claude = (ROOT / 'templates/agents/CLAUDE.md').read_text()
+        for name, text in [('standard', standard), ('AGENTS.md', agents), ('CLAUDE.md', claude)]:
+            with self.subTest(name=name):
+                self.assertNotIn(chr(0x2014), text)
+        self.assertIn('.agents/agent-standard.md', agents)
+        self.assertIn('@AGENTS.md', claude)
+        self.assertIn('@.agents/agent-standard.md', claude)
 
 
 if __name__ == '__main__':
