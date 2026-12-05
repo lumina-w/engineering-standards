@@ -24,8 +24,9 @@ while true; do
   name="img-${PRODUCT}-${SLOT}-$(date -u +%Y%m%d%H%M%S)"
   body=$(jq -nc --arg name "$name" --argjson group "$RUNNER_GROUP_ID" --arg product "$PRODUCT" \
     '{name: $name, runner_group_id: $group, labels: ["self-hosted", "image", $product], work_folder: "_work"}')
-  if ! jit=$(curl -fsS -X POST \
-      -H "Authorization: Bearer $(cat "$TOKEN_FILE")" \
+  # The token goes to curl on stdin (--config -), never on the command line,
+  # where any user of the host could read it with ps.
+  if ! jit=$(printf 'header = "Authorization: Bearer %s"\n' "$(cat "$TOKEN_FILE")" | curl -fsS -X POST --config - \
       -H "Accept: application/vnd.github+json" \
       -H "X-GitHub-Api-Version: 2022-11-28" \
       "https://api.github.com/orgs/${ORG}/actions/runners/generate-jitconfig" \
@@ -35,7 +36,14 @@ while true; do
     continue
   fi
   echo "Starting $name"
+  started=$(date +%s)
   docker run --rm --name "$name" --runtime=sysbox-runc \
     --memory "$MEMORY" --cpus "$CPUS" --pids-limit 4096 \
     "$IMAGE" "$jit" || echo "$name exited with $?"
+  # A container that dies at once (broken runtime, bad image) must not loop:
+  # each turn registers a runner in the organization.
+  if [ $(( $(date +%s) - started )) -lt 30 ]; then
+    echo "$name lived less than 30 s; waiting 5 minutes before the next one."
+    sleep 300
+  fi
 done
