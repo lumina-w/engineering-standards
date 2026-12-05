@@ -32,6 +32,8 @@ URLs. It is the only place where these values are decided.
   to this repository first, then an adoption pull request in each affected
   product repository.
 - The registry version is the package version of this repository.
+- Each product also has its `runner_slug`, the name its GitHub Actions
+  runners use (see the [runner standard](../runner-standard.md)).
 
 ## Environments
 
