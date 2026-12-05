@@ -35,7 +35,7 @@ done
 [[ "$slots" =~ ^[1-9]$ ]] || { echo "--slots must be 1 to 9." >&2; exit 2; }
 [ -f "$token_file" ] || { echo "Token file $token_file does not exist." >&2; exit 2; }
 command -v docker >/dev/null || { echo "Docker is not installed on this host." >&2; exit 1; }
-command -v jq >/dev/null || { echo "jq is required." >&2; exit 1; }
+command -v jq >/dev/null || { apt-get update -qq && apt-get install -y -qq jq; }
 
 here="$(cd "$(dirname "$0")" && pwd)"
 
