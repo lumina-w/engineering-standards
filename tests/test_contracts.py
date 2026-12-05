@@ -39,6 +39,7 @@ class StandardsTests(unittest.TestCase):
                 low, high = product['database_ports']
                 self.assertTrue(db_low <= low <= high <= db_high)
                 db_blocks.append((low, high))
+                self.assertIn('docs', [service['role'] for service in product['services']])
                 infrastructure = product['infrastructure']
                 self.assertEqual(sorted(item['role'] for item in infrastructure), ['cache', 'db', 'mail'])
                 for item in infrastructure:

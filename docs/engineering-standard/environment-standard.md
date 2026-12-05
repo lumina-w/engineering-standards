@@ -1,12 +1,11 @@
 # Environment Standard
 
-- Status: Approved by the owner on 2026-12-05; amended on 2026-12-05 (`dev`
+- Status: Approved by the owner on 2026-12-05; amended on 2026-12-05 (every
+  product has a documentation repository, `dev`
   defined as an environment, `db` and `cache` hostnames and ports for every
   product, containers per process, servers listen on every interface,
   product networks, `APP_ENV`, external services, data, backups,
-  observability, parity and container settings). The
-  decisions listed under [Pending owner confirmation](#pending-owner-confirmation)
-  are written as recommended and await confirmation in review.
+  observability, parity and container settings).
 - Scope: every Lúmina W product repository (backends, frontends, landings,
   documentation sites and UI libraries).
 - Replaces: the unmerged local development environment draft
@@ -328,11 +327,3 @@ the repository pins and fails when:
   standard.
 
 Until the job exists, reviewers check the list above.
-
-## Pending owner confirmation
-
-This decision is written as recommended. Confirm or change it before the
-first product adopts this standard:
-
-1. Each repository keeps its own version and a product manifest records which
-   versions form a product release (see the [Versioning Standard](versioning-standard.md)).

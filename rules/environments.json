@@ -1,6 +1,6 @@
 {
   "$comment": "Single source of truth for environments, local hostnames, ports and hosted domains of every Lúmina W product. Defined by docs/engineering-standard/environment-standard.md. Product repos read these values; they never redefine them.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "environments": {
     "local": { "branch": "any", "runs_on": "workstation", "hostnames": "local" },
     "dev": { "branch": "dev", "runs_on": "workstation", "hostnames": "local" },
@@ -46,9 +46,9 @@
         { "role": "api", "repo": "luminaw-os-back", "port": 8001, "status": "active", "stg": null, "prod": "https://os.luminaw.co/api/v1" },
         { "role": "app", "repo": "luminaw-os-front", "port": 5173, "status": "active", "stg": null, "prod": "https://os.luminaw.co" },
         { "role": "page", "repo": null, "port": 4325, "status": "reserved" },
+        { "role": "docs", "repo": null, "port": 4407, "status": "reserved" },
         { "role": "ui", "repo": null, "port": 6013, "extra_ports": [6014, 6015], "status": "reserved" }
       ],
-      "shared_docs": "luminaw-docs",
       "infrastructure": [
         { "role": "db", "service": "postgres", "port": 55410, "status": "active" },
         { "role": "cache", "service": "redis", "port": 55411, "status": "active" },
