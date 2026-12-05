@@ -2,6 +2,7 @@
 
 ## 0.11.0 (unreleased)
 
+- `.github/repo-sync.config.yml` lists the managed repos by their current names (`mikairo-*`, `luminaw-os-back`, `luminaw-os-front`), as lumina-w/agents#54 did before the move.
 - `repo-sync.yml` runs a daily read-only drift check: a dry run against the latest release of `rules/flow.json` that compares the plan with each managed repo's live settings and branch protection and keeps the issue `repo-sync: drift detected` open while anything differs. Applying stays manual.
 - Versioning and release standards: every product has a documentation repository holding its `versions.json` manifest, updated by the release workflow; the product version rises by its repositories' largest increment; reaching production is `v1.0.0` (no more owner-declared `1.0.0` or new `0.x` versions); 90-day API deprecation for outside consumers; libraries publish `-rc.N` from `stg` and releases from `main`; breaking environment or schema changes carry `!`; the public health endpoint returns only status and version. Registry 1.3.0 reserves a docs port for Lúmina OS.
 - Container dependencies standard: `uv` with `uv.lock` for Python and `pnpm` for Node only, Renovate as the only dependency bot, toolchain versions read from `.python-version` and `.nvmrc`, a hardened non-root `runtime` image with a health check, a mandatory `.dockerignore`, Trivy scans in CD and a dev container per repository. Pages and documentation sites stay on Vercel, deployed prebuilt.

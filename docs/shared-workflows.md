@@ -231,7 +231,8 @@ across the organization instead of being called by a single caller. It reads
 vX.Y.Z`), and, for
 every repo listed in `.github/repo-sync.config.yml` (the product, docs and OS
 repos: `terracore-{back,front,page,docs}`, `okroot-{back,front,page,docs}`,
-`kairo-{back,front,page,docs}`, `luminaw-{page,docs,os}` and `blog-w`),
+`mikairo-{back,front,page,docs}`, `luminaw-{page,docs,os-back,os-front}` and
+`blog-w`),
 applies its branch protection (required checks, the up-to-date requirement,
 review count, deletion/force-push) and its repo-level settings: the default
 branch (the first branch of `flow.json`'s chain, `dev`, which scheduled
@@ -240,14 +241,14 @@ merge methods and `allow_auto_merge` (on when a branch of `flow.json` has
 `auto_merge.enabled`, which `automerge-dev.yml` needs).
 
 `extra_required_checks` in the same config file adds, per repo and branch, a
-repo's own jobs that `flow.json` does not list (today `kairo-back`'s
+repo's own jobs that `flow.json` does not list (today `mikairo-back`'s
 `Types, Redis tests and coverage` and `Deploy scripts (...)` on `dev`). They
 are added to the checks of a branch that repo-sync protects, never to a
 skipped one, and a name `flow.json` manages is ignored there.
 
 Detection, not assumption: for each repo and branch it reads that branch's
 own `.github/workflows/*.yml` and checks which shared workflows
-(`shared-ci-*.yml`, the `kairo-front` and product-local reusable CI callers,
+(`shared-ci-*.yml`, the `mikairo-front` and product-local reusable CI callers,
 `shared-gitleaks.yml`, `shared-commitlint.yml`,
 `shared-pr-title.yml`, `shared-validate-pr-base.yml`,
 `shared-security-audit-*.yml`, `shared-codeql.yml`) it actually calls. Only
