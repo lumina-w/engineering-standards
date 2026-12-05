@@ -2,6 +2,7 @@
 
 ## 0.11.0 (unreleased)
 
+- `repo-sync.yml` also runs its dry-run drift check at once on a push to `main` that changes `rules/flow.json`, its config or the workflow (drift reported in the run summary) and on every release tag (drift issue updated), instead of only on the daily schedule. Applying stays manual.
 - Add `automerge-main.yml`, the `automerge-dev.yml` counterpart for main-only repos: it arms merge-commit auto-merge on every ready PR into `main`, skipping forks and dependency bots like `automerge-dev.yml`, and refusing in a repo with `dev` or when `main` has no required checks. This repo calls it from `automerge.yml`.
 - `shared-promote-dev-to-stg.yml` merges the promotion PR only when every check on it is green (passed or skipped), not just the required ones, and only if the head did not move while waiting. A missing, failed or pending check leaves it open; the auto-merge fallback, which waited only for the required checks, is gone. `rules/flow.json` records the condition as `merge_condition`.
 - Add the agent standard (`docs/agent-standard.md`): how any AI coding agent, on the owner's or a collaborator's machine or in CI, works in a Lúmina W repo, with team rules only, plus `AGENTS.md` and `CLAUDE.md` templates in `templates/agents/`. `setup.sh` now registers the layer 2 hooks in the committed `.claude/settings.json` when `jq` is available, keeping the file's other settings.

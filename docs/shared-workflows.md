@@ -192,9 +192,9 @@ takes the image runner through `runner-label`.
 `PROMOTE_TOKEN` is an organization secret. `BRANCH_PROTECTION_TOKEN` is an
 organization secret too, a fine-grained PAT with Administration: write and
 Contents: read on every repo of `.github/repo-sync.config.yml`. Its
-repository access today is `agents`, `luminaw-os-back` and `luminaw-page`;
-this repo must be added before `repo-sync.yml` can run from here. It no
-longer needs to read another repo: `rules/flow.json` comes from the checkout.
+repository access is all the organization's repos (verified on 2026-12-05), so
+`repo-sync.yml` can run from here. It no longer needs to read another repo:
+`rules/flow.json` comes from the checkout.
 
 ## Flow workflows
 
@@ -322,7 +322,15 @@ drift. The result goes to one issue in this repo, `repo-sync: drift detected`:
 created or updated while something differs, closed with a comment when
 nothing does. The schedule never writes to a managed repo; applying stays a
 manual dispatch with `dry_run: false`. It needs `BRANCH_PROTECTION_TOKEN`
-like any run, so it fails daily until this repo has access to that secret. A dry run never calls a write API:
+like any run.
+
+**Change check.** The same dry run also starts at once, without waiting for
+the schedule, on a push to `main` that touches `rules/flow.json`,
+`.github/repo-sync.config.yml` or `repo-sync.yml`, and on every release tag
+push (`vX.Y.Z`). A push to `main` compares against `main`'s `rules/flow.json`
+and only writes the drift to the run summary, since that policy is not
+released yet; a tag push compares against the tag and updates the drift issue
+like the schedule. Neither ever writes to a managed repo. A dry run never calls a write API:
 it only prints, per repo and branch, the exact protection payload it would
 send, or why a branch was skipped, to the run summary. Review that output
 before a real run, and scope `repos` to one repo for the first one.

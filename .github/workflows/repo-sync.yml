@@ -13,6 +13,13 @@
 # ("repo-sync: drift detected"): opened or updated while something differs,
 # closed when nothing does. The schedule never writes to a managed repo.
 #
+# Change check: a push to main that touches rules/flow.json, the config or
+# this workflow runs the same dry run at once against main's flow.json and
+# reports the drift in the run summary only (main's policy is not released
+# yet, so it does not touch the issue). A release tag push runs it against
+# that tag and updates the issue like the schedule. Neither ever writes to a
+# managed repo.
+#
 # Detection, not assumption. For each repo and branch this reads that
 # branch's own .github/workflows/*.yml and checks which shared workflows
 # (shared-ci-*.yml, shared-gitleaks.yml, shared-commitlint.yml,
@@ -72,6 +79,16 @@
 name: Sync branch protection from flow.json
 
 on:
+  # A policy change on main, or a new release tag, runs the same dry run at
+  # once instead of waiting for the daily schedule. Path filters do not apply
+  # to tag pushes, so every release tag runs it.
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    paths:
+      - rules/flow.json
+      - .github/repo-sync.config.yml
+      - .github/workflows/repo-sync.yml
   schedule:
     - cron: '0 12 * * *'  # 07:00 in Bogota
   workflow_dispatch:
@@ -159,7 +176,7 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ secrets.BRANCH_PROTECTION_TOKEN }}
-          DRY_RUN: ${{ github.event_name == 'schedule' || inputs.dry_run }}
+          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -438,7 +455,7 @@ jobs:
           PY
 
       - name: Update the drift issue
-        if: github.event_name == 'schedule' && always() && steps.plan.outcome != 'skipped'
+        if: (github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/')) && always() && steps.plan.outcome != 'skipped'
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: 'repo-sync: drift detected'
