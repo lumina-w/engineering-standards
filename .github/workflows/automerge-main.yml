@@ -1,0 +1,67 @@
+# Reusable workflow: arm merge-commit auto-merge on every ready PR into main,
+# for main-only repos (repos without a dev branch). The counterpart of
+# automerge-dev.yml: without it, a PR into main waits for whoever opened it to
+# remember `gh pr merge --auto`.
+#
+# Only arms auto-merge: branch protection holds the merge until the required
+# checks of main pass. It refuses to arm when the repo has a dev branch (main of
+# a flow repo is merged by the owner, by hand) or when main has no required
+# checks (auto-merge would merge at once, without CI).
+#
+# Callers use `pull_request` on main and grant `contents: write` and
+# `pull-requests: write`. Fork PRs are skipped. No PR code is checked out.
+
+name: Auto-merge into main (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      runner-label:
+        type: string
+        default: ''
+    secrets:
+      PROMOTE_TOKEN:
+        required: false
+
+permissions: {}
+
+jobs:
+  enable:
+    if: >-
+      github.event.pull_request.base.ref == 'main' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
+      WORKFLOW_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the repo is main-only and main requires checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GH_REPO/branches/dev" --silent 2>/dev/null; then
+            echo "::error::This repo has a dev branch: main is merged by hand through dev -> stg -> main. Remove this workflow."
+            exit 1
+          fi
+          classic="$(gh api "repos/$GH_REPO/branches/main" --jq '.protection.required_status_checks.contexts // [] | length')"
+          rulesets="$(gh api "repos/$GH_REPO/rules/branches/main" --jq '[.[] | select(.type == "required_status_checks")] | length')"
+          if [ "$classic" -eq 0 ] && [ "$rulesets" -eq 0 ]; then
+            echo "::error::main has no required status checks, so auto-merge would merge without CI. Protect main with required checks first."
+            exit 1
+          fi
+      - name: Enable auto-merge
+        run: |
+          if [ -n "$PROMOTE_TOKEN" ]; then
+            export GH_TOKEN="$PROMOTE_TOKEN"
+          else
+            echo "::warning::PROMOTE_TOKEN is not available; arming with the workflow token, so the merge into main will not trigger push workflows."
+            export GH_TOKEN="$WORKFLOW_TOKEN"
+          fi
+          gh pr merge "$PR_NUMBER" --auto --merge

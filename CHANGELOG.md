@@ -2,6 +2,7 @@
 
 ## 0.11.0 (unreleased)
 
+- Add `automerge-main.yml`, the `automerge-dev.yml` counterpart for main-only repos: it arms merge-commit auto-merge on every ready PR into `main`, refusing in a repo with `dev` or when `main` has no required checks. This repo calls it from `automerge.yml`.
 - Add the agent standard (`docs/agent-standard.md`): how any AI coding agent, on the owner's or a collaborator's machine or in CI, works in a Lúmina W repo, with team rules only, plus `AGENTS.md` and `CLAUDE.md` templates in `templates/agents/`. `setup.sh` now registers the layer 2 hooks in the committed `.claude/settings.json` when `jq` is available, keeping the file's other settings.
 - Release standard: `lumina-w/agents` and `lumina-w/engineering-standards` release automatically on every merge into `main` (the agents major tag moves with them); pull requests are opened with the organization GitHub App `lumina-w-release` instead of `GITHUB_TOKEN`; hotfixes follow `dev -> stg -> main`; rollbacks redeploy the previous image without a new version; promotions with no versionable change deploy by commit SHA; pages, documentation sites and libraries still cut `rc` pre-releases on `stg`.
 - `.github/repo-sync.config.yml` lists the managed repos by their current names (`mikairo-*`, `luminaw-os-back`, `luminaw-os-front`), as lumina-w/agents#54 did before the move.
