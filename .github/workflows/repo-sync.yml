@@ -2,11 +2,12 @@
 # .github/repo-sync.config.yml, and rules/main-only.json to every repo under
 # `main_only_repos`: branch protection (required checks, the up-to-date
 # requirement, review count, deletion/force-push) and the repo-level
-# settings (default branch, merge methods). Applying is manual only, per flow.json's own
-# $comment ("nothing here runs on its own"): a person triggers it. Dispatch it
-# from a release tag (`gh workflow run repo-sync.yml --ref vX.Y.Z`) so the
-# flow.json it applies is a released one; the checkout reads rules/flow.json
-# at that ref.
+# settings (default branch, merge methods). It applies on its own only when
+# a release tag vX.Y.Z is pushed (owner decision of 2026-12-05): the policy
+# it applies is then a released one, reviewed in its PR. A person can also
+# apply it with a manual dispatch and dry_run false; dispatch it from a
+# release tag (`gh workflow run repo-sync.yml --ref vX.Y.Z`) so the checkout
+# reads a released policy.
 #
 # Drift check: a daily schedule runs the same plan as a dry run against the
 # flow.json of the latest release tag, compares it with each repo's live
@@ -15,11 +16,16 @@
 # closed when nothing does. The schedule never writes to a managed repo.
 #
 # Change check: a push to main that touches rules/flow.json,
-# rules/main-only.json, the config or this workflow runs the same dry run at
-# once against main's policy and reports the drift in the run summary only (main's policy is not released
-# yet, so it does not touch the issue). A release tag push runs it against
-# that tag and updates the issue like the schedule. Neither ever writes to a
-# managed repo.
+# rules/main-only.json, the config or this workflow runs the same plan as a
+# dry run at once against main's policy and reports the drift in the run
+# summary only (main's policy is not released yet, so it neither writes to a
+# managed repo nor touches the issue).
+#
+# Release apply: a release tag push applies that tag's policy to every
+# managed repo, the same as a manual dispatch with dry_run false. A tag
+# created with the workflow token starts nothing, so this repo's release.yml
+# dispatches this workflow from the tag it creates. The next daily dry run
+# updates the drift issue.
 #
 # Detection, not assumption. For each repo and branch this reads that
 # branch's own .github/workflows/*.yml and checks which shared workflows
@@ -80,9 +86,9 @@
 name: Sync branch protection from flow.json
 
 on:
-  # A policy change on main, or a new release tag, runs the same dry run at
-  # once instead of waiting for the daily schedule. Path filters do not apply
-  # to tag pushes, so every release tag runs it.
+  # A policy change on main runs a dry run at once instead of waiting for the
+  # daily schedule; a new release tag applies the released policy. Path
+  # filters do not apply to tag pushes, so every release tag runs it.
   push:
     branches: [main]
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
@@ -182,14 +188,20 @@ jobs:
           else
             echo "Policy: rules/flow.json and rules/main-only.json at $GITHUB_REF_NAME"
             jq . rules/flow.json > "$RUNNER_TEMP/flow.json"
-            jq . rules/main-only.json > "$RUNNER_TEMP/main-only.json"
+            if [ -f rules/main-only.json ]; then
+              jq . rules/main-only.json > "$RUNNER_TEMP/main-only.json"
+            else
+              echo '{}' > "$RUNNER_TEMP/main-only.json"
+            fi
           fi
 
       - name: Plan and apply
         id: plan
         env:
           GH_TOKEN: ${{ secrets.BRANCH_PROTECTION_TOKEN }}
-          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run }}
+          # Writes only on a release tag push or a manual dispatch with
+          # dry_run false; the schedule and pushes to main are dry runs.
+          DRY_RUN: ${{ (github.event_name == 'schedule' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'workflow_dispatch' && inputs.dry_run)) && 'true' || 'false' }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -496,7 +508,7 @@ jobs:
           PY
 
       - name: Update the drift issue
-        if: (github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/')) && always() && steps.plan.outcome != 'skipped'
+        if: github.event_name == 'schedule' && always() && steps.plan.outcome != 'skipped'
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: 'repo-sync: drift detected'

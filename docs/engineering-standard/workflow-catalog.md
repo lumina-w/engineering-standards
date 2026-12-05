@@ -57,7 +57,7 @@ service for CI jobs. Node and Docker workflows accept an optional
 |---|---|---|
 | `ci.yml` | This repository's checks | released |
 | `automerge.yml` | Arms auto-merge on ready pull requests into `main` | released |
-| `release.yml` | Publishes the GitHub release of an existing tag, by hand | legacy: to be replaced by a caller of `shared-release-main-only.yml` |
+| `release.yml` | Releases this repository when CI passes on a push to `main` whose `package.json` version has no tag yet, then dispatches `repo-sync.yml` from the new tag | released |
 | `repo-sync.yml` | Applies [`rules/flow.json`](../../rules/flow.json) to the managed repositories and reports drift; its triggers are in [Shared workflows](../shared-workflows.md) | released |
 
 ## Workflows outside this repository

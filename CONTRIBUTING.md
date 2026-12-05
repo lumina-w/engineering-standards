@@ -105,15 +105,19 @@ when the change touches those paths.
 
 ## Releasing
 
-The [release standard](docs/release-standard.md#main-only-repositories) makes
-this repository release automatically on every merge into `main`. Until its
-release workflow is adopted here, the manual process below applies.
+This repository releases itself. When `Standards verification` passes on a
+push to `main` and `package.json` carries a version with no tag yet,
+`release.yml` tags that commit `vX.Y.Z`, creates the GitHub release and
+dispatches `repo-sync.yml` from the new tag with `dry_run: false`, so the
+released `rules/flow.json` and `rules/main-only.json` reach every managed
+repo. A merge that does not bump the version releases nothing. The
+[release standard](docs/release-standard.md#main-only-repositories) still
+plans to compute the version from the PR titles; until then the version is
+bumped by hand in the PR.
 
 Each release is an immutable git tag `vX.Y.Z` on a merge commit of `main`,
 with the same version in `package.json` and `package-lock.json`. The private package is consumed from immutable Git tags, not an npm registry.
-A GitHub release can be created with the manual release workflow after the
-corresponding main commit passes the repository CI. The first tag is `v0.2.0`; `0.1.0` was never
-tagged.
+The first tag is `v0.2.0`; `0.1.0` was never tagged.
 
 | Kind of change | Examples | Version |
 |---|---|---|
@@ -121,20 +125,13 @@ tagged.
 | Rule or feature that only accepts more | A new scope or type, a relaxed length check, a new option in `setup.sh` | minor (`0.2.0` -> `0.3.0`) |
 | Rule that rejects something that used to pass | A removed scope, a stricter check | minor while the version is `0.x`, major from `1.0.0`; it needs a matching PR in each consumer |
 
-Steps, after the PR that bumps the version is merged:
-
-```sh
-git fetch origin --tags
-git switch main && git pull
-git tag vX.Y.Z            # on the merge commit
-git push origin vX.Y.Z
-```
-
 - Bump the version in the same PR as the change:
-  `npm version X.Y.Z --no-git-tag-version` updates both files.
-- Run the `Publish versioned release` GitHub Actions workflow with the new tag.
-  The workflow validates the tag, matching package versions, ancestry and a
-  successful CI run on `main` before creating the GitHub release.
+  `npm version X.Y.Z --no-git-tag-version` updates both files, and move the
+  changelog's entries under a `## X.Y.Z (date)` heading.
+- After the merge, nothing is manual: `release.yml` validates the version
+  (matching `package.json` and `package-lock.json`, ancestry, a successful CI
+  run on `main`), tags, releases and applies repo-sync. If it failed, re-run
+  it with `gh workflow run release.yml -f tag=vX.Y.Z`.
 - Tags are never moved or deleted. To roll back, consumers install the
   previous tag.
 - Consumers depend on `github:lumina-w/engineering-standards#vX.Y.Z`, and their
