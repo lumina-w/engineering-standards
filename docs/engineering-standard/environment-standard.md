@@ -1,0 +1,222 @@
+# Environment Standard
+
+- Status: Approved by the owner on 2026-12-05. The decisions listed under
+  [Pending owner confirmation](#pending-owner-confirmation) are written as
+  recommended and await confirmation in review.
+- Scope: every Lúmina W product repository (backends, frontends, landings,
+  documentation sites and UI libraries).
+- Replaces: the unmerged local development environment draft
+  (`docs/local-service-domains` branch). Its hosting, routing and security
+  baseline is kept here.
+
+An environment works and deploys correctly when five things are defined:
+which environments exist, how each service is reached in each one, which
+configuration it reads, how it is built and started, and which version it
+runs. This standard covers the first three. The
+[Container Dependencies Standard](container-dependencies-standard.md) covers
+how it is built and started, and the [Versioning Standard](versioning-standard.md)
+covers versions.
+
+## Single source of truth
+
+[`rules/environments.json`](../../rules/environments.json) is the registry of
+every product, its repositories, their role, their local port and their hosted
+URLs. It is the only place where these values are decided.
+
+- A product repository reads its hostname, port and URLs from the registry
+  version it installs. It never assigns a port or a domain on its own.
+- Changing a port, adding a repository or changing a domain is a pull request
+  to this repository first, then an adoption pull request in each affected
+  product repository.
+- The registry version is the package version of this repository.
+
+## Environments
+
+| Environment | Purpose | Source branch | Runs on |
+|---|---|---|---|
+| `local` | Work in progress | Any work branch | The developer workstation |
+| `dev` | Integration: what has already reached `dev` | `dev` | The developer workstation |
+| `stg` | Pre-production with production topology | `stg` | Hosted |
+| `prod` | Production | `main` | Hosted |
+
+- `local` and `dev` use the same hostnames and ports. A product runs one of
+  them at a time on a workstation; the environment is chosen by the checked-out
+  branch and the env file passed to Compose (`.env.local` or `.env.dev`).
+- A port belongs to a repository role, not to a worktree. Parallel worktrees of
+  the same repository never run their servers at the same time.
+- `stg` exists for application services only (`api` and `app`). Pages,
+  documentation sites and UI libraries have no staging environment.
+- Every environment runs the same container images built from the same
+  Dockerfile (see the [Container Dependencies Standard](container-dependencies-standard.md)).
+  `stg` and `prod` run the same `runtime` image digest: what reaches `prod` is
+  the digest that passed `stg`.
+
+## Roles
+
+Every service has exactly one role. The role names the local subdomain and
+the port range.
+
+| Role | What it is | Local port range |
+|---|---|---|
+| `api` | Backend API | `8000-8099` |
+| `app` | Frontend application | `5100-5199`; full-stack applications that serve UI and API from one process use `3000-3099` |
+| `page` | Product page or landing | `4300-4399` |
+| `docs` | Documentation site | `4400-4499` |
+| `ui` | UI library catalog: Storybook and component previews | `6000-6099` |
+| Databases and caches | PostgreSQL, Redis and similar, per product | `55400-55499`, a block of ten per product |
+
+## Local and dev hostnames and ports
+
+```
+{role}.{product}.localhost:{port}
+```
+
+Examples: `api.mikairo.localhost:8000`, `app.os.localhost:5173`,
+`ui.mikairo.localhost:6007`.
+
+- `{product}` is the product key in the registry: `luminaw`, `os`, `blog`,
+  `mikairo`, `okroot`, `terracore`, `wavival`, `nullbreach`.
+- `*.localhost` resolves to loopback in current browsers and in
+  `systemd-resolved`; no `/etc/hosts` entries are needed.
+- Every published port binds to `127.0.0.1`. Container-to-container traffic
+  uses Compose service names and container ports.
+- A UI library may own more than one port (primary catalog, framework-specific
+  catalog, static preview); the registry lists them as `extra_ports`.
+- Databases and caches publish only the ports the registry assigns to the
+  product, so the developer's tools can reach them; services inside Compose
+  still use the service name.
+- Never use bare `localhost` or `127.0.0.1` as a product-facing origin.
+  Allowed hosts, CORS and CSRF origins, OAuth callbacks, proxy targets and test
+  base URLs use the registry hostname.
+- A reserved entry (`"status": "reserved"`) holds the port for a repository
+  that does not exist yet. It has no server until the repository is created.
+
+## Hosted domains (stg and prod)
+
+| Surface | Production | Staging |
+|---|---|---|
+| Application and API | `app.<domain>`, API at `app.<domain>/api/v1` | `stg.<domain>`, API at `stg.<domain>/api/v1` |
+| Page or landing | `<domain>` | None |
+| Documentation | `docs.<domain>` | None |
+| UI library | A published package version, no domain | None |
+
+- The frontend and the API share the application origin. The edge routes
+  `/api/v1/` to the backend and every other path to the frontend, so the
+  frontend calls the API with a relative path (`/api/v1`) and one image serves
+  every environment.
+- One canonical hostname per surface. Aliases (`www.`, old names) redirect
+  permanently over HTTPS and never redirect API routes across surfaces.
+- Exceptions are recorded in the registry as `domain_exception` and in the
+  product's deployment runbook:
+  - Lúmina OS is an internal tool on `os.luminaw.co`; its staging is not
+    published on the edge.
+  - Blog W is a full-stack Next.js application on Vercel whose `/api/` routes
+    share `blog.luminaw.co`.
+
+## Environment files
+
+| File | Committed | Where it lives |
+|---|---|---|
+| `.env.example` | Yes, the only one | Repository root |
+| `.env.local` | Never | Workstation |
+| `.env.dev` | Never | Workstation |
+| `.env.stg` | Never | Hosted: the VPS (mode `600`) or the hosting provider's environment settings |
+| `.env.prod` | Never | Hosted: the VPS (mode `600`) or the hosting provider's environment settings |
+
+- `.env.example` is the configuration contract of the repository: every
+  variable the code reads, one line each, with a fictitious value and a comment
+  when the name is not self-explanatory. It is the same for every environment;
+  only the values change.
+- Every `.env.<environment>` has exactly the variables of `.env.example`. A
+  variable is added, renamed or removed in `.env.example` and in every
+  environment's file in the same change.
+- `.gitignore` and `.dockerignore` exclude `.env*` except `.env.example`. A
+  local image build must never copy an env file into the image.
+- An application refuses to start when a required variable is missing or
+  empty. It never falls back to a development default outside `local` and
+  `dev`.
+- Variables compiled into a browser bundle (`VITE_*`, `PUBLIC_*`) are public by
+  definition and never hold a secret.
+- Values that differ per environment and are derivable from the registry
+  (hostnames, origins, API URLs) are taken from the registry, not invented.
+- Secrets for `local` and `dev` are fictitious or development-only keys. `stg`
+  and `prod` never share a secret.
+
+## Running every environment in Docker
+
+Every repository runs in Docker in every environment, including `local` and
+`dev`, so that it behaves as it does in production. Nothing is installed on
+the workstation besides Docker and git.
+
+- Each repository has a multi-stage `Dockerfile` with the stages `deps`, `dev`,
+  `build` and `runtime` and a `compose.yml` for `local` and `dev`, as the
+  [Container Dependencies Standard](container-dependencies-standard.md)
+  defines.
+- `docker compose --env-file .env.local up --build` starts the repository in
+  `local`; `.env.dev` starts it in `dev`. The Compose file publishes the
+  registry port on `127.0.0.1`.
+- Backends include their databases and caches in Compose, at the versions
+  production runs.
+- Pages and documentation sites deployed on Vercel are built in the `build`
+  stage and uploaded prebuilt (`vercel deploy --prebuilt`), so the deployed
+  files are exactly the ones built and tested in Docker.
+- UI libraries are built and published from the `build` stage; Storybook runs
+  from the `dev` stage.
+
+## Hosting, routing and security
+
+Domains are registered at Namecheap and their DNS is managed in Cloudflare by
+the owner, the sole domain operator. Pages, documentation sites and Blog W are
+hosted on Vercel. Application workloads run on the Hostinger VPS from images
+published to GHCR. No credentials, account IDs or DNS record values belong in
+this standard or in any repository.
+
+1. Cloudflare is the single DNS control plane. VPS application hostnames are
+   proxied through Cloudflare to one shared reverse proxy on standard HTTPS;
+   application containers stay on private Docker networks and publish no
+   public ports. Use Full (strict) TLS with a valid origin certificate, and
+   overwrite `Host`, `X-Forwarded-For` and `X-Forwarded-Proto` at that proxy.
+   Applications trust forwarded headers only from it.
+2. Vercel hostnames are DNS-only in Cloudflare; Vercel provides their edge and
+   certificate. Vercel preview URLs never replace named hostnames in callbacks,
+   canonical metadata or product configuration.
+3. Same-origin frontends need no cross-origin API access. When another origin
+   must call an API, allow only its exact HTTPS origin in CORS and CSRF
+   settings, never a wildcard with credentials.
+4. Session authentication uses host-only `Secure`, `HttpOnly` cookies with an
+   explicit `SameSite` policy and CSRF protection on unsafe requests. No
+   parent-domain cookie unless a documented cross-subdomain flow requires it.
+   OAuth callback URLs are exact per environment.
+5. HTTPS is enforced at the edge. HSTS is added once HTTPS is stable;
+   `includeSubDomains` and `preload` only after every subdomain is confirmed
+   HTTPS-capable.
+6. Keep MFA and recovery current on the registrar and Cloudflare accounts,
+   automatic renewal and transfer lock on, and a private inventory of each
+   hostname, its target, its hosting project and its renewal date.
+
+## Compliance
+
+A repository complies when:
+
+- its hostname and port in `compose.yml`, the dev server configuration, allowed
+  hosts, CORS and CSRF origins and test base URLs match the registry;
+- it commits only `.env.example`, and `.gitignore` and `.dockerignore` exclude
+  every other `.env*`;
+- `docker compose --env-file .env.local up --build` starts it with nothing
+  installed on the host;
+- its hosted URLs match the registry, or the registry records the exception.
+
+A shared check that reads the registry and fails CI on these points is the
+next step of this standard; until it exists, reviewers check the list above.
+
+## Pending owner confirmation
+
+These decisions are written as recommended. Confirm or change them before the
+first product adopts this standard:
+
+1. `dev` runs on the workstation with the same hostnames as `local`; there is
+   no hosted `dev` environment.
+2. Pages and documentation sites stay on Vercel and are deployed prebuilt from
+   the Docker `build` stage, instead of moving to the VPS.
+3. Each repository keeps its own version and a product manifest records which
+   versions form a product release (see the [Versioning Standard](versioning-standard.md)).

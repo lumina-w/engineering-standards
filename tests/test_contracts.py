@@ -26,6 +26,41 @@ class StandardsTests(unittest.TestCase):
         with (ROOT / 'rules/flow.json').open() as source:
             self.assertIsInstance(json.load(source), dict)
 
+    def test_environment_registry_is_consistent(self):
+        registry = json.loads((ROOT / 'rules/environments.json').read_text())
+        self.assertEqual(set(registry['environments']), {'local', 'dev', 'stg', 'prod'})
+        roles = registry['roles']
+        seen_ports, seen_repos = {}, set()
+        db_low, db_high = registry['database_port_range']
+        db_blocks = []
+        for key, product in registry['products'].items():
+            with self.subTest(product=key):
+                self.assertRegex(key, r'^[a-z][a-z0-9-]*$')
+                low, high = product['database_ports']
+                self.assertTrue(db_low <= low <= high <= db_high)
+                db_blocks.append((low, high))
+                for database in product.get('databases', []):
+                    self.assertTrue(low <= database['port'] <= high, database)
+                for service in product['services']:
+                    role = roles[service['role']]
+                    port_range = role['full_stack_port_range'] if service.get('full_stack') else role['port_range']
+                    self.assertIn(service['status'], {'active', 'reserved'})
+                    if service['status'] == 'active':
+                        self.assertTrue(service['repo'], service)
+                        self.assertNotIn(service['repo'], seen_repos)
+                        seen_repos.add(service['repo'])
+                    for port in [service['port'], *service.get('extra_ports', [])]:
+                        self.assertTrue(port_range[0] <= port <= port_range[1], (key, service))
+                        self.assertNotIn(port, seen_ports, (key, service, seen_ports.get(port)))
+                        seen_ports[port] = key
+                    for environment in ('stg', 'prod'):
+                        url = service.get(environment)
+                        if url and url != 'package':
+                            self.assertRegex(url, r'^https://[a-z0-9.-]+(/api/v[0-9]+)?$')
+        db_blocks.sort()
+        for (_, previous_high), (next_low, _) in zip(db_blocks, db_blocks[1:]):
+            self.assertLess(previous_high, next_low)
+
     def test_shared_configurations_are_valid_json(self):
         for path in (ROOT / 'configs').rglob('*.json'):
             with self.subTest(path=path):

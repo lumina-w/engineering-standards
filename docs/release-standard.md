@@ -9,9 +9,10 @@ Last updated: 2026-10-02.
 
 ## Scope
 
-- **Applies to** the eight product repos: `terracore-back`, `terracore-front`,
-  `terracore-page`, `okroot-back`, `okroot-front`, `okroot-page`, `luminaw-page`
-  and `blog-w`.
+- **Applies to** every product repository listed in
+  [`rules/environments.json`](../rules/environments.json). The
+  [Versioning Standard](engineering-standard/versioning-standard.md) defines
+  what else is versioned (images, APIs, libraries, schema, configuration).
 - **Does not apply to** `lumina-w/agents` and `lumina-w/dev-standards`. They are
   consumed by tag, and keep their own tag-only process in their `CONTRIBUTING.md`
   (`vX.Y.Z` on `main`, no GitHub release).

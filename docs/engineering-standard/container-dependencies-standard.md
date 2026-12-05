@@ -1,6 +1,8 @@
 # Container Dependencies Standard
 
-- Status: Approved by the owner on 2026-12-04
+- Status: Approved by the owner on 2026-12-04; amended on 2026-12-05 (Docker
+  in every environment, four stages in every repository, Vercel sites deployed
+  prebuilt)
 - Scope: every Lúmina W product repository: backends, frontends, landings,
   documentation sites, internal tools, and the shared workflows in
   `lumina-w/agents`
@@ -19,14 +21,16 @@ This applies to local development, CI and every deployed environment
 
 ### 1. One Dockerfile, layered by how often things change
 
-Each containerized application has one multi-stage Dockerfile:
+Every repository has one multi-stage Dockerfile with these four stages,
+whatever it builds (backend, frontend, page, documentation site or UI
+library):
 
 | Stage | Contents | Used by |
 |---|---|---|
 | `deps` | Base image, system packages, production dependencies from the lockfile | Every other stage |
-| `dev` | `deps` plus development and test tooling (test runner, linters, formatters, type checker, Playwright browsers when used) and the source | Local compose and CI |
-| `build` (frontends) | `deps` plus source, compiled assets | `runtime` |
-| `runtime` | Only what production runs: `deps` or the compiled assets, the source, no test tooling | `stg` and `prod` |
+| `dev` | `deps` plus development and test tooling (test runner, linters, formatters, type checker, Playwright browsers when used) and the source | `local`, `dev` and CI |
+| `build` | `deps` plus source, compiled output: static files, bundles, a static site or a library package | `runtime`, the prebuilt Vercel deploy, the package publication |
+| `runtime` | Only what production runs: `deps` or the compiled output, no test tooling | `stg` and `prod`; for Vercel sites, the local and dev production preview |
 
 Inside each stage, copy only the manifest and lockfile, install, and only then
 copy the source:
@@ -77,8 +81,10 @@ health checks and the server. They never run `pip install`, `npm install`,
   the manifest and lockfile.
 - Running tests locally means running them in the `dev` image
   (`docker compose run --rm api pytest`), the same image CI uses.
-- Working without Docker is still allowed. It follows the same lockfile and
-  the same install command, and is never the documented default.
+- Docker is mandatory in every environment, `local` and `dev` included, so
+  that a repository behaves as it does in production. Nothing is installed on
+  the workstation besides Docker and git. Hostnames, ports and env files
+  follow the [Environment Standard](environment-standard.md).
 
 ### 5. CI
 
@@ -99,14 +105,18 @@ health checks and the server. They never run `pip install`, `npm install`,
 - Jobs that need a Docker daemon run on runners that have one (see the
   [runner standard](../runner-standard.md)).
 
-### 6. Projects without an image
+### 6. Sites deployed on Vercel and libraries
 
-Landings and documentation sites deployed by Vercel have no runtime container.
-They follow rules 2 and 5 without Docker:
+Pages and documentation sites deployed on Vercel, and UI libraries, follow
+rules 1 to 5 like every other repository:
 
-- one locked install per CI run, with the package manager cache;
-- shared between jobs, not repeated in each job;
-- Playwright browsers cached by version.
+- `local` and `dev` run them from the `dev` stage in Compose.
+- A site is built in the `build` stage and deployed with
+  `vercel deploy --prebuilt` from that output, so Vercel installs and builds
+  nothing; the `runtime` stage (a static file server) previews it locally as
+  production serves it.
+- A library is built and published from the `build` stage; its Storybook runs
+  from the `dev` stage.
 
 ## Verification
 
@@ -116,7 +126,7 @@ A repository complies when:
   succeed from a clean cache, and a source-only change rebuilds without
   re-running the install step.
 - No entrypoint, compose file or workflow step runs an install outside a
-  Dockerfile, except as rule 6 allows.
+  Dockerfile.
 - CI test jobs run in the built `dev` image.
 - `grep` for `>=`, `~=` or `.*` in the requirements an image installs finds
   nothing.
@@ -133,4 +143,6 @@ found that no container reinstalls at start. The gaps are:
 - CI builds have no layer cache;
 - Python requirements are not fully locked;
 - base image tags float;
-- the local `node_modules` named volume in `mikairo-front`.
+- the local `node_modules` named volume in `mikairo-front`;
+- pages, documentation sites and UI libraries have no Dockerfile, and
+  `local` and `dev` run without Docker in most repositories.

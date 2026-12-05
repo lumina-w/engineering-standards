@@ -29,3 +29,11 @@ Every backend serves its OpenAPI reference as the
 Every containerized application installs its dependencies once, at image
 build time, and CI tests inside that image, as the
 [Container Dependencies Standard](container-dependencies-standard.md) defines.
+
+Every environment (`local`, `dev`, `stg`, `prod`) is defined by the
+[Environment Standard](environment-standard.md): roles, local hostnames
+(`{role}.{product}.localhost`) and ports, hosted domains, env files and
+Docker in every environment. Its values live only in the machine-readable
+registry [`rules/environments.json`](../../rules/environments.json).
+Everything released or deployed is versioned as the
+[Versioning Standard](versioning-standard.md) defines.
