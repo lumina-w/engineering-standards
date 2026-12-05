@@ -55,6 +55,32 @@ make an agent stricter, never looser: it cannot lift a rule of this file.
    a `claude/` prefix or any other tool's auto-generated name.
 5. One task, one branch, one PR. Unrelated work goes on its own branch.
 
+## Develop inside the container
+
+Every work branch is developed inside the repository's Docker environment, as
+the [Container Dependencies Standard](engineering-standard/container-dependencies-standard.md#5-local-development)
+defines it. Right after creating the branch, the agent brings the environment
+up (`docker compose --env-file .env.local up --build`, or the command the
+repo's `AGENTS.md` gives) and from then on everything runs in it:
+
+- Dependencies, toolchains and env files live in the image and the Compose
+  project, never on the workstation. The workstation has Docker and git, and
+  nothing else is installed for the project: no `pip install`, `npm install`,
+  `uv sync` or language runtime on the host, not even for the editor (the
+  editor attaches through `.devcontainer/devcontainer.json`).
+- Installing, adding a dependency, running tests, linters, migrations and
+  scripts all happen in the container (`docker compose run --rm <service>
+  <command>` or `docker compose exec`). A new dependency goes into the
+  manifest and lockfile and is picked up by rebuilding the image.
+- Environment values come from `.env.local` (from `.env.example`), passed to
+  Compose; they are never exported in the host shell.
+- A repo that has no Docker environment yet is not worked around by installing
+  on the host: the agent says so, and adding the environment (Dockerfile with
+  the `dev` stage, `compose.yml`, `.devcontainer/devcontainer.json`) is its own
+  task and PR.
+- Parallel worktrees of one repo never run their servers at the same time
+  (ports belong to the repo role, see the Environment Standard).
+
 ## Commits
 
 Conventional Commits, as `rules/commit-format.env` defines them:
