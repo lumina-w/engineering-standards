@@ -6,25 +6,30 @@ runner is registered, and which jobs may use it. This is the canonical text: the
 ([Shared workflows](shared-workflows.md)) and in `lumina-w/agents` (the AI
 agents) is how a repo applies it.
 
-Last updated: 2026-12-04.
+Last updated: 2026-12-05.
 
 ## Scope
 
-- **Applies to** every repo of the `lumina-w` organization that runs GitHub
-  Actions: product repos (`*-back`, `*-front`, `*-page`, `*-docs`, `*-ui`),
-  the Lúmina W repos (`luminaw-page`, `blog-w`, `luminaw-docs`,
-  `luminaw-os-back`, `luminaw-os-front`) and the shared repos (`agents`,
-  `engineering-standards`, `w-ui`).
-- **Products** and their slugs: `terracore`, `okroot`, `mikairo`, `lumina-os`
-  (`luminaw-os-*`) and `lumina-w` (the corporate site, blog and docs).
+- **Applies to** every repo listed in
+  [`rules/environments.json`](../rules/environments.json) and the shared repos
+  (`agents`, `engineering-standards`), that is, every repo of the `lumina-w`
+  organization that runs GitHub Actions.
+- **Runner slug:** the `<product>` in group names, labels and users below is
+  the product's `runner_slug` in `rules/environments.json`, not its registry
+  key: `lumina-os` for `os`, and `lumina-w` for both `luminaw` and `blog` (the
+  corporate site, blog and docs share their runners). The others match their
+  key (`terracore`, `okroot`, `mikairo`). The registry is the only place this
+  mapping lives.
+- **Not a runner user:** Renovate runs on Mend's infrastructure as a GitHub
+  App and uses no runner; its PRs run the repo's normal CI.
 
 ## Runner kinds
 
 | Kind | Labels | Lifetime | Used for |
 |---|---|---|---|
 | GitHub-hosted | `ubuntu-latest` | one VM per job | Every job, unless a rule below sends it elsewhere |
-| Build runner | `[self-hosted, build, <product>]` | ephemeral: one single-use runner per job | CI of a private repo whose hosted minutes are not available |
-| Image runner | `[self-hosted, image, <product>]` | ephemeral: one single-use runner per job, with its own Docker engine | Jobs of a private repo that need Docker: building and testing images, `services:`, pushing to GHCR, `apt-get` |
+| Build runner | `[self-hosted, build, <product>]` | ephemeral: one single-use runner per job | Light jobs of a private repo that need no Docker: commit and PR title lint, the release workflow, docs sync |
+| Image runner | `[self-hosted, image, <product>]` | ephemeral: one single-use runner per job, with its own Docker engine | The CI of a private repo: building the `dev` image and running lint, type checks and tests inside it, `services:`, building, scanning and pushing the `runtime` image to GHCR |
 | Deploy runner | `<product>-vps` only (`--no-default-labels`) | persistent | Deploy jobs that act on the VPS in place |
 
 A job never runs on another product's runner.
@@ -51,26 +56,34 @@ One group per product and kind:
 | Group | Runners | Repository access | Public repositories | Workflow access |
 |---|---|---|---|---|
 | `<product>-build` | the product's build and image runners | the product's repos only | never | all workflows |
-| `<product>-deploy` | the product's deploy runner | the product's repos that deploy | only while the repo is public | the deploy workflows only, pinned to their refs (`.github/workflows/<file>.yml@refs/heads/stg` and `@refs/heads/main`, plus `dev` for a dispatch deploy) |
+| `<product>-deploy` | the product's deploy runner | the product's repos that deploy | only while the repo is public | the deploy workflows only, pinned to their refs (`.github/workflows/<file>.yml@refs/heads/stg` and `@refs/heads/main`). Never `dev`: it is not a hosted environment |
 
 - The `Default` group holds no runner.
 - A new workflow that needs a deploy runner is added to the group's allowlist
   in the same change that adds the workflow. Removing a workflow removes its
   allowlist entry.
+- The job that runs on the deploy runner is defined in the product repo's own
+  workflow file, not inside a reusable workflow, so the allowlist entry is
+  that file on `stg` or `main` and does not change when a shared workflow
+  moves to a new tag. It may call reusable workflows for the steps before it
+  (build, scan, publish) on other runners. To verify on the first real
+  deploy: that GitHub evaluates the allowlist against the caller's file for
+  this shape.
 
 ## Rules by kind
 
 ### Deploy runner
 
-- Runs only jobs triggered by `push` to `stg` or `main`, `workflow_dispatch` or
-  `repository_dispatch`. **Never** a job that runs for `pull_request` or
+- Runs only jobs triggered by `push` to `stg` or `main`, or by
+  `workflow_dispatch` or `repository_dispatch` on those branches. **Never** a job that runs for `pull_request` or
   `pull_request_target`, in any repo.
 - Runs as its own system user (`<product>-runner`) and its own systemd service.
   If that user is in the `docker` group it is effectively root on the VPS,
   which is why the runner only takes deploy jobs.
 - Never builds application code. Images are built, scanned and pushed on
-  `ubuntu-latest`; the deploy job only pulls an image by digest, runs database
-  operations and recreates containers.
+  `ubuntu-latest` (public repo) or the product's image runner (private repo);
+  the deploy job only pulls an image by digest, runs database operations and
+  recreates containers.
 - Stores no credential: a GHCR login uses the job's token and is logged out
   at the end of the job.
 - Only dials out to github.com. Deploys never reach the VPS over inbound SSH
@@ -80,8 +93,12 @@ One group per product and kind:
 
 - Ephemeral: one single-use runner per job, in a rootless container, with no
   Docker daemon, no `sudo` and only the tools of the runner image. A job that
-  needs `services:`, `container:`, a container action or `apt-get` goes to the
-  product's image runner (private repo) or `ubuntu-latest` (public repo).
+  needs `services:`, `container:`, a container action, `apt-get` or the `dev`
+  image goes to the product's image runner (private repo) or `ubuntu-latest`
+  (public repo). Since the
+  [Container Dependencies Standard](engineering-standard/container-dependencies-standard.md)
+  runs lint, type checks and tests inside the `dev` image, the build runner
+  only takes the light jobs that need none of it.
 - Never used by a public repo. A fork pull request can change the workflow
   file, so a public repo with a build runner would run untrusted code on the
   VPS.
@@ -96,9 +113,13 @@ One group per product and kind:
   Sysbox maps root inside the container to an unprivileged host user, so the
   container needs neither `--privileged` nor the host's Docker socket, and the
   inner engine dies with the job.
-- Takes only the jobs that need Docker: image build and test, image publish
-  to GHCR, e2e suites that install system packages. Everything else stays on
-  the build runner, which is cheaper.
+- Takes every job that needs Docker, which is most of a private repo's CI:
+  building the `dev` image with its layer cache, lint, type checks and tests
+  inside it, e2e suites, and building, scanning (Trivy) and publishing the
+  `runtime` image to GHCR. Only the light jobs stay on the build runner.
+- Being the busiest runner, it is sized for it: at least two slots per
+  product with a private repo, and the slots and per-job limits are raised
+  before adding repos when jobs queue.
 - Builds before deploy, never instead of it: the image runner pushes an image
   to GHCR and the deploy runner only pulls it by digest. A production VPS never
   builds.
@@ -123,7 +144,7 @@ One group per product and kind:
 | Repo visibility | CI and PR checks | Deploy jobs |
 |---|---|---|
 | Public | `ubuntu-latest` (free for public repos) | `<product>-vps`, with the workflow allowlist |
-| Private | `[self-hosted, build, <product>]` (hosted minutes are blocked by billing); jobs that need Docker on `[self-hosted, image, <product>]` | `<product>-vps`, with the workflow allowlist |
+| Private | `[self-hosted, image, <product>]` for CI (hosted minutes are blocked by billing); light jobs without Docker on `[self-hosted, build, <product>]` | `<product>-vps`, with the workflow allowlist |
 
 A public repo whose workflows point at a build runner queues forever: the build
 groups do not accept public repositories. Changing a repo's visibility changes
@@ -236,6 +257,6 @@ workflows on each repo's `dev`:
 | `terracore-back` `cd-staging.yml` and `cd-production.yml` | still deploy over SSH from `ubuntu-latest`; target `terracore-vps` |
 | `mikairo-vps` | organization runner in `mikairo-deploy`, user `mikairo-runner` without the `docker` group, sudoers entry point like `lumina-os-vps` |
 | Build runners | `terracore-build` and `mikairo-build` listeners online, 1 CPU and 2 GB per job; `lumina-w-build` group created for `luminaw-page`, `blog-w` and `luminaw-docs`, which still use the organization listener (`[self-hosted, build, lumina-w]`, group `Default`, now capped at 1 CPU and 2 GB); the repository-level `terracore-front` listener is disabled |
-| Image runners | none online yet; `mikairo` first (its back and front build and test images), installed with `runners/image-runner/install.sh`, then the other products as their repos become private |
+| Image runners | none online yet, so private repos cannot yet run CI inside the `dev` image; `mikairo` first (its back and front build and test images), installed with `runners/image-runner/install.sh`, then the other products as their repos become private |
 | Private repos | `luminaw-page`, `mikairo-docs`, `mikairo-page` and `terracore-page` (2026-12-05) |
 | Public repos | every public repo runs CI on `ubuntu-latest` |
