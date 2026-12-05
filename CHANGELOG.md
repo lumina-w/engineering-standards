@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.11.0 (unreleased)
+## 0.12.0 (2026-12-05)
+
+0.11.0 was never tagged; its changes ship in 0.12.0.
 
 - React design system standard approved: `@lumina-w/w-ui` for Lúmina W-branded surfaces and `@lumina-w/<product>-ui` for each commercial product, always the source of truth; libraries follow `dev -> stg -> main` (`rc` on `next` from `stg`, `latest` from `main`), use this repository's shared workflows by exact tag, follow the container standard with Storybook at `ui.<product>.localhost`, take Renovate's patch and minor auto-merge, and the version matrix keeps majors only.
 - API reference standard: the committed `openapi.yaml` is the contract (generated in Django, checked against the code in CI and by `oasdiff` against `dev`), one document covers every served major version with retiring operations marked deprecated, `info.version` comes from the release tag, dependencies are in `uv`, the reference is served in `dev` too and never published in the public documentation sites, and the status became an adoption section with the known gaps.
