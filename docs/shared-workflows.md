@@ -23,6 +23,7 @@ available to this repo (see [Repo sync](#repo-sync)).
 | Workflow | Purpose | Status |
 |---|---|---|
 | `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). | In use by the 8 product repos |
+| `automerge-main.yml` | Arms merge-commit auto-merge on every ready PR into `main` of a main-only repo (no `dev` branch), not forks, not dependency bots; refuses to arm in a flow repo or when `main` has no required checks. | In use by this repo (`automerge.yml`) |
 | `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. | In use by the 8 product repos |
 | `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. | In use by the 8 product repos |
 | `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). | In use by the 8 product repos |
@@ -56,6 +57,7 @@ okroot-back, okroot-front, okroot-page, blog-w and luminaw-page.
 | Workflow | Callers (on `dev` and `stg`) |
 |---|---|
 | `automerge-dev.yml` | the 8 product repos (`automerge-dev.yml`) |
+| `automerge-main.yml` | engineering-standards (`automerge.yml`). wavival-coding-config keeps its own equivalent `automerge.yml` |
 | `delete-merged-branches.yml` | the 8 product repos (`delete-merged-branches.yml`, `30 4,16 * * *`) |
 | `shared-commitlint.yml` | the 8 product repos (`commit-lint.yml`); terracore-back with `install-dependencies: true` |
 | `shared-pr-title.yml` | the 8 product repos (`pr-title.yml`); terracore-back with `install-dependencies: true` |
@@ -170,6 +172,7 @@ takes the image runner through `runner-label`.
 | Workflow | Secret | Required | Use |
 |---|---|---|---|
 | `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows. |
+| `automerge-main.yml` | `PROMOTE_TOKEN` | no | Arms auto-merge so the merge into `main` triggers push workflows. Without it, the workflow token arms it and the merge triggers none |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
 | `shared-commitlint.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Installs `@lumina-w/dev-standards` over `git+ssh`, with `install-dependencies: true` or a non-empty `dev-standards-ref` |
 | `shared-pr-title.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Same |
@@ -204,6 +207,23 @@ so `dev` must be protected with required checks. Uses `PROMOTE_TOKEN`, not the
 workflow token, so the push to `dev` triggers the repo's workflows. The dev
 agent's PRs are drafts until the workflow marks them ready, so the caller must
 also trigger on `ready_for_review`. Input: `runner-label` (`''`).
+
+### `automerge-main.yml`
+
+The `automerge-dev.yml` counterpart for main-only repos: arms merge-commit
+auto-merge on every ready PR into `main` from a branch of the repo, so no PR
+depends on its author arming it. Like `automerge-dev.yml`, it skips fork PRs
+(the repos are public) and PRs opened by `renovate[bot]` or `dependabot[bot]`
+(Renovate merges its own patch and minor updates). Before arming it checks
+two things and fails otherwise: the repo has no `dev` branch (in a flow repo
+`main` is merged by the owner, by hand), and `main` has required status checks,
+in classic branch protection or a ruleset (without them auto-merge would merge
+at once, without CI). The caller uses `pull_request` on `main` (types
+`opened`, `reopened`, `ready_for_review`, `synchronize`) and grants
+`contents: write` and `pull-requests: write`. `PROMOTE_TOKEN` is optional:
+with it, the merge triggers the repo's push workflows; without it, the
+workflow token arms the merge and a warning says no push workflow will run.
+Input: `runner-label` (`''`).
 
 ### `delete-merged-branches.yml`
 
