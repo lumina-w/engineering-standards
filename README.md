@@ -15,6 +15,11 @@ releases and `repo-sync.yml`) moved here from `lumina-w/agents` on
 2026-12-05; see [Shared workflows](docs/shared-workflows.md). `lumina-w/agents`
 keeps only the AI agents.
 
+Every ready pull request targeting `dev` must have auto-merge armed. Required
+branch protection checks gate the merge; there are no author or fork
+exemptions. Callers use `pull_request_target` only to invoke the trusted
+metadata-only auto-merge workflow and must not check out or execute PR code.
+
 Changes to the corporate package are recorded in [CHANGELOG.md](CHANGELOG.md).
 The `templates/` directory contains Astro landing, Astro documentation,
 React application, Next.js application and the Phase 4 React design system
