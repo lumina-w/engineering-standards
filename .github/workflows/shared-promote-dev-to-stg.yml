@@ -73,6 +73,12 @@ jobs:
     steps:
       - name: Validate inputs
         run: |
+          # The only automatic promotion is dev -> stg: main is merged by the
+          # owner, by hand (rules/flow.json branches.main.promotion).
+          if [ "$SOURCE_BRANCH" != dev ] || [ "$TARGET_BRANCH" != stg ]; then
+            echo "::error::This workflow only promotes dev into stg, not $SOURCE_BRANCH into $TARGET_BRANCH. Only the owner merges into main."
+            exit 1
+          fi
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::PROMOTE_TOKEN is not set, PR checks would never start"
             exit 1

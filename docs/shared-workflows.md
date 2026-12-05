@@ -28,7 +28,7 @@ available to this repo (see [Repo sync](#repo-sync)).
 | `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. | In use by the 17 flow repos |
 | `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. | In use by the 17 flow repos |
 | `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). | In use by the 17 flow repos |
-| `shared-validate-pr-base.yml` | Enforces the PR direction `dev -> stg -> main`. | In use by the 17 flow repos |
+| `shared-validate-pr-base.yml` | Enforces the PR direction `dev -> stg -> main`, and fails while auto-merge is armed on a PR into `stg` or `main`. | In use by the 17 flow repos |
 | `shared-promote-dev-to-stg.yml` | Opens or reuses the `dev -> stg` promotion PR and merges it only when every check on it is green, required or not. | In use by the 17 flow repos |
 | `shared-ci-vite-react.yml` | Lint, format check, tests and production build for a Vite + React frontend, plus a build-only Docker check. | New, replaces terracore-front's ci.yml `lint-build-test` and `docker-build` jobs (not yet adopted) |
 | `shared-codeql.yml` | CodeQL analysis for one language, informational by default. | In use by 3 repos |
@@ -513,7 +513,15 @@ Origin: `validate-pr-base.yml`. A PR into `stg` must come from `dev`, a PR
 into `main` must come from `stg`, and no other base is allowed. The exception
 is a conflict-resolution branch whose tree matches the expected head exactly.
 
-- Caller trigger: `pull_request: types: [opened, edited, synchronize, reopened]`
+On a PR into `stg` or `main` it also fails while auto-merge is armed on the
+PR (the event payload carries that state): only the owner merges into `stg`
+and `main`, by hand (`rules/flow.json`). Since the check is required there,
+the failure holds the PR while its other checks are still running. Add
+`auto_merge_enabled` to the caller's types so it runs the moment auto-merge is
+armed; a PR whose checks are already green when auto-merge is armed merges at
+once, which only the Claude Code guard and the owner's own discipline stop.
+
+- Caller trigger: `pull_request: types: [opened, edited, synchronize, reopened, auto_merge_enabled]`
 - Permissions: `contents: read`
 - Check: `PR base must follow dev -> stg -> main`
 
@@ -525,7 +533,8 @@ is a conflict-resolution branch whose tree matches the expected head exactly.
 
 Origin: `promote-dev-to-stg.yml`. Opens or reuses the promotion PR, waits for
 every one of its checks and merges it only when all of them are green. One
-promotion at a time per branch pair.
+promotion at a time per branch pair. It refuses any pair but `dev -> stg`:
+`main` is only ever merged by the owner, by hand.
 
 Merge condition (since 0.11.0): every check on the PR head, required or not,
 has passed or was skipped; every required check has reported; and the head did
