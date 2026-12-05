@@ -106,8 +106,11 @@ around another branch's work on its own.
   pass. No agent merges into `dev` by hand.
 - No agent ever merges into `stg` or `main`, and none pushes to them. Only the
   owner merges those, by hand.
-- Main-only repos: only the owner, or a session the owner runs, merges into
-  `main`. A collaborator's agent opens the PR and stops.
+- Main-only repos (no `dev` branch): every PR into `main` merges through
+  auto-merge, armed by the agent that opened it
+  (`gh pr merge --merge --auto`), so it lands only once CI passes. No agent
+  merges into `main` by hand, and none merges a PR whose checks are red or
+  still running.
 - Every merge is a merge commit. Never squash, never rebase.
 - An agent never force-pushes a branch that maps to `main` or `master`, and
   never pushes to a `claude/*` branch.
