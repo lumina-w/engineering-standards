@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Internal product integration standard 1.4.0: the internal API also runs `stg` to `stg` with seeded data, on its own `luminaw-os-<product>-stg` network and keys (ADR-013 amended); restores are tested monthly; the 6-month MAJOR overlap is an explicit exception to the 90-day deprecation period.
+
 ## 0.12.0 (2026-12-05)
 
 0.11.0 was never tagged; its changes ship in 0.12.0.

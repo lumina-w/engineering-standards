@@ -5,9 +5,9 @@ the internal back-office. This is the canonical text; the machine-readable
 contract is `contracts/internal-commercial/v1/openapi.yaml` in this repo.
 
 - **Identifier:** LW-STD-IPI
-- **Version:** 1.3.1
-- **Status:** Approved by the owner on 2026-12-01; 1.2.0 approved on 2026-12-02; 1.3.0 proposed on 2026-12-04, pending owner approval.
-- **Last updated:** 2026-12-04.
+- **Version:** 1.4.0
+- **Status:** Approved by the owner on 2026-12-01; 1.2.0 approved on 2026-12-02; 1.3.0 proposed on 2026-12-04, pending owner approval; the 1.4.0 changes approved on 2026-12-05.
+- **Last updated:** 2026-12-05.
 - **Decisions:** `adr/` in this directory (ADR-001 to ADR-015).
 - **Compliance:** `compliance-checklist.md` in this directory.
 - **Normative companions:** the commercial model (definitions and
@@ -56,6 +56,10 @@ requirement.
   non-compliant. MINOR: a new optional requirement, resource or field.
   PATCH: a clarification.
 - A MAJOR version keeps the previous MAJOR supported for at least 6 months.
+  This is a deliberate exception to the 90-day deprecation period of the
+  [Versioning Standard](../engineering-standard/versioning-standard.md):
+  Lúmina OS reads history and runs reconciliations that take longer to move
+  to a new MAJOR than a frontend does.
 - Changes follow this repo's workflow (branch, PR to `main`, tag) and
   section 20.
 
@@ -138,7 +142,7 @@ in production.
 
 | ID | Requirement |
 |---|---|
-| IPI-SEC-08 | A network or edge authentication layer sits in front of `/internal/*`, independent of the application: a CDN service token, mutual TLS, or a private network between Lúmina OS and the product. The mechanism chosen is recorded in the product's compliance checklist. On the shared VPS the mechanism is the private network `luminaw-os-<product>` of ADR-013, one per product, joined only by the production Lúmina OS callers and the product's production proxy. |
+| IPI-SEC-08 | A network or edge authentication layer sits in front of `/internal/*`, independent of the application: a CDN service token, mutual TLS, or a private network between Lúmina OS and the product. The mechanism chosen is recorded in the product's compliance checklist. On the shared VPS the mechanism is the private network `luminaw-os-<product>` of ADR-013, one per product, joined only by the production Lúmina OS callers and the product's production proxy. Staging has its own network, `luminaw-os-<product>-stg`, joined only by the staging callers and the product's staging proxy; the two never share a member. |
 | IPI-SEC-09 | The reverse proxy has a dedicated location for `/internal/` that enforces the edge layer, applies its own rate limit and never falls through to the frontend or the public API location. |
 | IPI-SEC-10 | The origin accepts inbound HTTPS only from the CDN or overlay network; the internal namespace is never reachable on a hostname that bypasses the edge layer. On the shared VPS the shared edge answers `404` to `/internal/` on every public hostname, and the product proxy allows `/internal/` only from its `luminaw-os-<product>` subnet. |
 | IPI-SEC-11 | TLS 1.2 or later end to end (CDN to origin included, certificate validated) and HSTS on the hostname. Exception: traffic on a private bridge network that never leaves the host (ADR-013) MAY use plain HTTP. |
@@ -155,7 +159,7 @@ in production.
 | ID | Requirement |
 |---|---|
 | IPI-SEC-14 | Every internal request is logged to an append-only audit store kept for at least 1 year: time, `kid`, `jti`, scope, path, status, record count, latency. Tokens are never logged. |
-| IPI-SEC-15 | The internal API is enabled only in production (ADR-013): non-production deployments of a product keep `/internal/` disabled and non-production Lúmina OS has no integrations. Production has its own key pair, audiences, base URLs and data, and any other `aud` or `iss` is rejected. |
+| IPI-SEC-15 | The internal API is enabled only in `stg` and `prod` (ADR-013 as amended on 2026-12-05). `stg` pairs only with `stg` and `prod` only with `prod`: each environment has its own key pair, audiences, base URLs, private network and data, and any other `aud` or `iss` is rejected. `stg` carries only seeded data, never production data. `local` and `dev` run on the workstation with `/internal/` disabled, except in the contract tests of section 17. |
 | IPI-SEC-16 | No key or secret is committed. Variable names are documented in `.env.example`. CI runs secret scanning and dependency scanning in every repo that implements the standard. |
 
 ### 5.6 Recommended
@@ -296,9 +300,9 @@ There is no write scope in contract v1.
 | IPI-LOS-07 | MUST | `account.erased` is propagated to every table and derived store within 30 days (target 72 hours); only pseudonymous financial facts required by law remain. |
 | IPI-LOS-08 | MUST | Retention: events and payments for the legal accounting period, sync runs 180 days, organization contacts until erasure or 24 months after churn. Values are confirmed by legal review. |
 | IPI-LOS-09 | MUST | Every sync run and every staff access to account-level data is logged; logs are kept at least 1 year. |
-| IPI-LOS-10 | MUST | Only production Lúmina OS talks to producers, and only to production producers (ADR-013). A staging environment of Lúmina OS MAY exist for the application itself, with no integrations configured. |
+| IPI-LOS-10 | MUST | Lúmina OS talks to producers only in the same environment: production Lúmina OS to production producers, staging Lúmina OS to staging producers with seeded data (ADR-013 as amended). Staging is where an integration change is rehearsed before production. |
 | IPI-LOS-11 | MUST | Every copy of the database that leaves the database process (backups, dumps, exports) is encrypted before it is written, to a key whose private part is not on the same host. The live volume SHOULD be encrypted at rest, and MUST be before `commercial.contacts:read` is granted to any product or a second consumer is added (ADR-013 amendment). |
-| IPI-LOS-12 | MUST | At least one encrypted backup copy is kept off the host, and a restore into an isolated database is tested after every change to the backup procedure and at least every 6 months. |
+| IPI-LOS-12 | MUST | At least one encrypted backup copy is kept off the host, and a restore into an isolated database is tested after every change to the backup procedure and at least once a month, as the [Environment Standard](../engineering-standard/environment-standard.md) requires for every database. |
 
 ## 11. Derived indicators
 
@@ -432,7 +436,8 @@ Routine rotation follows steps 1 to 3 every 90 days (IPI-LOS-06).
 ## 17. Testing requirements
 
 Each product runs these checks in CI against a local or CI instance, never
-against production (IPI-SEC-15).
+against production (IPI-SEC-15), and rehearses every integration change in
+`stg` before `prod`.
 
 | ID | Level | Check |
 |---|---|---|
@@ -511,6 +516,7 @@ and an erasure test on an account created for that purpose propagated within
 
 | Version | Date | Change |
 |---|---|---|
+| 1.4.0 | 2026-12-05 | Owner decisions aligning the standard with the environment standard: the internal API is enabled in `stg` too, paired only with `stg` and only with seeded data, on its own network `luminaw-os-<product>-stg` and with its own keys (IPI-SEC-08, IPI-SEC-15, IPI-LOS-10, ADR-013 amendment); restores are tested monthly (IPI-LOS-12); the 6-month MAJOR overlap is recorded as an exception to the 90-day period of the Versioning Standard (section 3.1). Contract unchanged (1.1.0). |
 | 1.3.1 | 2026-12-04 | Editorial: the commercial model and ADR-014 moved to Lúmina OS's internal documentation (`docs/ipi-program/commercial-model.md` in `lumina-w/luminaw-os-back` and `docs/ipi-program/adr-014-unified-commercial-model-and-indicator-formulas.md`), since commercial definitions and indicator formulas are internal business documentation. No requirement changes. |
 | 1.3.0 | 2026-12-04 | New optional resource `GET /profile` (capability `profile`, IPI-API-14) with the product's commercial profile, read with `commercial.meta:read` and sourced only from deployment configuration. Contract 1.1.0 (MINOR: new optional resource, new `Meta.capabilities` value). A 1.2.0 product stays compliant. |
 | 1.2.0 | 2026-12-02 | Phase 2 completion (ADR-014, ADR-015, amendments to ADR-011 and ADR-013): `commercial-model.md` (definitions, normalization, indicator formulas) and `data-governance.md` (four data tiers, purpose, retention, IPI-GOV-*) become normative; `threat-model.md` replaces the Phase 1 model; new sections 14 to 20 (reference architecture, observability IPI-OBS-*, error handling IPI-ERR-*, compromise procedure, events and webhooks IPI-EVT-*, testing IPI-TEST-*, acceptance, onboarding, maintenance and deprecation IPI-DEP-*); compliance no longer depends on the unbuilt shared test kit; IPI-LOS-11 reworded and IPI-LOS-12 added (encrypted off-host backups). New MUSTs apply to products at their production enablement; no product is enabled yet. Contract unchanged (1.0.2). |
