@@ -191,6 +191,8 @@ takes the image runner through `runner-label`.
 | `shared-ci-astro.yml` | none | | |
 | `shared-lighthouse.yml` | none | | |
 | `shared-release.yml` | none | | Uses the workflow token (`contents: write`) to create the tag and the release |
+| `shared-release-main-only.yml` | `PROMOTE_TOKEN` | no | Creates the tag so tag workflows run; without it the workflow token is used |
+| | `RELEASE_APP_PRIVATE_KEY` | no (yes for the release PR) | Key of the `lumina-w-release` App that opens the `chore(release)` PR |
 | `repo-sync.yml` | `BRANCH_PROTECTION_TOKEN` | yes | Reads and writes branch protection and repo settings on every managed repo |
 
 `PROMOTE_TOKEN` is an organization secret. `BRANCH_PROTECTION_TOKEN` is an
@@ -248,8 +250,19 @@ or when the tag exists; it never moves a version tag. `PROMOTE_TOKEN` is
 optional: with it, the tag push triggers the repo's tag workflows; without it
 the workflow token is used and a warning says they will not run. Inputs:
 `move-major-tag` (`false`), `dry-run` (`false`), `runner-label` (`''`).
-Output: `tag`. Not done yet: the `chore(release)` PR with the changelog and the
-version file (see `ROADMAP.md`).
+Output: `tag`.
+
+After the release it opens the `chore(release): vX.Y.Z` PR on the branch
+`chore/release-vX-Y-Z` and arms auto-merge on it. The PR prepends the version's
+section to `changelog-file` (a hand-written `## Unreleased` section becomes the
+new version's heading, followed by the generated notes) and sets `"version"`
+in `version-file` (and in `package-lock.json` next to a `package.json`). It is
+opened with a `lumina-w-release` GitHub App token: the client id comes from
+the organization variable `RELEASE_APP_CLIENT_ID` and the caller passes the
+`RELEASE_APP_PRIVATE_KEY` secret; without either the release still happens and
+a warning says no PR was opened. The PR's title is a `chore`, so its merge
+releases nothing. Inputs: `changelog-file` (`'CHANGELOG.md'`, empty skips),
+`version-file` (`'package.json'`, empty skips). Output: `release-pr`.
 
 ### `delete-merged-branches.yml`
 

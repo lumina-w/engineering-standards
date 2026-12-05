@@ -5,7 +5,7 @@ This section is identical in the sixteen Lúmina W repos: `terracore-back`, `ter
 **Commits and PR titles.** Conventional Commits: `<type>(<scope>): <imperative summary>`, in English, lowercase after the colon, no trailing period, at most 72 characters, no em-dash (U+2014). The scope is mandatory.
 
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- Scopes: `api`, `ui`, `db`, `auth`, `ci`, `deploy`, `docs`, `config`, `tests`, `security`, `deps`, `core`, `seo`, `a11y`, `billing`.
+- Scopes: `api`, `ui`, `db`, `auth`, `ci`, `deploy`, `docs`, `config`, `tests`, `security`, `deps`, `core`, `seo`, `a11y`, `billing`, `release` (only for the `chore(release): vX.Y.Z` PR the release workflow opens).
 
 `.commitlintrc.json` enforces both lists, the mandatory scope and the length. `commit-lint.yml` checks every pushed commit and `pr-title.yml` checks the PR title, which GitHub writes into the merge commit message on the base branch. No tool checks the em-dash rule: apply it by hand. Renovate is the dependency bot; the shared baseline in `configs/renovate` makes its commit prefixes `chore(deps)` for packages and images and `chore(ci)` for GitHub Actions, so its PRs pass the same checks. Only the header length is relaxed for its titles and commits.
 
