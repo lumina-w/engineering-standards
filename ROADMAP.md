@@ -12,23 +12,26 @@ action moved here from `lumina-w/agents` on 2026-12-05
 `lumina-w/agents/.github/workflows/<file>@v4`, which stays frozen at
 `v4.21.0` and keeps working. The migration, in order:
 
-1. **Release.** Tag `v0.11.0` (the first release that contains the
-   workflows) after this move merges, and run `Publish versioned release`.
-   `shared-ci-django.yml` already points its `start-postgres` step at
-   `@v0.11.0`, so it only resolves once that tag exists.
+1. **Release.** Tag `v0.12.0` (the first release that contains the
+   workflows and the all-PR auto-merge rule) after this change merges, and run
+   `Publish versioned release`. `shared-ci-django.yml` already points its
+   `start-postgres` step at `@v0.11.0`, so update it to `@v0.12.0` before
+   release.
 2. **repo-sync.** Give `engineering-standards` access to the organization
    secret `BRANCH_PROTECTION_TOKEN` (today `agents`, `luminaw-os-back`,
    `luminaw-page`), run a dry run from the tag
-   (`gh workflow run repo-sync.yml --ref v0.11.0`) and compare it with the
+   (`gh workflow run repo-sync.yml --ref v0.12.0`) and compare it with the
    last run in `agents`. Then remove `agents` from the secret's access.
    Until this repo has the secret, the daily drift check of `repo-sync.yml`
    fails at its first step.
 3. **One PR per caller repo, against `dev`.** Replace
    `lumina-w/agents/.github/workflows/<file>@v4` with
-   `lumina-w/engineering-standards/.github/workflows/<file>@v0.11.0`, and
+   `lumina-w/engineering-standards/.github/workflows/<file>@v0.12.0`, and
    `lumina-w/agents/.github/actions/start-postgres@v4` likewise. Check names
    stay the same (`<caller job> / <job name>`), so branch protection does
-   not change, but confirm it on the PR. Callers, from the table in
+   not change, but confirm it on the PR. The `automerge-dev.yml` caller
+   must use `pull_request_target`, pass only trusted metadata, and never check
+   out or run PR code. Callers, from the table in
    [Shared workflows](docs/shared-workflows.md#callers-today) plus a fresh
    search (`gh search code 'lumina-w/agents/.github' --owner lumina-w`):
    terracore-back, terracore-front, terracore-page, okroot-back,

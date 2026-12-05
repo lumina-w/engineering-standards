@@ -22,7 +22,7 @@ available to this repo (see [Repo sync](#repo-sync)).
 
 | Workflow | Purpose | Status |
 |---|---|---|
-| `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not Dependabot). | In use by the 8 product repos |
+| `automerge-dev.yml` | Arms merge-commit auto-merge on every ready PR into `dev`, including forks and Dependabot. | In use by the 8 product repos |
 | `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. | In use by the 8 product repos |
 | `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. | In use by the 8 product repos |
 | `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). | In use by the 8 product repos |
@@ -168,7 +168,7 @@ takes the image runner through `runner-label`.
 
 | Workflow | Secret | Required | Use |
 |---|---|---|---|
-| `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows |
+| `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows. |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
 | `shared-commitlint.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Installs `@lumina-w/dev-standards` over `git+ssh`, with `install-dependencies: true` or a non-empty `dev-standards-ref` |
 | `shared-pr-title.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Same |
@@ -196,13 +196,15 @@ longer needs to read another repo: `rules/flow.json` comes from the checkout.
 
 ### `automerge-dev.yml`
 
-Arms merge-commit auto-merge on PRs into `dev` (until v4.16.0 it was a squash). Skips drafts, PRs from forks and
-PRs opened by `dependabot[bot]` (those wait for a person). It only arms the
-auto-merge: branch protection holds the merge until the required checks pass,
-so `dev` must be protected with required checks. Uses `PROMOTE_TOKEN`, not the
-workflow token, so the push to `dev` triggers the repo's workflows. The dev
-agent's PRs are drafts until the workflow marks them ready, so the caller must
-also trigger on `ready_for_review`. Input: `runner-label` (`''`).
+Arms merge-commit auto-merge on every ready PR into `dev`, including PRs from
+forks and PRs opened by `dependabot[bot]` (until v4.16.0 it was a squash). A
+draft is armed when it is marked ready for review. It only arms auto-merge:
+branch protection holds the merge until the required checks pass, so `dev`
+must be protected with required checks. Uses `PROMOTE_TOKEN`, not the workflow
+token, so the push to `dev` triggers the repo's workflows. The caller must use
+`pull_request_target` and pass only the PR number, repository and runner label;
+it must never check out or run code from the PR. Configure `PROMOTE_TOKEN` as
+an Actions secret. Input: `runner-label` (`''`).
 
 ### `delete-merged-branches.yml`
 
