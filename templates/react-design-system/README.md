@@ -1,6 +1,6 @@
 # React design system template
 
-Validated Phase 4 React, TypeScript, Tailwind v4, Vite library mode, Storybook, Vitest, Playwright + axe and Semantic Release template for `@lumina-w/<product>-ui` packages. Requires Node 24 LTS and `pnpm@11.10.0`.
+Validated React, TypeScript, Tailwind v4, Vite library mode, Storybook, Vitest, Playwright + axe and Semantic Release template for `@lumina-w/<product>-ui` packages. Requires Node 24 LTS and `pnpm@11.10.0`.
 
 ```sh
 pnpm install --frozen-lockfile

@@ -889,7 +889,7 @@ jobs:
 
 ### `shared-ci-design-system.yml`
 
-Reusable CI gate for `@lumina-w/*-ui` packages following the Phase 4 React
+Reusable CI gate for `@lumina-w/*-ui` packages following the React
 Design System Standard: `quality` (`pnpm install --frozen-lockfile`, Prettier,
 ESLint, TypeScript, Vitest unit + SSR coverage, Vite library build, Storybook
 static build and `pnpm pack --dry-run`), `a11y` (Playwright + `axe-core` WCAG

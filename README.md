@@ -23,7 +23,7 @@ and Renovate arms its own auto-merge for patch and minor updates only.
 
 Changes to the corporate package are recorded in [CHANGELOG.md](CHANGELOG.md).
 The `templates/` directory contains Astro landing, Astro documentation,
-React application, Next.js application and the Phase 4 React design system
+React application, Next.js application and the React design system
 template (`templates/react-design-system/`, using `pnpm`, Storybook, Vitest
 coverage, Playwright + axe and Semantic Release), each with a lockfile and
 verification commands. Django backend and Python internal tool
