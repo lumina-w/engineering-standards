@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.10.1 (unreleased)
+## 0.11.0 (unreleased)
 
+- Add `runners/register-deploy-runner.sh`, which registers or migrates a product deploy runner on the VPS at the organization level.
 - Add the runner standard (`docs/runner-standard.md`): organization-level runner groups per product, build and deploy runner rules, and the current adoption state.
 
 ## 0.10.0 (2026-12-04)

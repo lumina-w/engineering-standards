@@ -135,17 +135,30 @@ it is never committed, pasted into a chat with an agent, or stored in a file.
 
 1. Create the group if it does not exist (organization settings, Actions,
    Runner groups), with the repository access, public repository setting and
-   workflow allowlist of the table above.
-2. On the VPS, as root: create the system user and the install directory.
-3. As that user, download the runner release, verify its checksum, and run
-   `config.sh` with `--url https://github.com/lumina-w`, `--runnergroup
-   <group>`, `--name <name>` and, for a deploy runner, `--no-default-labels
-   --labels <product>-vps`. Take the token from organization settings, Actions,
-   Runners, New runner.
-4. Install and start the service with `svc.sh install <user>` and `svc.sh
-   start`, then add `MemoryMax` and `CPUQuota` to the unit.
-5. Confirm the runner shows as online in its group, then point the workflows
+   workflow allowlist of the table above. A workflow can only be allowlisted
+   on a ref where its file exists.
+2. Copy `runners/register-deploy-runner.sh` of this repo to the VPS and run it
+   as root, for example
+   `bash register-deploy-runner.sh --product lumina-os --docker`. It creates
+   the system user and the install directory, downloads the latest runner
+   release and checks its SHA-256, asks for the registration token without
+   echoing it (organization settings, Actions, Runners, New runner),
+   registers the runner in `<product>-deploy` with the single label
+   `<product>-vps`, installs the systemd service and sets `MemoryMax` and
+   `CPUQuota` (`--memory-max`, `--cpu-quota`).
+3. To move an existing runner to this standard, run it on the runner's current
+   directory and user with `--reconfigure`. Add `--keep-default-labels` while
+   workflows still ask for `[self-hosted, <product>-vps]`, then remove the old
+   runner entry from GitHub.
+4. Confirm the runner shows as online in its group, then point the workflows
    at it.
+
+Build runners are not registered by hand: a listener on the build host
+(`gha-listener-lumina-w.service`, system user `gha-runner`, rootless Docker)
+creates one just-in-time runner per job in a `--rm` container with no volumes,
+no host Docker socket, `cap-drop ALL` and `no-new-privileges`. A product build
+runner is a second listener of that kind registering into `<product>-build`
+with the labels `[self-hosted, build, <product>]`.
 
 ## Adoption
 
@@ -154,9 +167,11 @@ each repo's `dev`:
 
 | Item | Current | Target |
 |---|---|---|
-| `terracore-vps` | repository-level runner of `terracore-back`, labels `[self-hosted, terracore-vps]` | organization runner in `terracore-deploy`, label `terracore-vps` only |
-| `okroot-vps` | organization runner in group `okroot` (allowlist set) | rename the group to `okroot-deploy` |
-| `lumina-os` deploy | `cd.yml` deploys over SSH from `ubuntu-latest` | `lumina-os-vps` in `lumina-os-deploy` |
+| Group `terracore-deploy` | created, `terracore-back`, allowlist `deploy-on-dispatch.yml` on `dev`, `stg` and `main` | done |
+| `terracore-vps` | still the repository-level runner of `terracore-back` (user `gh-runner`, labels `[self-hosted, terracore-vps]`) | re-registered into `terracore-deploy` with `--reconfigure --keep-default-labels`, then `runs-on: [terracore-vps]` and no default labels |
+| Group `okroot-deploy` | renamed from `okroot`, runner `okroot-vps` | done |
+| Group `lumina-os-deploy` | created, `luminaw-os-back`, allowlist `cd.yml` on `stg` (`main` has no `cd.yml` yet) | add `main` when `cd.yml` reaches it |
+| `lumina-os-vps` | not installed; `cd.yml` deploys over SSH from `ubuntu-latest` | installed with `--docker`, then the deploy job moves to it |
 | `mikairo` deploy | no deploy runner | `mikairo-vps` in `mikairo-deploy` when Mikairo deploys |
-| Build runner | one ephemeral runner for the whole organization, `[self-hosted, build, lumina-w]`, group `Default`, one job at a time | one `<product>-build` group per product |
-| Public repos on the build runner | `terracore-docs`, `terracore-page`, `okroot-docs`, `okroot-page`, `mikairo-docs`, `mikairo-page`, `luminaw-docs`, `luminaw-page`: their runs queue forever | `ubuntu-latest` while public |
+| Build runners | one listener for the whole organization, `[self-hosted, build, lumina-w]`, group `Default`, one job at a time, no public repo can use it | one `<product>-build` group and listener per product, when the product's repos become private |
+| Public repos on the build runner | `terracore-docs`, `terracore-page`, `okroot-docs`, `okroot-page`, `mikairo-docs`, `mikairo-page`, `luminaw-docs`, `luminaw-page` moved to `ubuntu-latest` (PRs of 2026-12-04) | done |
