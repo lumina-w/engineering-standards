@@ -84,7 +84,7 @@ Layer 2 needs `jq`.
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,
   `ci`, `chore`, `revert`.
 - Scopes: `api`, `ui`, `db`, `auth`, `ci`, `deploy`, `docs`, `config`,
-  `tests`, `security`, `deps`, `core`, `seo`, `a11y`, `billing`.
+  `tests`, `security`, `deps`, `core`, `seo`, `a11y`, `billing`, `release`.
 - Header of 72 characters at most, not counting a trailing ` (#<number>)`
   (see below). Body line length is not limited.
 - The git hook checks the same format (plus lowercase after `: ` and no
@@ -129,7 +129,8 @@ pattern before counting. Nothing else about the header changes: a
 
 `billing` was added as a scope in 0.2.0: terracore-back already had a commit
 with it (`fix(billing): ...`), which failed lint when it reached `stg` and
-`main`.
+`main`. `release` was added in 0.17.0 for the `chore(release): vX.Y.Z` PR
+that the release workflows open.
 
 ### Branches (`hooks/`)
 

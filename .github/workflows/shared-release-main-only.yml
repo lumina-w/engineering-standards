@@ -32,13 +32,27 @@ on:
       runner-label:
         type: string
         default: ''
+      changelog-file:
+        description: 'Changelog the release PR prepends the new section to. Empty skips the changelog.'
+        type: string
+        default: 'CHANGELOG.md'
+      version-file:
+        description: 'JSON file whose top-level "version" the release PR sets (package-lock.json next to a package.json is updated too). Empty skips it.'
+        type: string
+        default: 'package.json'
     secrets:
       PROMOTE_TOKEN:
+        required: false
+      RELEASE_APP_PRIVATE_KEY:
+        description: 'Private key of the lumina-w-release GitHub App (client id in the RELEASE_APP_CLIENT_ID variable). Without it no release PR is opened.'
         required: false
     outputs:
       tag:
         description: 'The created tag, e.g. v5.0.0. Empty when nothing was released.'
         value: ${{ jobs.release.outputs.tag }}
+      release-pr:
+        description: 'URL of the chore(release) pull request. Empty when none was opened.'
+        value: ${{ jobs.release.outputs.release-pr }}
 
 permissions: {}
 
@@ -57,6 +71,7 @@ jobs:
       pull-requests: read
     outputs:
       tag: ${{ steps.publish.outputs.tag }}
+      release-pr: ${{ steps.pr.outputs.url }}
     steps:
       - name: Check the repo is main-only
         env:
@@ -222,3 +237,112 @@ jobs:
             fi
             echo "Moved $MAJOR to $TAG." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # The release PR is opened with the lumina-w-release GitHub App: a PR
+      # opened with the workflow token would not trigger the required checks,
+      # and the App, unlike a personal token, belongs to no one. Its title is
+      # a chore, so merging it releases nothing and the loop ends there.
+      - name: Check the release app key
+        id: app-key
+        if: steps.publish.outputs.tag != ''
+        env:
+          KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          CLIENT_ID: ${{ vars.RELEASE_APP_CLIENT_ID }}
+        run: |
+          if [ -n "$KEY" ] && [ -n "$CLIENT_ID" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::RELEASE_APP_PRIVATE_KEY or RELEASE_APP_CLIENT_ID is missing; the chore(release) PR is not opened. Update the changelog and the version file by hand."
+          fi
+
+      - name: Get a release app token
+        id: app-token
+        if: steps.app-key.outputs.present == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Write the changelog section and the version
+        id: files
+        if: steps.app-token.outputs.token != ''
+        shell: python
+        env:
+          TAG: ${{ steps.publish.outputs.tag }}
+          NOTES: ${{ steps.compute.outputs.notes }}
+          CHANGELOG: ${{ inputs.changelog-file }}
+          VERSION_FILE: ${{ inputs.version-file }}
+        run: |
+          import datetime
+          import json
+          import os
+          import re
+
+          tag = os.environ["TAG"]
+          version = tag[1:]
+          changed = []
+          notes = open(os.environ["NOTES"]).read().strip()
+          heading = f"## {version} ({datetime.date.today().isoformat()})"
+
+          path = os.environ["CHANGELOG"]
+          if path:
+              text = open(path).read() if os.path.exists(path) else "# Changelog\n"
+              # A hand-written Unreleased section becomes the new version's
+              # section; the generated notes follow it.
+              unreleased = re.search(r"^## Unreleased[ \t]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+              if unreleased:
+                  body = unreleased.group(1).strip()
+                  section = f"{heading}\n\n{body}\n\n{notes}\n\n" if body else f"{heading}\n\n{notes}\n\n"
+                  text = text[:unreleased.start()] + section + text[unreleased.end():]
+              else:
+                  first = re.search(r"^## ", text, re.M)
+                  at = first.start() if first else len(text)
+                  prefix = text[:at].rstrip("\n") + "\n\n"
+                  text = prefix + f"{heading}\n\n{notes}\n\n" + text[at:]
+              open(path, "w").write(text.rstrip("\n") + "\n")
+              changed.append(path)
+
+          path = os.environ["VERSION_FILE"]
+          if path and os.path.exists(path):
+              candidates = [path]
+              if os.path.basename(path) == "package.json":
+                  lock = os.path.join(os.path.dirname(path), "package-lock.json")
+                  if os.path.exists(lock):
+                      candidates.append(lock)
+              for name in candidates:
+                  data = json.load(open(name))
+                  data["version"] = version
+                  if name.endswith("package-lock.json") and "" in data.get("packages", {}):
+                      data["packages"][""]["version"] = version
+                  open(name, "w").write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+                  changed.append(name)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"changed={' '.join(changed)}\n")
+
+      - name: Open the release PR with auto-merge
+        id: pr
+        if: steps.files.outputs.changed != ''
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.publish.outputs.tag }}
+          CHANGED: ${{ steps.files.outputs.changed }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          branch="chore/release-$(printf '%s' "$TAG" | tr '.' '-')"
+          bot_id=$(gh api "users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          read -ra files <<< "$CHANGED"
+          git add -- "${files[@]}"
+          git commit -m "chore(release): $TAG" -m "Changelog section and version file of the $TAG release."
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" "HEAD:refs/heads/$branch"
+          url=$(gh pr create --base main --head "$branch" --title "chore(release): $TAG" \
+            --body "Adds the $TAG section to the changelog and sets the version file. Opened by the release workflow; it merges itself once the required checks pass.")
+          gh pr merge "$url" --merge --auto
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Release PR: $url" >> "$GITHUB_STEP_SUMMARY"
