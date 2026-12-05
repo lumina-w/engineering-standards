@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.4 (2026-12-05)
+
+- `docs/claude-git-flow.md`: the `dev -> stg` promotion merges only when every check on its head is green, as `shared-promote-dev-to-stg.yml` does since 0.12.0; it said "once the required checks pass".
+
 ## 0.17.3 (2026-12-05)
 
 - `runners/image-runner/listener.sh` only waits 5 minutes when the runner container fails within 30 s. A runner that exits 0 ran its job, however short, so the next one is registered at once; before, every short job left the slot without a runner for 5 minutes and private repo CI queued for hours.
