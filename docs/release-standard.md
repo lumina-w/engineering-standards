@@ -14,9 +14,9 @@ a workflow by hand.
   [`rules/environments.json`](../rules/environments.json). The
   [Versioning Standard](engineering-standard/versioning-standard.md) defines
   what else is versioned (images, APIs, libraries, schema, configuration).
-- **Does not apply to** `lumina-w/agents` and `lumina-w/dev-standards`. They are
-  consumed by tag, and keep their own tag-only process in their `CONTRIBUTING.md`
-  (`vX.Y.Z` on `main`, no GitHub release).
+- **Main-only repositories** (`lumina-w/agents` and
+  `lumina-w/engineering-standards`) release automatically too, from their
+  single branch: see [Main-only repositories](#main-only-repositories).
 
 ## Tag and release
 
@@ -89,6 +89,14 @@ workflow.
    `vX.Y.Z-rc.N`; the release on `main` adds the `vX.Y.Z` tag to the same
    digest instead of building a new one.
 
+- **Pages, documentation sites and libraries** have no `stg` environment but
+  do have the `stg` branch. A promotion to `stg` still creates the
+  `vX.Y.Z-rc.N` pre-release; it is simply not deployed anywhere.
+- **A promotion with no versionable change** (only `docs`, `chore`, `ci` and
+  similar) creates no version and is still deployed. Its image carries only
+  the commit SHA, and the health endpoint and `/version.json` report the
+  previous version with the new commit.
+
 Exceptions to automation:
 
 - **Libraries** published to a package registry (the UI libraries) release
@@ -107,6 +115,34 @@ on `main` is `v1.0.0`, and the pre-releases on `stg` before it are
 production on a `0.x` version moves to `v1.0.0` with its next release on
 `main`. After that, the table above applies; no repository publishes a new
 `0.x` version.
+
+### Main-only repositories
+
+`lumina-w/agents` and `lumina-w/engineering-standards` have no `dev` or
+`stg`. Every merge into `main` runs the same computation over the PR titles
+merged since the previous tag and, if a change is versionable, creates the tag
+`vX.Y.Z` and its release, then opens the `chore(release): vX.Y.Z` PR with the
+changelog and the version file, with auto-merge. There are no pre-releases.
+Nobody bumps a version in the PR that makes the change. Callers of the shared
+workflows in this repository pin the exact `vX.Y.Z` and Renovate proposes the
+upgrade; in `lumina-w/agents` the workflow also moves the major tag (`v4`)
+that the AI agent callers pin, the one tag that is allowed to move.
+
+### Hotfix
+
+There are no hotfix branches. An urgent fix follows the same path,
+`dev -> stg -> main`, only faster: a PR into `dev`, then the promotions, with
+`stg` running it before `main`. The workflow refuses a release on `main` that
+did not pass through `stg`, so a commit made straight on `main` cannot ship.
+
+### Rollback
+
+A rollback redeploys the image of the previous version by its tag (its
+recorded digest). It creates no version and moves no tag. The fix then goes
+forward as a new PATCH version through the normal path. A rollback across a
+schema migration relies on the expand and contract split of the
+[Versioning Standard](engineering-standard/versioning-standard.md): the previous
+image must still run on the current schema.
 
 ## Changelog
 
@@ -131,7 +167,8 @@ production on a `0.x` version moves to `v1.0.0` with its next release on
 ## What the workflow enforces
 
 - The computed version is valid semantic versioning and its tag does not exist
-  yet. Tags are immutable: never moved, never deleted.
+  yet. Version tags are immutable: never moved, never deleted. The only tag
+  that moves is the major tag of `lumina-w/agents`.
 - A release on `main` matches the last pre-release on `stg`; if `main` received
   a commit that never reached `stg`, the release fails.
 - If a check fails, nothing is created. A bad release is fixed with a new
@@ -139,9 +176,18 @@ production on a `0.x` version moves to `v1.0.0` with its next release on
 
 ## Permissions and security
 
-- The caller job grants `contents: write` and `pull-requests: write` (for the
-  changelog PR) and nothing else. The workflow uses the repo's own
-  `GITHUB_TOKEN`: no personal token and no organization secret.
+- The caller job grants `contents: write` and `pull-requests: write` and
+  nothing else. Tags and releases use the repo's own `GITHUB_TOKEN`.
+- Pull requests (the changelog PR and the `versions.json` PR in the
+  product's documentation repository) are opened with a token of the
+  organization's GitHub App, **Lumina W Release** (`lumina-w-release`),
+  created with `actions/create-github-app-token` from the organization
+  variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY`.
+  The app holds only `contents: write`, `pull-requests: write` and
+  `metadata: read`. Two reasons: `GITHUB_TOKEN` cannot write to another
+  repository, and a PR it opens does not start CI, so its required checks
+  would never run and auto-merge would never fire.
+- No personal token is used.
 - Only a push to `stg` or `main` creates a version, and only the owner
   promotes to `main`.
 - Every input goes through `env:`, never straight into a `run:` script.
