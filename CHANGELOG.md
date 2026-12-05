@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1 (2026-12-05)
+
+- Workflow catalog rewritten as an inventory with a status per workflow (released, gap, legacy, planned): adds `automerge-main.yml`, `shared-release-main-only.yml`, this repository's own workflows and the planned automatic release of the flow repos, `check-environment` and OpenAPI contract check; marks `shared-release.yml` legacy, the design system release as still `main`-only, the host installs of the Node CI workflows and the optional, `CRITICAL`-only Trivy scan as gaps, and the missing release changelog PR as a gap; `repo-sync.yml` is no longer described as manual only.
+
 ## 0.13.0 (2026-12-05)
 
 - engineering-standards releases itself: when CI passes on a push to `main` whose `package.json` version has no tag yet, `release.yml` tags that commit, creates the GitHub release and dispatches `repo-sync.yml` from the tag with `dry_run: false`. No manual tag or release run any more.
