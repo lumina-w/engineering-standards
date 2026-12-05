@@ -204,7 +204,9 @@ The `dev -> stg -> main` chain, each branch's protection and merge method,
 the required checks, and the repo settings the flow depends on (auto-merge,
 delete-head-branches, allowed merge methods per branch). This repo's
 `repo-sync.yml` reads this file from the release tag it is dispatched from and
-applies it to every managed repo; nothing here runs on its own.
+applies it to every managed repo; nothing here applies on its own. A daily
+dry run compares the latest release of this file with every managed repo and
+reports differences in an issue, without changing anything.
 
 Two things worth knowing before reading it:
 

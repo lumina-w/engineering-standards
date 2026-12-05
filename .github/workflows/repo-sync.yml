@@ -1,11 +1,17 @@
 # Applies this repo's rules/flow.json to every repo listed in
 # .github/repo-sync.config.yml: branch protection (required checks, the
 # up-to-date requirement, review count, deletion/force-push) and the
-# repo-level merge settings. Manual only, per flow.json's own $comment
-# ("nothing here runs on its own"): a person triggers it, never a schedule
-# or push. Dispatch it from a release tag
-# (`gh workflow run repo-sync.yml --ref vX.Y.Z`) so the flow.json it applies
-# is a released one; the checkout reads rules/flow.json at that ref.
+# repo-level merge settings. Applying is manual only, per flow.json's own
+# $comment ("nothing here runs on its own"): a person triggers it. Dispatch it
+# from a release tag (`gh workflow run repo-sync.yml --ref vX.Y.Z`) so the
+# flow.json it applies is a released one; the checkout reads rules/flow.json
+# at that ref.
+#
+# Drift check: a daily schedule runs the same plan as a dry run against the
+# flow.json of the latest release tag, compares it with each repo's live
+# settings and protection, and keeps one issue in this repo up to date
+# ("repo-sync: drift detected"): opened or updated while something differs,
+# closed when nothing does. The schedule never writes to a managed repo.
 #
 # Detection, not assumption. For each repo and branch this reads that
 # branch's own .github/workflows/*.yml and checks which shared workflows
@@ -66,6 +72,8 @@
 name: Sync branch protection from flow.json
 
 on:
+  schedule:
+    - cron: '0 12 * * *'  # 07:00 in Bogota
   workflow_dispatch:
     inputs:
       repos:
@@ -79,6 +87,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: repo-sync
@@ -102,7 +111,7 @@ jobs:
       - name: Check out engineering-standards at the dispatched ref
         uses: actions/checkout@v7
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Resolve target repos
         id: repos
@@ -130,15 +139,27 @@ jobs:
           fi
           echo "Targets: $(jq -c . "$RUNNER_TEMP/target-repos.json")"
 
-      - name: Read flow.json from the checkout
+      # The schedule runs from main, so it reads flow.json from the latest
+      # release tag instead: drift is measured against released policy only.
+      - name: Read flow.json
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          jq . rules/flow.json > "$RUNNER_TEMP/flow.json"
+          if [ "$EVENT" = "schedule" ]; then
+            tag=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+            echo "Policy: rules/flow.json at $tag"
+            git show "$tag:rules/flow.json" | jq . > "$RUNNER_TEMP/flow.json"
+          else
+            echo "Policy: rules/flow.json at $GITHUB_REF_NAME"
+            jq . rules/flow.json > "$RUNNER_TEMP/flow.json"
+          fi
 
       - name: Plan and apply
+        id: plan
         env:
           GH_TOKEN: ${{ secrets.BRANCH_PROTECTION_TOKEN }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          DRY_RUN: ${{ github.event_name == 'schedule' || inputs.dry_run }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -146,6 +167,7 @@ jobs:
 
           RUNNER_TEMP = os.environ["RUNNER_TEMP"]
           DRY_RUN = os.environ["DRY_RUN"] == "true"
+          drift = []
           ORG = "lumina-w"
 
           flow = json.load(open(f"{RUNNER_TEMP}/flow.json"))
@@ -207,6 +229,35 @@ jobs:
                   raise RuntimeError(proc.stderr.strip() or f"gh api {path} failed")
               return json.loads(proc.stdout) if proc.stdout.strip() else None
 
+          def flag(value):
+              return bool((value or {}).get("enabled", False))
+
+          def protection_drift(current, payload):
+              if not current:
+                  return ["no branch protection"]
+              out = []
+              have = {c.get("context") for c in ((current.get("required_status_checks") or {}).get("checks") or [])}
+              want = {c["context"] for c in payload["required_status_checks"]["checks"]}
+              if want - have:
+                  out.append(f"missing checks: {', '.join(sorted(want - have))}")
+              if have - want:
+                  out.append(f"extra checks: {', '.join(sorted(have - want))}")
+              strict = bool((current.get("required_status_checks") or {}).get("strict", False))
+              if strict != payload["required_status_checks"]["strict"]:
+                  out.append(f"up-to-date requirement: {strict} (want {payload['required_status_checks']['strict']})")
+              if flag(current.get("enforce_admins")) != bool(payload["enforce_admins"]):
+                  out.append(f"enforce_admins: {flag(current.get('enforce_admins'))} (want {payload['enforce_admins']})")
+              have_pr = current.get("required_pull_request_reviews")
+              want_pr = payload["required_pull_request_reviews"]
+              if (have_pr is None) != (want_pr is None):
+                  out.append(f"pull request required: {have_pr is not None} (want {want_pr is not None})")
+              elif want_pr and have_pr.get("required_approving_review_count", 0) != want_pr["required_approving_review_count"]:
+                  out.append(f"approvals: {have_pr.get('required_approving_review_count', 0)} (want {want_pr['required_approving_review_count']})")
+              for key in ("allow_deletions", "allow_force_pushes"):
+                  if flag(current.get(key)) != payload[key]:
+                      out.append(f"{key}: {flag(current.get(key))} (want {payload[key]})")
+              return out
+
           def workflow_texts(repo, branch):
               entries = gh_api(f"repos/{ORG}/{repo}/contents/.github/workflows?ref={branch}", ok404=True)
               if not entries:
@@ -239,6 +290,14 @@ jobs:
                   "allow_rebase_merge": "rebase" in all_methods,
               }
               action = "dry-run" if DRY_RUN else "applied"
+              if DRY_RUN:
+                  try:
+                      live = gh_api(f"repos/{ORG}/{repo}") or {}
+                      diffs = [f"{k}: {live.get(k)} (want {v})" for k, v in repo_patch.items() if live.get(k) != v]
+                      if diffs:
+                          drift.append((repo, "(repo settings)", diffs))
+                  except RuntimeError as e:
+                      errors.append(f"{repo}: read repo settings: {e}")
               if not DRY_RUN:
                   try:
                       gh_api(f"repos/{ORG}/{repo}", method="PATCH", input_json=repo_patch)
@@ -330,6 +389,10 @@ jobs:
                       "allow_force_pushes": not cfg["restrict_force_push"],
                   }
                   action = "dry-run" if DRY_RUN else "applied"
+                  if DRY_RUN:
+                      diffs = protection_drift(current, payload)
+                      if diffs:
+                          drift.append((repo, branch, diffs))
                   if not DRY_RUN:
                       try:
                           gh_api(f"repos/{ORG}/{repo}/branches/{branch}/protection", method="PUT", input_json=payload)
@@ -354,6 +417,14 @@ jobs:
               for r in rows:
                   f.write(f"| {r['repo']} | {r['branch']} | {r['action']} | {r['detail']} |\n")
 
+          if DRY_RUN:
+              lines = ["| Repo | Branch | Differs from flow.json |", "|---|---|---|"]
+              lines += [f"| {r} | {b} | {'; '.join(d)} |" for r, b, d in drift]
+              report = "\n".join(lines) + "\n" if drift else ""
+              open(f"{RUNNER_TEMP}/drift.md", "w").write(report)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+                  f.write("\n## Drift\n\n" + (report or "None: every managed repo matches flow.json.\n"))
+
           # Also to the job log (the step summary has no REST endpoint, only
           # the run's own page), so a run's outcome can be read without a
           # browser.
@@ -365,3 +436,37 @@ jobs:
               print("Errors:\n" + "\n".join(errors), file=sys.stderr)
               sys.exit(1)
           PY
+
+      - name: Update the drift issue
+        if: github.event_name == 'schedule' && always() && steps.plan.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'repo-sync: drift detected'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PLAN: ${{ steps.plan.outcome }}
+        run: |
+          set -euo pipefail
+          number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          report="$RUNNER_TEMP/drift.md"
+          if [ "$PLAN" != "success" ] || [ ! -f "$report" ]; then
+            echo "The plan step failed; the issue is left as it is."
+            exit 0
+          fi
+          if [ -s "$report" ]; then
+            { echo "The daily repo-sync dry run found managed repos whose live settings differ from the latest released \`rules/flow.json\`. Nothing was changed."
+              echo
+              cat "$report"
+              echo
+              echo "Run: $RUN_URL"
+              echo
+              echo "To apply: \`gh workflow run repo-sync.yml --ref <latest tag> -f dry_run=false\` (dry run first, scoped with \`-f repos=\`)."
+            } > "$RUNNER_TEMP/body.md"
+            if [ -n "$number" ]; then
+              gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
+            else
+              gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "No drift on $(date -u +%F): every managed repo matches flow.json. $RUN_URL"
+          fi
