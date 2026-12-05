@@ -23,6 +23,7 @@ Last updated: 2026-12-04.
 |---|---|---|---|
 | GitHub-hosted | `ubuntu-latest` | one VM per job | Every job, unless a rule below sends it elsewhere |
 | Build runner | `[self-hosted, build, <product>]` | ephemeral: one single-use runner per job | CI of a private repo whose hosted minutes are not available |
+| Image runner | `[self-hosted, image, <product>]` | ephemeral: one single-use runner per job, with its own Docker engine | Jobs of a private repo that need Docker: building and testing images, `services:`, pushing to GHCR, `apt-get` |
 | Deploy runner | `<product>-vps` only (`--no-default-labels`) | persistent | Deploy jobs that act on the VPS in place |
 
 A job never runs on another product's runner.
@@ -48,7 +49,7 @@ One group per product and kind:
 
 | Group | Runners | Repository access | Public repositories | Workflow access |
 |---|---|---|---|---|
-| `<product>-build` | the product's build runners | the product's repos only | never | all workflows |
+| `<product>-build` | the product's build and image runners | the product's repos only | never | all workflows |
 | `<product>-deploy` | the product's deploy runner | the product's repos that deploy | only while the repo is public | the deploy workflows only, pinned to their refs (`.github/workflows/<file>.yml@refs/heads/stg` and `@refs/heads/main`, plus `dev` for a dispatch deploy) |
 
 - The `Default` group holds no runner.
@@ -78,12 +79,35 @@ One group per product and kind:
 
 - Ephemeral: one single-use runner per job, in a rootless container, with no
   Docker daemon, no `sudo` and only the tools of the runner image. A job that
-  needs `services:`, `container:`, a container action or `apt-get` stays on
-  `ubuntu-latest`.
+  needs `services:`, `container:`, a container action or `apt-get` goes to the
+  product's image runner (private repo) or `ubuntu-latest` (public repo).
 - Never used by a public repo. A fork pull request can change the workflow
   file, so a public repo with a build runner would run untrusted code on the
   VPS.
 - Holds no deploy secret and no write credential to the VPS.
+
+### Image runner
+
+- Ephemeral like the build runner, on the build host, never on a production
+  VPS. Each job gets a `--rm` container under the sysbox runtime with its own
+  Docker engine: `services:`, `docker build`, `docker run` and `apt-get`
+  (passwordless `sudo` inside the container) work as on `ubuntu-latest`.
+  Sysbox maps root inside the container to an unprivileged host user, so the
+  container needs neither `--privileged` nor the host's Docker socket, and the
+  inner engine dies with the job.
+- Takes only the jobs that need Docker: image build and test, image publish
+  to GHCR, e2e suites that install system packages. Everything else stays on
+  the build runner, which is cheaper.
+- Builds before deploy, never instead of it: the image runner pushes an image
+  to GHCR and the deploy runner only pulls it by digest. A production VPS never
+  builds.
+- Same visibility rule as the build runner: private repos only, through the
+  `<product>-build` group.
+- Holds no deploy secret. Pushing to GHCR uses the job's `GITHUB_TOKEN`.
+- Its listener runs as the system user `gha-image`, which is in the host's
+  `docker` group and therefore effectively root on the build host. That user
+  runs nothing but `listener.sh`; job code only runs inside the sysbox
+  containers.
 
 ### Capacity
 
@@ -98,7 +122,7 @@ One group per product and kind:
 | Repo visibility | CI and PR checks | Deploy jobs |
 |---|---|---|
 | Public | `ubuntu-latest` (free for public repos) | `<product>-vps`, with the workflow allowlist |
-| Private | `[self-hosted, build, <product>]` (hosted minutes are blocked by billing) | `<product>-vps`, with the workflow allowlist |
+| Private | `[self-hosted, build, <product>]` (hosted minutes are blocked by billing); jobs that need Docker on `[self-hosted, image, <product>]` | `<product>-vps`, with the workflow allowlist |
 
 A public repo whose workflows point at a build runner queues forever: the build
 groups do not accept public repositories. Changing a repo's visibility changes
@@ -116,6 +140,8 @@ all external contributors (`fork-pr-contributor-approval` =
 | Deploy runner name | `<product>-vps` | `terracore-vps` |
 | Deploy runner label | `<product>-vps`, the only label | `okroot-vps` |
 | Build runner labels | `self-hosted`, `build`, `<product>` | `[self-hosted, build, mikairo]` |
+| Image runner labels | `self-hosted`, `image`, `<product>` | `[self-hosted, image, mikairo]` |
+| Image runner unit | `image-runner-<product>-<slot>.service` | `image-runner-mikairo-1.service` |
 | System user | `<product>-runner` | `okroot-runner` |
 | Install directory | `/opt/actions-runner/<product>-<kind>` | `/opt/actions-runner/okroot-deploy` |
 | systemd unit | the one `svc.sh install` creates for that directory | |
@@ -160,6 +186,29 @@ no host Docker socket, `cap-drop ALL` and `no-new-privileges`. A product build
 runner is a second listener of that kind registering into `<product>-build`
 with the labels `[self-hosted, build, <product>]`.
 
+Image runners are installed by the owner with `runners/image-runner/install.sh`
+of this repo, as root on the build host, once per product:
+
+1. Create a token that may create organization runners (fine-grained PAT of
+   the organization with "Self-hosted runners: read and write", or an app
+   token with the same permission). Put it in a file only root can read, for
+   example `/etc/image-runner/<product>.token`. Never commit it or paste it
+   into a chat with an agent.
+2. The first time on a host, download the sysbox CE `.deb` for the host's
+   release and architecture from its GitHub releases and note its SHA-256.
+   Installing sysbox restarts the host's Docker daemon and stops every
+   container on the host; plan the window.
+3. Run
+   `bash install.sh --product <product> --group-id <id of <product>-build> --token-file /etc/image-runner/<product>.token --sysbox-deb <file> --sysbox-sha256 <sha> --allow-docker-restart`
+   (`--slots`, `--memory` and `--cpus` set the parallel jobs and the per-job
+   limits). It installs sysbox, creates `gha-image`, builds the runner image
+   and starts one `image-runner-<product>-<slot>.service` per slot.
+4. Confirm `img-<product>-*` runners appear as online in `<product>-build`,
+   then point the Docker jobs at `[self-hosted, image, <product>]`.
+
+Replicating it for another product is steps 1, 3 and 4 with that product's
+slug and group; sysbox is installed once per host.
+
 ## Adoption
 
 State on 2026-12-04, from the organization's runner API and the workflows on
@@ -174,4 +223,5 @@ each repo's `dev`:
 | `lumina-os-vps` | not installed; `cd.yml` deploys over SSH from `ubuntu-latest` | installed with `--docker`, then the deploy job moves to it |
 | `mikairo` deploy | no deploy runner | `mikairo-vps` in `mikairo-deploy` when Mikairo deploys |
 | Build runners | one listener for the whole organization, `[self-hosted, build, lumina-w]`, group `Default`, one job at a time, no public repo can use it | one `<product>-build` group and listener per product, when the product's repos become private |
+| Image runners | none | `mikairo` first (its back and front build and test images), then the other products as their repos become private |
 | Public repos on the build runner | `terracore-docs`, `terracore-page`, `okroot-docs`, `okroot-page`, `mikairo-docs`, `mikairo-page`, `luminaw-docs`, `luminaw-page` moved to `ubuntu-latest` (PRs of 2026-12-04) | done |
