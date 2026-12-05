@@ -8,6 +8,8 @@
 #
 # Idempotent: rerun it to change limits or slots. The token file must already
 # exist (mode 600); this script never asks for or prints the token.
+# The sysbox package refuses to configure while any container exists, even a
+# stopped one: remove them first (docker compose down keeps named volumes).
 # Installing sysbox restarts the host's Docker daemon, which stops every
 # running container on the host; --allow-docker-restart acknowledges that.
 set -euo pipefail
@@ -47,6 +49,20 @@ if ! command -v sysbox-runc >/dev/null; then
   apt-get install -y "$sysbox_deb"
 fi
 docker info --format '{{json .Runtimes}}' | jq -e 'has("sysbox-runc")' >/dev/null || { echo "Docker does not list the sysbox-runc runtime." >&2; exit 1; }
+
+# Ubuntu's AppArmor profile for fusermount3 only allows FUSE mounts under a few
+# paths, and sysbox-fs mounts under /var/lib/sysboxfs: without this rule every
+# sysbox container fails with "fusermount3: mount failed: Permission denied".
+if [ -f /etc/apparmor.d/fusermount3 ]; then
+  rule='mount fstype=@{fuse_types} -> /var/lib/sysboxfs/**/,'
+  if ! grep -qF "$rule" /etc/apparmor.d/local/fusermount3 2>/dev/null; then
+    mkdir -p /etc/apparmor.d/local
+    printf '%s\n%s\n' "$rule" 'umount /var/lib/sysboxfs/**/,' >> /etc/apparmor.d/local/fusermount3
+    apparmor_parser -r /etc/apparmor.d/fusermount3
+  fi
+fi
+docker run --rm --runtime=sysbox-runc alpine:3 true \
+  || { echo "A sysbox container does not start; see journalctl -u sysbox-fs." >&2; exit 1; }
 
 # 2. System user: in the docker group it is effectively root on this host, so
 #    it runs nothing but the listener; jobs run inside sysbox containers.

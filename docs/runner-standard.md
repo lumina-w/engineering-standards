@@ -191,18 +191,24 @@ of this repo, as root on the build host, once per product:
 
 1. Create a token that may create organization runners (fine-grained PAT of
    the organization with "Self-hosted runners: read and write", or an app
-   token with the same permission). Put it in a file only root can read, for
-   example `/etc/image-runner/<product>.token`. Never commit it or paste it
-   into a chat with an agent.
+   token with the same permission), with repository access "Public
+   repositories" and no repository permission. GitHub cannot scope it to one
+   runner group, so one token serves every product on the host: put it in a
+   file only root can read, `/etc/image-runner/lumina-w.token`. Never commit it
+   or paste it into a chat with an agent.
 2. The first time on a host, download the sysbox CE `.deb` for the host's
    release and architecture from its GitHub releases and note its SHA-256.
-   Installing sysbox restarts the host's Docker daemon and stops every
-   container on the host; plan the window.
+   Installing sysbox restarts the host's Docker daemon, and the package
+   refuses to configure while any container exists, even a stopped one: back
+   up their data, `docker compose down` them (named volumes survive) and bring
+   them back up after step 3. Plan the window.
 3. Run
-   `bash install.sh --product <product> --group-id <id of <product>-build> --token-file /etc/image-runner/<product>.token --sysbox-deb <file> --sysbox-sha256 <sha> --allow-docker-restart`
+   `bash install.sh --product <product> --group-id <id of <product>-build> --token-file /etc/image-runner/lumina-w.token --sysbox-deb <file> --sysbox-sha256 <sha> --allow-docker-restart`
    (`--slots`, `--memory` and `--cpus` set the parallel jobs and the per-job
-   limits). It installs sysbox, creates `gha-image`, builds the runner image
-   and starts one `image-runner-<product>-<slot>.service` per slot.
+   limits). It installs sysbox, lets sysbox-fs mount FUSE under
+   `/var/lib/sysboxfs` in Ubuntu's `fusermount3` AppArmor profile, checks that
+   a sysbox container starts, creates `gha-image`, builds the runner image and
+   starts one `image-runner-<product>-<slot>.service` per slot.
 4. Confirm `img-<product>-*` runners appear as online in `<product>-build`,
    then point the Docker jobs at `[self-hosted, image, <product>]`.
 
