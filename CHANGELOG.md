@@ -1,11 +1,16 @@
 # Changelog
 
-## 0.19.1 (2026-12-05)
+## 0.19.2 (2026-12-05)
 
 - Docs: README records which product repos carry the agent standard and the
-  shared git flow copy, and from which tag; ROADMAP records the progress of
-  the shared workflow migration and the remaining agent standard rollout
-  (seven repos, then the layer 2 hooks). No rule or workflow changes.
+  shared git flow copy, from which tag and through which PRs; ROADMAP adds
+  the remaining agent standard rollout (seven repos, then the layer 2
+  hooks). No rule or workflow changes.
+
+## 0.19.1 (2026-12-05)
+
+- `ROADMAP.md`: the caller migration off `lumina-w/agents` is recorded with each repo's state (14 repos migrated, terracore-back, terracore-front and the four Mikairo repos still on `agents@v4`), and a new item lists what the first release propagation run left pending: the dev agent ignores the adoption issues until `lumina-w-release[bot]` is in `AGENT_TRUSTED_BOTS`, older upgrade PRs are not closed, and package consumers and copied texts are not upgraded.
+- `docs/shared-workflows.md`: release propagation documents that the dev agent needs `lumina-w-release[bot]` in `AGENT_TRUSTED_BOTS` to act on the adoption issues.
 
 ## 0.19.0 (2026-12-05)
 
