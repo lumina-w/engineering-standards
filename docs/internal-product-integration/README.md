@@ -5,7 +5,7 @@ Approved on 2026-12-01.
 
 | File | What it is |
 |---|---|
-| [`standard.md`](standard.md) | The Internal Product Integration Standard (LW-STD-IPI) 1.3.1: requirements MUST, SHOULD and MAY. |
+| [`standard.md`](standard.md) | The Internal Product Integration Standard (LW-STD-IPI) 1.4.0: requirements MUST, SHOULD and MAY. |
 | Commercial model | Normative, internal: commercial definitions, normalization rules and indicator formulas. Lives with Lúmina OS's internal documentation: `docs/ipi-program/commercial-model.md` in `lumina-w/luminaw-os-back`. |
 | [`data-governance.md`](data-governance.md) | Normative: four-tier data classification, purpose, governance rules, retention, legal requirements. |
 | [`threat-model.md`](threat-model.md) | STRIDE threat model of the architecture on the shared VPS. |
@@ -19,13 +19,13 @@ Approved on 2026-12-01.
 |---|---|---|
 | Service authentication | Short-lived JWT client assertion signed by Lúmina OS (EdDSA or ES256), audience per product and environment, scopes, single-use `jti` | ADR-004, standard 5.1 |
 | Network isolation | Three layers: a private network per product on the shared VPS (`luminaw-os-<product>`, the shared edge denies `/internal/` publicly), a dedicated proxy location allowing only that subnet, and the application assertion | ADR-005, ADR-013, standard 5.3 |
-| Environments | The internal API runs only between production environments; staging has no integrations | ADR-013, standard 5.5 |
+| Environments | The internal API runs `stg` to `stg` with seeded data and `prod` to `prod`, each with its own network and keys; `local` and `dev` only run the contract tests | ADR-013 (amended 2026-12-05), standard 5.5 |
 | Integration contract | `/internal/commercial/v1`, read-only, contract-first with checksummed copies | ADR-003, ADR-011, contract |
 | Data authorized for sharing | Opaque ids, commercial facts, daily aggregates; no domain, health or B2C personal data; organization billing contact only under `commercial.contacts:read` | ADR-007, standard 6.5 |
 | Synchronization | Lúmina OS pulls a transactional outbox every 5 minutes, hourly incremental and daily full reconciliation | ADR-002, ADR-008, standard 9 |
 | Storage in Lúmina OS | Own database, facts keyed by product and external id, immutable event copy, versioned indicators | ADR-010, ADR-012, standard 10 |
 | Security controls | Standard section 5 (producers) and section 10 (Lúmina OS) | standard 5, 10 |
-| Versioning | Semver for the standard and the contract; MAJOR in the URL path; 6 months of overlap | standard 3 |
+| Versioning | Semver for the standard and the contract; MAJOR in the URL path; 6 months of overlap, an exception to the 90-day period of the Versioning Standard | standard 3 |
 | Money | Integer minor units plus ISO 4217; consolidated reporting in COP with the daily TRM | ADR-009 |
 | Pilot | Mikairo, then TerraCore, then OKRoot | standard 13 |
 | Commercial model | Internal; defined with Lúmina OS's documentation | ADR-014 and the commercial model, both in `docs/ipi-program/` of `lumina-w/luminaw-os-back` |
