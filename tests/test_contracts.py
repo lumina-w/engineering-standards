@@ -346,7 +346,9 @@ class StandardsTests(unittest.TestCase):
 
         The stubbed curl succeeds once and then fails, and the stubbed sleep
         records its argument and stops the listener, so the log shows the
-        first wait after the container exits.
+        first wait after the container exits. The stubbed docker records its
+        arguments and the RUNNER_JITCONFIG it was given.
+        Returns (sleep arguments, docker arguments, docker RUNNER_JITCONFIG).
         """
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -362,7 +364,11 @@ echo "$n" >"$count_file"
 [ "$n" -eq 1 ] || exit 22
 echo '{{"encoded_jit_config": "jit"}}'
 """,
-                'docker': f'#!/usr/bin/env bash\nexit {docker_status}\n',
+                'docker': f"""#!/usr/bin/env bash
+printf '%s\\n' "$@" >{tmp_path}/docker.args
+printf '%s' "${{RUNNER_JITCONFIG-unset}}" >{tmp_path}/docker.env
+exit {docker_status}
+""",
                 'sleep': f'#!/usr/bin/env bash\necho "$1" >>{log}\nkill -TERM "$PPID"\n',
             }
             for name, body in stubs.items():
@@ -382,13 +388,68 @@ echo '{{"encoded_jit_config": "jit"}}'
                 ['bash', str(ROOT / 'runners/image-runner/listener.sh')],
                 env=env, capture_output=True, text=True, timeout=30,
             )
-            return log.read_text().split()
+            return (
+                log.read_text().split(),
+                (tmp_path / 'docker.args').read_text().split('\n'),
+                (tmp_path / 'docker.env').read_text(),
+            )
 
     def test_image_listener_registers_next_runner_after_short_job(self):
-        self.assertEqual(self.run_image_listener_once(0), ['60'])
+        self.assertEqual(self.run_image_listener_once(0)[0], ['60'])
 
     def test_image_listener_backs_off_when_container_fails_at_once(self):
-        self.assertEqual(self.run_image_listener_once(125), ['300'])
+        self.assertEqual(self.run_image_listener_once(125)[0], ['300'])
+
+    def test_image_listener_keeps_jit_config_off_the_command_line(self):
+        _, args, jit_env = self.run_image_listener_once(0)
+        self.assertNotIn('jit', args)
+        self.assertIn('RUNNER_JITCONFIG', args)
+        self.assertEqual(jit_env, 'jit')
+
+    def test_image_entrypoint_passes_jit_config_to_runner_by_environment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            bin_dir = tmp_path / 'bin'
+            bin_dir.mkdir()
+            home = tmp_path / 'home'
+            home.mkdir()
+            stubs = {
+                'dockerd': '#!/usr/bin/env bash\nexit 0\n',
+                'docker': '#!/usr/bin/env bash\nexit 0\n',
+                'runuser': f"""#!/usr/bin/env bash
+printf '%s\\n' "$@" >{tmp_path}/runuser.args
+printf '%s|%s' "${{ACTIONS_RUNNER_INPUT_JITCONFIG-unset}}" "${{RUNNER_JITCONFIG-unset}}" >{tmp_path}/runuser.env
+""",
+            }
+            for name, body in stubs.items():
+                stub = bin_dir / name
+                stub.write_text(body)
+                stub.chmod(0o755)
+            # The entrypoint changes to the runner's home, which only exists
+            # in the image: point it at a temporary directory.
+            script = (ROOT / 'runners/image-runner/entrypoint.sh').read_text()
+            self.assertIn('cd /home/runner\n', script)
+            entrypoint = tmp_path / 'entrypoint.sh'
+            entrypoint.write_text(script.replace('cd /home/runner\n', f'cd {home}\n'))
+            env = {'PATH': f'{bin_dir}:/usr/bin:/bin', 'RUNNER_JITCONFIG': 'secret-jit'}
+            result = subprocess.run(
+                ['bash', str(entrypoint)], env=env,
+                capture_output=True, text=True, timeout=30,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            args = (tmp_path / 'runuser.args').read_text()
+            self.assertNotIn('secret-jit', args)
+            self.assertEqual(
+                (tmp_path / 'runuser.env').read_text(), 'secret-jit|unset',
+            )
+
+    def test_image_entrypoint_refuses_to_start_without_jit_config(self):
+        result = subprocess.run(
+            ['bash', str(ROOT / 'runners/image-runner/entrypoint.sh')],
+            env={'PATH': '/usr/bin:/bin'}, capture_output=True, text=True, timeout=30,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('RUNNER_JITCONFIG', result.stderr)
 
 if __name__ == '__main__':
     unittest.main()

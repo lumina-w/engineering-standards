@@ -38,9 +38,14 @@ while true; do
   echo "Starting $name"
   started=$(date +%s)
   status=0
+  # The JIT config holds the runner's private key. "-e NAME" without a value
+  # copies it from this process's environment, which other users of the host
+  # cannot read; as an argument it would be visible to all of them in ps.
+  export RUNNER_JITCONFIG="$jit"
   docker run --rm --name "$name" --runtime=sysbox-runc \
     --memory "$MEMORY" --cpus "$CPUS" --pids-limit 4096 \
-    "$IMAGE" "$jit" || status=$?
+    -e RUNNER_JITCONFIG "$IMAGE" || status=$?
+  unset RUNNER_JITCONFIG
   # A container that fails at once (broken runtime, bad image) must not loop:
   # each turn registers a runner in the organization. A runner that exits 0
   # ran its job, however short, so the next one is registered right away.
