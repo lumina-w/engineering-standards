@@ -1,5 +1,5 @@
 {
-  "$comment": "Single source for the dev -> stg -> main flow's branch and repo settings. lumina-w/agents' repo-sync workflow reads this file, pinned to a dev-standards tag, to apply the same branch protection and repo settings to every managed repo. Consumers must read it, never copy these values into their own files.",
+  "$comment": "Single source for the dev -> stg -> main flow's branch and repo settings. This repo's repo-sync workflow reads this file at the release tag it is dispatched from, to apply the same branch protection and repo settings to every managed repo. Consumers must read it, never copy these values into their own files.",
   "chain": [
     "dev",
     "stg",

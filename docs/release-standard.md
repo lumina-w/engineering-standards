@@ -1,8 +1,8 @@
 # Release standard
 
 How the Lúmina W product repos version and release. This is the canonical text:
-a reusable release workflow in [`lumina-w/agents`](https://github.com/lumina-w/agents)
-implements it, and each product repo calls that workflow from a short
+a reusable release workflow in this repo's `.github/workflows/` (moved here
+from `lumina-w/agents` on 2026-12-05) implements it, and each product repo calls that workflow from a short
 `release.yml` (see [Adoption](#adoption)).
 
 Last updated: 2026-12-05. Releases are automatic: nobody picks a version or runs
@@ -152,7 +152,7 @@ production on a `0.x` version moves to `v1.0.0` with its next release on
 
 A repo adopts the standard with a `release.yml` caller that runs on push to
 `stg` and `main` and pins the automatic release workflow of
-`lumina-w/agents`. That workflow replaces the manual `shared-release.yml@v4`,
+`lumina-w/engineering-standards`. That workflow replaces the manual `shared-release.yml@v4`,
 whose callers run on `workflow_dispatch`; because the trigger changes, it ships
-as a new major tag. Until a repo adopts it, its releases stay manual as
+as a separate workflow and a breaking release. Until a repo adopts it, its releases stay manual as
 `shared-release.yml@v4` defines.
