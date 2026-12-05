@@ -261,6 +261,19 @@ callers and Dependabot run from), `delete_branch_on_merge`, the allowed
 merge methods and `allow_auto_merge` (on when a branch of `flow.json` has
 `auto_merge.enabled`, which `automerge-dev.yml` needs).
 
+`main_only_repos` in the same config file lists the repos with no `dev` or
+`stg` (`agents`, `engineering-standards`, `wavival-coding-config`, `w-ui`,
+`mikairo-ui`, `.github`). For them it applies `rules/main-only.json` instead:
+`main` as the default branch, merge commits only, auto-merge allowed, and
+`main` protected (pull request with no approvals, administrators included, up
+to date before a merge, no force push or deletion). Required checks on `main`
+are the shared title, commit, secret scan and audit checks its workflows
+call, plus the checks it already requires that the policy does not manage. A
+main-only repo is protected even when it calls no shared workflow. A repo
+listed in both lists fails the run. When this repo's own workflows are read,
+the `shared-*.yml` definitions and `repo-sync.yml` are skipped: they name
+every check without calling any.
+
 `extra_required_checks` in the same config file adds, per repo and branch, a
 repo's own jobs that `flow.json` does not list (today `mikairo-back`'s
 `Types, Redis tests and coverage` and `Deploy scripts (...)` on `dev`). They

@@ -1,0 +1,29 @@
+{
+  "$comment": "Branch and repo settings of the main-only repos: shared libraries, standards, configuration and organization repos that have no dev or stg and integrate directly into main. The owner decided on 2026-12-05 that every repo is always protected: product repos (back, front, page, docs) follow flow.json with dev as their default branch; the repos in .github/repo-sync.config.yml main_only_repos follow this file with main as their default branch. repo-sync.yml applies it next to flow.json.",
+  "branch": "main",
+  "default_branch": "main",
+  "require_pull_request": true,
+  "required_approving_review_count": 0,
+  "require_branch_up_to_date": true,
+  "enforce_admins": true,
+  "restrict_deletion": true,
+  "restrict_force_push": true,
+  "required_checks": [
+    "pr-title / PR title (Conventional Commits)",
+    "commitlint / Conventional Commits",
+    "gitleaks / Secret scan (gitleaks)",
+    "audit / pip-audit",
+    "audit / bandit",
+    "audit / npm-audit",
+    "audit / pnpm-audit",
+    "analyze / analyze"
+  ],
+  "required_checks_note": "Each check here is required only when main's own workflows call the matching shared workflow, as in flow.json. main is the integration branch, so like dev it must be up to date before a merge. A repo's own jobs (its CI, the default CodeQL setup) are kept when main already requires them, or listed per repo in extra_required_checks under main.",
+  "repo_settings": {
+    "allowed_merge_methods": [
+      "merge"
+    ],
+    "delete_head_branches_on_merge": true,
+    "allow_auto_merge": true
+  }
+}
