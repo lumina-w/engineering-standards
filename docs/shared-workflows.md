@@ -245,7 +245,8 @@ before enabling it in branch protection.
 ### Repo sync
 
 The one workflow here that is not `on: workflow_call`: it runs directly in
-this repo, applied by a person through `workflow_dispatch`, and reaches
+this repo, applied on every release tag push (or by a person through
+`workflow_dispatch`), and reaches
 across the organization instead of being called by a single caller. It reads
 `rules/flow.json` from its own checkout, at the ref it is dispatched from
 (dispatch it from a release tag: `gh workflow run repo-sync.yml --ref
@@ -333,17 +334,21 @@ requirement, `enforce_admins`, the PR rule and approvals, deletions and force
 pushes. Branches the plan skips (shared workflows not wired up yet) are not
 drift. The result goes to one issue in this repo, `repo-sync: drift detected`:
 created or updated while something differs, closed with a comment when
-nothing does. The schedule never writes to a managed repo; applying stays a
-manual dispatch with `dry_run: false`. It needs `BRANCH_PROTECTION_TOKEN`
-like any run.
+nothing does. The schedule never writes to a managed repo. It needs
+`BRANCH_PROTECTION_TOKEN` like any run.
 
 **Change check.** The same dry run also starts at once, without waiting for
 the schedule, on a push to `main` that touches `rules/flow.json`,
-`.github/repo-sync.config.yml` or `repo-sync.yml`, and on every release tag
-push (`vX.Y.Z`). A push to `main` compares against `main`'s `rules/flow.json`
-and only writes the drift to the run summary, since that policy is not
-released yet; a tag push compares against the tag and updates the drift issue
-like the schedule. Neither ever writes to a managed repo. A dry run never calls a write API:
+`rules/main-only.json`, `.github/repo-sync.config.yml` or `repo-sync.yml`. It
+compares against `main`'s policy and only writes the drift to the run
+summary, since that policy is not released yet. Review it before releasing.
+
+**Release apply.** Every release tag push (`vX.Y.Z`) applies that tag's
+policy to every managed repo, with no dry run (owner decision of
+2026-12-05). The tag must be pushed with a token that starts workflows (a
+person, or `PROMOTE_TOKEN` in the release workflow): a tag created with the
+workflow token starts nothing. A manual dispatch with `dry_run: false` still
+applies it on demand. A dry run never calls a write API:
 it only prints, per repo and branch, the exact protection payload it would
 send, or why a branch was skipped, to the run summary. Review that output
 before a real run, and scope `repos` to one repo for the first one.
