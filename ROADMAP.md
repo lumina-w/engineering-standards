@@ -15,12 +15,25 @@ from each repo's `dev` (or `main` for main-only repos):
   okroot-front, okroot-page, okroot-docs, blog-w, luminaw-page, luminaw-docs,
   luminaw-os-back, luminaw-os-front, agents, `.github`,
   wavival-coding-config, w-ui. terracore-page and mikairo-ui call this repo
-  too, still on `v0.14.0`, with open upgrade PRs.
-- Still on `lumina-w/agents/...@v4`: terracore-back, terracore-front,
-  mikairo-back, mikairo-front, mikairo-page, mikairo-docs. Their migration
-  PRs are in progress in other sessions (the Mikairo ones wait for their
-  merge-policy PRs). Release propagation skips a repo until it calls this
-  one, so each repo needs this one manual PR and nothing after it.
+  too, still on `v0.14.0`, with open upgrade PRs. terracore-front migrated
+  to `v0.14.0` in terracore-front#283 and gets later releases through
+  propagation.
+- Migration PR open: mikairo-page#34.
+- Still on `lumina-w/agents/...@v4`: terracore-back (waits for
+  terracore-back#322, which rewrites the same workflows), mikairo-back
+  (waits for mikairo-back#57), mikairo-front and mikairo-docs (wait for
+  their merge-policy PRs, mikairo-front#44 and mikairo-docs#45, which change
+  the same `pr-title.yml` lines). Release propagation skips a repo until it
+  calls this one, so each repo needs this one manual PR and nothing after it.
+
+Each migration PR pins `v0.14.0`, the last release whose workflows behave
+like `agents@v4.21.0` (same inputs, secrets and job names, so the required
+check names do not change; `v0.15.0` makes Trivy block the Docker publish),
+moves the AI agent callers to `agents@v5`, and rewrites the docs and caller
+comments that named `lumina-w/agents` as the source. The repos migrated
+first got that docs pass in separate PRs (terracore-page#184,
+terracore-docs#60, okroot-back#106, okroot-front#105, okroot-page#70,
+blog-w#109).
 
 When no caller in the organization references the moved files, record it
 here and in `lumina-w/agents`' README; the `v4` tag of `agents` then stays as

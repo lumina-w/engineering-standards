@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.4 (2026-12-05)
+
+- Docs: `ROADMAP.md` records terracore-front as migrated off `lumina-w/agents`, the open mikairo-page migration PR, which PR each remaining repo waits for, why the migration PRs pin `v0.14.0`, and the docs pass that renamed `lumina-w/agents` to this repo in the repos migrated first. `docs/shared-workflows.md` no longer says every caller still points to `agents@v4`. No rule or workflow changes.
+
 ## 0.19.3 (2026-12-05)
 
 - `ROADMAP.md`: records the adoption of the container dependencies standard per repository (phase 1 merged and open PRs, phase 2 order and the okroot-back pilot) and what the pilot taught for the other repositories. No rule or workflow changes.
