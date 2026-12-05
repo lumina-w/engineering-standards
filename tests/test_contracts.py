@@ -243,6 +243,52 @@ class StandardsTests(unittest.TestCase):
             self.assertEqual(json.loads((work / 'package.json').read_text())['version'], '1.1.0')
             self.assertIn('changed=CHANGELOG.md package.json package-lock.json', (work / 'out').read_text())
 
+    def _propagate_functions(self):
+        workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()
+        block = workflow.split('id: propagate', 1)[1].split('run: |\n', 1)[1]
+        lines = []
+        for line in block.splitlines():
+            if line.strip() and not line.startswith(' ' * 10):
+                break
+            lines.append(line[10:])
+        code = {'__name__': 'propagate_release'}
+        exec('\n'.join(lines), code)
+        return code
+
+    def test_propagate_release_upgrades_refs_without_downgrading(self):
+        upgrade = self._propagate_functions()['upgrade']
+        text = (
+            'uses: lumina-w/engineering-standards/.github/workflows/shared-pr-title.yml@v0.14.0\n'
+            'uses: lumina-w/engineering-standards/.github/workflows/automerge-main.yml@8fc322d327bf9bd90b451a62b12b68bce7ecebd3\n'
+            'uses: lumina-w/engineering-standards/.github/actions/start-postgres@v0.20.0\n'
+            'uses: lumina-w/agents/.github/workflows/dev-agent.yml@v4\n')
+        result = upgrade(text, 'v0.18.0')
+        self.assertIn('shared-pr-title.yml@v0.18.0', result)
+        self.assertIn('automerge-main.yml@v0.18.0', result)
+        self.assertIn('start-postgres@v0.20.0', result)
+        self.assertIn('dev-agent.yml@v4', result)
+        self.assertEqual(upgrade(result, 'v0.18.0'), result)
+
+    def test_propagate_release_reads_the_changelog_and_repo_list(self):
+        functions = self._propagate_functions()
+        section, repo_list = functions['section'], functions['repo_list']
+        changelog = (
+            '# Changelog\n\n## 0.18.0 (2026-12-05)\n\n- BREAKING: x changes.\n\n'
+            '### Adoption\n\nSet `test-image-target: dev` where the repo has a dev stage.\n\n'
+            '## 0.17.2 (2026-12-05)\n\n- y\n')
+        notes, adoption, breaking = section(changelog, 'v0.18.0')
+        self.assertTrue(breaking)
+        self.assertEqual(adoption, 'Set `test-image-target: dev` where the repo has a dev stage.')
+        self.assertNotIn('0.17.2', notes)
+        self.assertEqual(section(changelog, 'v0.17.2')[1:], ('', False))
+        self.assertEqual(section(changelog, 'v9.9.9'), ('', '', False))
+        config = (ROOT / '.github/repo-sync.config.yml').read_text()
+        repos = repo_list(config, '')
+        self.assertIn('mikairo-back', repos)
+        self.assertIn('w-ui', repos)
+        self.assertNotIn('dev', repos)
+        self.assertEqual(repo_list(config, 'w-ui, okroot-back'), ['okroot-back', 'w-ui'])
+
     def test_main_only_release_computes_the_version(self):
         workflow = (ROOT / '.github/workflows/shared-release-main-only.yml').read_text()
         block = workflow.split('id: compute', 1)[1].split('run: |\n', 1)[1]
