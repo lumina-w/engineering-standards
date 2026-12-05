@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.3 (2026-12-05)
+
+- `ROADMAP.md`: records the adoption of the container dependencies standard per repository (phase 1 merged and open PRs, phase 2 order and the okroot-back pilot) and what the pilot taught for the other repositories. No rule or workflow changes.
+
 ## 0.19.2 (2026-12-05)
 
 - Docs: README records which product repos carry the agent standard and the
