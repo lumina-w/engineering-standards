@@ -20,6 +20,7 @@
 - Make releases automatic in the release standard: the version is computed from the PR titles that reach each branch, a promotion to `stg` publishes `vX.Y.Z-rc.N`, a promotion to `main` publishes `vX.Y.Z` on the same image digest, and the workflow writes the notes and opens the changelog PR. Only `1.0.0` stays an owner decision.
 - Add the image runner to the runner standard: ephemeral `[self-hosted, image, <product>]` runners with their own Docker engine under sysbox, for the Docker jobs of private repos, and `runners/image-runner/` to install them on the build host.
 - Add `docs/claude-instructions.md`, the canonical copy of the owner's global Claude Code instructions, read by the `lumina-w/agents` dev and QA agents before every run.
+- `docs/claude-instructions.md` holds a byte-for-byte copy of the owner's `~/.claude/CLAUDE.md` below a marker line, so `wavival-coding-config` can check the two copies mechanically instead of by hand.
 - Add the container dependencies standard (`docs/engineering-standard/container-dependencies-standard.md`): dependencies are installed once at image build from a lockfile, never at container start or per test run, and CI tests inside the built image with a layer cache.
 - Add `runners/register-deploy-runner.sh`, which registers or migrates a product deploy runner on the VPS at the organization level.
 - Add the runner standard (`docs/runner-standard.md`): organization-level runner groups per product, build and deploy runner rules, and the current adoption state.

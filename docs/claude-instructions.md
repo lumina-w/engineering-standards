@@ -14,37 +14,40 @@ How it applies to an agent in CI, where there is no chat:
 - A repo's own `CLAUDE.md` wins over this file for anything specific to that
   repo, as the first paragraph below says.
 
-Keep this file in sync with `~/.claude/CLAUDE.md` when either changes.
+Everything below the marker line is a byte-for-byte copy of
+`claude/CLAUDE.md` in `lumina-w/wavival-coding-config`, which that repo
+installs as `~/.claude/CLAUDE.md`. Change a rule here first, then copy it
+there; `check-instructions.sh` in that repo fails while the two differ.
 
----
+<!-- verbatim-copy-of: wavival-coding-config/claude/CLAUDE.md -->
 
-## Global instructions
+# Global Instructions
 
 Default rules for every repo. A project's own `CLAUDE.md` always takes precedence over this file.
 
-### Language
+## Language
 
 - Reply to me in chat in Spanish.
 - **Everything written into a repo is in English, no exceptions.** Names, comments, docstrings, commit messages (subject **and body**), PR titles and bodies, and repo docs.
 - The only boundary is the chat: chat is Spanish, the repository is English. Me talking to you in Spanish does not change the language of what you commit.
 - Single exception: end-user-facing text (UI copy, API error messages) follows whatever language the project's `CLAUDE.md` mandates. The comments around that text are still English.
 
-### Never use em-dashes
+## Never use em-dashes
 
 The em-dash (U+2014) is banned **everywhere**: chat replies, code, comments, UI copy (headings, labels, buttons, rendered text), commits, PRs and docs. Use a comma, colon, period or parentheses.
 
-### Response style
+## Response style
 
 - Get to the point. No filler, no obvious summaries of what you just did.
 - Do not list options you are not going to take. If there is a choice to make, give me your recommendation.
 - **Questions always go at the end of the message, never in the middle.** Structure every reply as two separate blocks: first one complete block with all the information, then one block with all the questions. Never interleave them.
 - **Never repeat** a question or a piece of information within the same message or across consecutive messages. Say each thing once.
 
-### Code comments
+## Code comments
 
 Only comment when it explains something the code does not say by itself. No comments that restate the next line.
 
-### Git: one branch per task
+## Git: one branch per task
 
 Every task lives on its own branch and in its own PR. Mixing two tasks on one branch makes the PR unreviewable and ties the fate of one to the other.
 
@@ -61,7 +64,7 @@ Every task lives on its own branch and in its own PR. Mixing two tasks on one br
 - Force-pushing any branch that maps to `main`/`master` always requires my explicit confirmation.
 - If creating the branch is impossible (no git repo, restricted environment), carry on with what you can and tell me why you could not.
 
-### Git: dev/stg/main flow (repos that use it)
+## Git: dev/stg/main flow (repos that use it)
 
 For repos that branch off a `dev` integration branch (branch names below are literal, not placeholders):
 
@@ -73,7 +76,7 @@ For repos that branch off a `dev` integration branch (branch names below are lit
 - **Every merge is a merge commit** (`gh pr merge --merge`, `--merge --auto`). Never squash, never rebase.
 - The full chain a change follows is `dev → stg → main`. A PR into `main` only comes from `stg`, and a PR into `stg` only from `dev`; the hook blocks `gh pr create` with any other head, and repos on this flow enforce it server-side too (`validate-pr-base.yml`), but do not rely on that as the only check.
 
-### Git: main-only repos
+## Git: main-only repos
 
 A repo with neither a `dev` nor a `stg` branch (for example `engineering-standards`, `agents`, `w-ui`, `wavival-coding-config`) has `main` as its integration branch:
 
@@ -81,7 +84,7 @@ A repo with neither a `dev` nor a `stg` branch (for example `engineering-standar
 - You may merge the PR yourself (`gh pr merge --merge`) or arm auto-merge (`--merge --auto`) once the checks you ran and the CI are green. No need to ask me first.
 - Check `git branch -r` for `origin/dev` or `origin/stg` before deciding which kind of repo you are in.
 
-#### Issue labels
+### Issue labels
 
 - `dev-ft-ready`: triggers the dev agent (GitHub Actions)
 - `testing-qa-ready`: triggers QA E2E (OpenClaw)
@@ -89,18 +92,18 @@ A repo with neither a `dev` nor a `stg` branch (for example `engineering-standar
 - `priority:critical` / `priority:high` / `priority:medium` / `priority:low`
 - `feature`, `bug`
 
-#### Issue templates (`.github/ISSUE_TEMPLATE/`)
+### Issue templates (`.github/ISSUE_TEMPLATE/`)
 
 1. **Bug Report** (`labels: bug`): Environment (dev/stg/prod), Steps to reproduce, Expected behavior, Actual behavior, Logs/screenshots (optional)
 2. **Feature / Task** (`labels: feature`, + `dev-ft-ready` when ready): Description, Acceptance criteria, Technical notes (optional), Related module/repo
 3. **QA Test Request** (`labels: testing-qa-ready`): Flow/module to validate, Environment (always stg), Expected result, Related issue/PR
 4. **Security Review Request** (`labels: testing-sec-ready`): Scope (SAST/DAST), Module or endpoint, Known risk area (e.g. tenant_id/IDOR), Related issue/PR
 
-### Git: check for collisions before every commit
+## Git: check for collisions before every commit
 
 A hook always asks for confirmation before a commit when another worktree exists in the repo, listing it, so the check is never skipped. What it cannot do is the semantic comparison itself: whether that other work actually touches the same files or the same destination branch is still a judgment call to make when answering the prompt, not something to wave through. Beyond that mechanical nudge, also check `git branch -vv` and, after `git fetch --all --prune`, `git log --oneline HEAD..origin/<branch>` for branches touching the same area. If there is a potential collision, report it and wait for confirmation before proceeding, never resolve or edit around it unilaterally.
 
-### Git: check for collisions before every push
+## Git: check for collisions before every push
 
 Before any push, and before opening the PR, verify your branch does not collide with the default branch or with local work living on other branches. Finding the conflict in the PR costs far more than finding it here.
 
@@ -113,7 +116,7 @@ Before any push, and before opening the PR, verify your branch does not collide 
 
 If there is a collision, **stop before the push and the PR** and report what collides: files, branches involved, and whether it is a git conflict or a logical overlap. Propose how to resolve it (rebase onto the default branch, merge, or wait for the other branch to land) and wait for my decision.
 
-### Git: push and PR automatically, merge per repo kind
+## Git: push and PR automatically, merge per repo kind
 
 When you finish a task and everything is green, close the full loop without asking: commit, push and PR.
 
@@ -125,7 +128,7 @@ When you finish a task and everything is green, close the full loop without aski
 - If I ask for a single step ("commit this"), do only that step.
 - Once a PR merges into `dev` (or the default branch), delete its branch both remotely and locally, and remove its associated worktree. Do not leave merged branches or worktrees around. See the next section.
 
-### Git: merged branches and worktrees are deleted (mandatory)
+## Git: merged branches and worktrees are deleted (mandatory)
 
 A branch or worktree whose work is already merged into `dev` (or the default branch, in repos without `dev`) must not survive. This is mandatory for every Claude session, local or cloud, in any git repo.
 
@@ -139,7 +142,7 @@ Automation that enforces it:
 - **Local hook**: `~/.claude/hooks/cleanup_merged_branches.py`, registered in `~/.claude/settings.json` on `SessionStart` and `UserPromptSubmit` (at most once every 12 hours per repo, stamp in `<git-common-dir>/claude-branch-cleanup.stamp`) and on `PostToolUse` after `gh pr merge` (immediately). It fetches, removes merged worktrees (`git worktree remove`, never forced), switches a main worktree sitting on a merged branch back to the integration branch, runs `git branch -D`, deletes the remote branch only if it still points at the merged commit, and runs `git worktree prune`. Outside a repo it scans the repos up to three levels below the cwd. Manual run: `python3 ~/.claude/hooks/cleanup_merged_branches.py [--dry-run] [--force] [PATH]`. Disable for one session with `CLAUDE_BRANCH_CLEANUP=0`. Tests: `bash ~/.claude/hooks/tests/test_cleanup_merged_branches.sh`.
 - **Cloud**: every GitHub repo must have "Automatically delete head branches" on (`gh api -X PATCH repos/<owner>/<repo> -F delete_branch_on_merge=true`). Cloud sessions do not load `~/.claude`, and their containers are thrown away, so GitHub deletes the remote branch on merge; a cloud session that merges a PR still deletes the branch itself if it survived.
 
-### Git: commit messages
+## Git: commit messages
 
 Conventional Commits, **in English**: `<type>(<scope>): <imperative description>`. Scope is **mandatory**.
 
@@ -164,7 +167,7 @@ is not done. Not a restatement of the diff.>
 BREAKING CHANGE: <what breaks and what the caller must do about it>
 
 
-### Pull requests
+## Pull requests
 
 Title in Conventional Commits, same as the commit. **Body entirely in English.**
 
@@ -196,13 +199,13 @@ Test plan rules:
 - If something could not be verified (needs the real server, a secret, a deployment), it goes under "Not verified". A PR that stays quiet about what it did not test is worse than one that says so.
 - Add whatever sections the change calls for (`## Breaking changes`, `## Follow-up`), but never drop "Test plan".
 
-### Testing
+## Testing
 
 - Every feature or bug fix ships with its test. If the repo has no framework, set up the ecosystem default (Vitest, Jest, pytest).
 - If the repo explicitly documents that it does not want a test suite, do not add one silently: ask me first.
 - Before any commit or push you make, run the full suite (plus typecheck and lint if they exist). Nothing gets committed red: fix it, or tell me why you are stopping.
 
-### Documentation
+## Documentation
 
 Repo docs are part of the change, not an extra. A `CLAUDE.md` or README that lies about the code makes the next session work from a false premise.
 
@@ -211,6 +214,6 @@ Repo docs are part of the change, not an extra. A `CLAUDE.md` or README that lie
 - New, renamed or removed environment variable: reflect it in `.env.example` if the repo has one.
 - If nothing went stale, touch nothing and say so in one line.
 
-### Per-project CLAUDE.md
+## Per-project CLAUDE.md
 
 If a repo has no `CLAUDE.md`, create it before starting real work using the `init` skill (commands, architecture, conventions, constraints) and tell me you created it with a one-line summary. This is a one-time bootstrap per repo; after that it is maintained incrementally.
