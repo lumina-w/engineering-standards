@@ -169,7 +169,7 @@ takes the image runner through `runner-label`.
 
 | Workflow | Secret | Required | Use |
 |---|---|---|---|
-| `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows |
+| `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows. |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
 | `shared-commitlint.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Installs `@lumina-w/dev-standards` over `git+ssh`, with `install-dependencies: true` or a non-empty `dev-standards-ref` |
 | `shared-pr-title.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Same |

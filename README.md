@@ -15,6 +15,11 @@ releases and `repo-sync.yml`) moved here from `lumina-w/agents` on
 2026-12-05; see [Shared workflows](docs/shared-workflows.md). `lumina-w/agents`
 keeps only the AI agents.
 
+Every ready pull request targeting `dev` from a branch of the same repository
+gets auto-merge armed, and the required checks gate the merge. Fork PRs and
+dependency bot PRs are left out: forks because these repositories are public,
+and Renovate arms its own auto-merge for patch and minor updates only.
+
 Changes to the corporate package are recorded in [CHANGELOG.md](CHANGELOG.md).
 The `templates/` directory contains Astro landing, Astro documentation,
 React application, Next.js application and the Phase 4 React design system
@@ -57,6 +62,8 @@ until the migration in [`ROADMAP.md`](ROADMAP.md) is done).
 | `.github/workflows/`, `.github/actions/` | The reusable workflows and actions the product repos call (`shared-*.yml`, `automerge-dev.yml`, `delete-merged-branches.yml`, `start-postgres`), `repo-sync.yml` with `.github/repo-sync.config.yml`, and this repo's own `ci.yml` and `release.yml`. Reference: [`docs/shared-workflows.md`](docs/shared-workflows.md). |
 | `ROADMAP.md` | Pending work, starting with the migration of the callers from `lumina-w/agents`. |
 | `docs/claude-instructions.md` | Canonical copy of the owner's global Claude Code instructions: how the owner works (language, branches, commits, PRs, tests, docs, merges). The `lumina-w/agents` dev and QA agents read it before every run. Below its marker line it is a byte-for-byte copy of `claude/CLAUDE.md` in `wavival-coding-config`, whose `check-instructions.sh` fails when they differ. Prose, not machine-readable. |
+| `docs/agent-standard.md` | Team-wide standard for any AI coding agent (Claude Code, Codex, Cursor, Copilot, Gemini) on any person's machine or in CI: branches, commits, verification, collision checks, PRs, merge limits, docs, enforcement layers and how a collaborator sets up a clone. Product repos carry a byte-for-byte copy as `.agents/agent-standard.md`, read through `AGENTS.md`. Holds team rules only; the owner's personal preferences stay in `docs/claude-instructions.md`. Prose, not machine-readable. |
+| `templates/agents/` | `AGENTS.md` and `CLAUDE.md` templates for product repos: `AGENTS.md` points every agent to `.agents/agent-standard.md` and holds the repo's own commands; `CLAUDE.md` imports both and the shared git flow. |
 | `docs/claude-git-flow.md` | Canonical text of the `CLAUDE.md` "Shared git flow" section, prose for a human or an agent, not machine-readable. See [Shared CLAUDE.md text](#shared-claudemd-text). |
 | `docs/release-standard.md` | Canonical release standard of the product repos: automatic releases computed from the PR titles that reach each branch (`vX.Y.Z-rc.N` on `stg`, `vX.Y.Z` on `main`), tag and version format, the generated changelog and the workflow checks. Implemented by a reusable release workflow in this repo's `.github/workflows/`; repos that have not adopted it keep the manual `shared-release.yml@v4`. Prose, not machine-readable. |
 | `docs/runner-standard.md` | Canonical GitHub Actions runner standard: organization-level runner groups per product, build and deploy runner rules, public versus private repos, naming, registration and the adoption state. Applied through the `runner-label` input of the `lumina-w/agents` workflows. Prose, not machine-readable. |
@@ -302,7 +309,7 @@ From the product repo root, on a branch created from `dev`:
    Options:
 
    - `--manager=auto|none|lefthook|husky`: forces the manager instead of detecting it (`auto` by default).
-   - `--claude`: creates `.claude/` if it does not exist and installs layer 2.
+   - `--claude`: creates `.claude/` if it does not exist and installs and registers layer 2.
 
    What it does for each detected manager:
 
@@ -312,7 +319,8 @@ From the product repo root, on a branch created from `dev`:
    - Both Husky and lefthook present: it stops and asks for `--manager`.
 
    Layer 2, if `.claude/` exists or `--claude` is used: creates symlinks of
-   `claude-hooks/` in `.claude/hooks/`.
+   `claude-hooks/` in `.claude/hooks/` and registers them in
+   `.claude/settings.json` (step 5).
 
    `setup.sh` is idempotent: running it again duplicates nothing. The package
    has no install script, so `npm install` alone does not install any hook.
@@ -326,12 +334,15 @@ From the product repo root, on a branch created from `dev`:
    .claude/hooks/guard_merge_confirmation.sh
    ```
 
-5. **Register layer 2.** Registration is not automatic: add the hooks from
-   `node_modules/@lumina-w/dev-standards/claude-hooks/settings.json` to
-   `.claude/settings.json` (shared with the repo) or to
-   `.claude/settings.local.json` (this machine only). Until then, Claude Code
-   agents only meet layer 1, and nothing asks before `git stash`, `checkout`
-   or `reset`.
+5. **Commit the layer 2 registration.** With `jq` available, `setup.sh`
+   adds the hooks of `claude-hooks/settings.json` to `.claude/settings.json`,
+   keeps everything else in that file and never adds a hook twice. Commit
+   `.claude/settings.json`, so every clone, a collaborator's included,
+   registers the same hooks; each clone still runs `setup.sh` for the
+   symlinks, and until it does Claude Code reports the hook scripts as
+   missing. Without `jq`, register them by hand from that reference file. Until
+   they are registered, Claude Code agents only meet layer 1, and nothing asks
+   before `git stash`, `checkout` or `reset`.
 
 6. **Wire CI.** Call the shared workflows with the repo's dependencies so they
    resolve the shared config. A repo already wired to
