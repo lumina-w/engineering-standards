@@ -12,9 +12,9 @@
 #   husky     inserts the forwarding block at the top of .husky/<event>
 #             (creates the file if missing).
 # Layer 2, Claude Code: if .claude/ exists (or with --claude), symlinks
-#   claude-hooks/ into .claude/hooks/. Registering them in
-#   .claude/settings.json is manual, with claude-hooks/settings.json as the
-#   reference.
+#   claude-hooks/ into .claude/hooks/ and registers them in the committed
+#   .claude/settings.json (needs jq; without it, registration is manual with
+#   claude-hooks/settings.json as the reference).
 # Idempotent: running it again duplicates nothing.
 
 set -euo pipefail
@@ -289,7 +289,38 @@ install_claude() {
       say "$f -> $target"
     fi
   done
-  say "Register the hooks in .claude/settings.json (reference: $pkg_ref/claude-hooks/settings.json)."
+  register_claude_hooks
+}
+
+# Adds the layer 2 hooks of claude-hooks/settings.json to the committed
+# .claude/settings.json, keeping everything else in it. A hook whose command is
+# already there is not added again.
+register_claude_hooks() {
+  local settings=.claude/settings.json ref="$pkg_dir/claude-hooks/settings.json" tmp
+  if ! command -v jq >/dev/null 2>&1; then
+    say "jq is missing: register the hooks in $settings by hand (reference: $pkg_ref/claude-hooks/settings.json)."
+    return
+  fi
+  if [ -e "$settings" ] && ! jq -e 'type == "object"' "$settings" >/dev/null 2>&1; then
+    say "$settings is not a JSON object; not changed. Register the hooks by hand."
+    return
+  fi
+  tmp="$(mktemp)"
+  if [ -e "$settings" ]; then cat "$settings"; else echo '{}'; fi |
+    jq --slurpfile ref "$ref" '
+      ($ref[0].hooks.PreToolUse[0]) as $entry
+      | [.. | objects | .command? | strings] as $have
+      | ($entry.hooks | map(select(.command as $c | $have | index($c) | not))) as $missing
+      | if ($missing | length) == 0 then .
+        else .hooks.PreToolUse = ((.hooks.PreToolUse // []) + [$entry + {hooks: $missing}])
+        end' >"$tmp"
+  if [ -e "$settings" ] && cmp -s "$tmp" <(jq . "$settings"); then
+    rm -f "$tmp"
+    say "$settings: hooks already registered"
+  else
+    mv "$tmp" "$settings"
+    say "$settings: hooks registered; commit it so every clone gets them."
+  fi
 }
 
 if [ "$manager" = auto ]; then

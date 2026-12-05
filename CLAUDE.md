@@ -15,6 +15,12 @@ verification steps. Read both before changing a rule.
   `docs/claude-git-flow.md`, copied into each product repo's `CLAUDE.md` as
   `.claude/shared-git-flow.md` and imported with `@.claude/shared-git-flow.md`.
   See "Shared CLAUDE.md text" in `README.md`.
+- Also the single source of the agent standard, `docs/agent-standard.md`:
+  team rules for any AI agent, copied into each product repo as
+  `.agents/agent-standard.md` and read through `AGENTS.md`
+  (`templates/agents/`). Personal preferences stay out of it; the owner's are
+  in `docs/claude-instructions.md`, whose marker contract with
+  `wavival-coding-config` must not change without warning that repo.
 - Holds the approved corporate policy baseline in `docs/engineering-standard/`.
 - Local enforcement: layer 1 native git hooks (`hooks/`), layer 2 Claude Code
   adapters (`claude-hooks/`), the commitlint config (`commitlint/index.js`)
