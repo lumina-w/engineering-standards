@@ -2,6 +2,7 @@
 
 ## 0.11.1 (unreleased)
 
+- Runner standard: per-product build listeners (`gha-listener-<product>.service`), their configuration layout and the adoption state after the first private repos.
 - `register-deploy-runner.sh` also treats a `.runner_migrated` file as an existing registration, as left by newer runner versions.
 - Update the runner adoption state after the deploy runners moved to organization groups.
 
