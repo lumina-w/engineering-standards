@@ -2,6 +2,7 @@
 
 ## 0.11.0 (unreleased)
 
+- Add `shared-release-main-only.yml`: on every push to `main` of a main-only repo it computes the next version from the PR titles merged since the last `vX.Y.Z` tag, creates the tag and its GitHub release with grouped notes, and optionally moves the major tag. `lumina-w/agents` calls it with `move-major-tag: true`. The `chore(release)` changelog PR is not automated yet.
 - `repo-sync.yml` also runs its dry-run drift check at once on a push to `main` that changes `rules/flow.json`, its config or the workflow (drift reported in the run summary) and on every release tag (drift issue updated), instead of only on the daily schedule. Applying stays manual.
 - Agent standard and container dependencies standard: every work branch is developed inside the repository's Docker environment, started right after the branch is created; dependencies, toolchains and env files live in the image and Compose, and nothing is installed on the workstation.
 - Add `automerge-main.yml`, the `automerge-dev.yml` counterpart for main-only repos: it arms merge-commit auto-merge on every ready PR into `main`, skipping forks and dependency bots like `automerge-dev.yml`, and refusing in a repo with `dev` or when `main` has no required checks. This repo calls it from `automerge.yml`.

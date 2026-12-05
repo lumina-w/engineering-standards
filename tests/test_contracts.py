@@ -146,6 +146,47 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('@AGENTS.md', claude)
         self.assertIn('@.agents/agent-standard.md', claude)
 
+    def test_main_only_release_computes_the_version(self):
+        workflow = (ROOT / '.github/workflows/shared-release-main-only.yml').read_text()
+        block = workflow.split('id: compute', 1)[1].split('run: |\n', 1)[1]
+        lines = []
+        for line in block.splitlines():
+            if line.strip() and not line.startswith(' ' * 10):
+                break
+            lines.append(line[10:])
+        code = {'__name__': 'release_main_only'}
+        exec('\n'.join(lines), code)
+        increment, bump, highest, pr_numbers, notes = (
+            code[name] for name in ('increment', 'bump', 'highest', 'pr_numbers', 'notes'))
+
+        self.assertEqual(increment('refactor(ci)!: move workflows', ''), 'major')
+        self.assertEqual(increment('chore(ci): tidy', 'text\nBREAKING CHANGE: callers move'), 'major')
+        self.assertEqual(increment('feat(ci): add input', None), 'minor')
+        self.assertEqual(increment('fix(ci): typo', ''), 'patch')
+        self.assertEqual(increment('perf(core): faster', ''), 'patch')
+        self.assertEqual(increment('docs(docs): explain', ''), 'none')
+        self.assertEqual(increment('Update README', ''), 'none')
+        self.assertEqual(bump((4, 21, 0), 'major'), (5, 0, 0))
+        self.assertEqual(bump((4, 21, 0), 'minor'), (4, 22, 0))
+        self.assertEqual(bump((4, 21, 3), 'patch'), (4, 21, 4))
+        self.assertIsNone(bump((4, 21, 0), 'none'))
+        self.assertEqual(highest(['v4', 'v4.9.0', 'v4.21.0', 'v4.21.0-rc.1', 'v3.2.1']), (4, 21, 0))
+        self.assertIsNone(highest(['v4', 'latest']))
+        self.assertEqual(pr_numbers([
+            'Merge pull request #55 from lumina-w/feature/x',
+            'chore(ci): direct commit',
+            'feat(ci): squashed change (#12)',
+        ]), [55, 12])
+        text = notes([
+            {'number': 1, 'title': 'feat(ci): a', 'level': 'minor'},
+            {'number': 2, 'title': 'refactor(ci)!: b', 'level': 'major'},
+            {'number': 3, 'title': 'docs(docs): c', 'level': 'none'},
+        ])
+        self.assertLess(text.index('### Breaking'), text.index('### Added'))
+        self.assertLess(text.index('### Added'), text.index('### Other'))
+        self.assertIn('- refactor(ci)!: b (#2)', text)
+        self.assertNotIn('### Fixed', text)
+
 
 if __name__ == '__main__':
     unittest.main()
