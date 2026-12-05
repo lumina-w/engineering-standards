@@ -184,14 +184,16 @@ callers inherit the change: `shared-ci-django`, `shared-ci-vite-react`,
 `shared-ci-astro` and `shared-cd-docker-publish`. The audit of 2026-12-04
 found that no container reinstalls at start. The gaps are:
 
-- CI installs on the host;
+- CI installs on the host: the shared CI workflows run the checks inside the
+  `dev` image only when the caller sets `test-image-target`;
 - CI builds have no layer cache;
 - Python requirements are not fully locked;
 - base image tags float;
 - Python repositories use `requirements*.txt` and `pip`, not `uv`;
 - Dependabot is used instead of Renovate;
 - runtime images run as root or have no health check, and only
-  `luminaw-os-back` scans images;
+  `luminaw-os-back` scans images (`shared-cd-docker-publish.yml` scans every
+  image it publishes since 0.15.0, once a repository calls it);
 - `.dockerignore` files miss env files (`luminaw-os-back` copies
   `.env.integration.json` into a local build);
 - no repository has a dev container;

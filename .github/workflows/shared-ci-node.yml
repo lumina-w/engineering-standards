@@ -4,19 +4,48 @@ on:
   workflow_call:
     inputs:
       node-version:
-        description: Exact supported Node version validated by the consumer
+        description: Exact supported Node version validated by the consumer; used only without test-image-target
         type: string
-        required: true
+        default: ''
       working-directory:
-        description: Directory containing the npm lockfile
+        description: Directory containing pnpm-lock.yaml
         type: string
         default: '.'
+      docker-runner-label:
+        description: Runner for the jobs that need a Docker daemon. Empty is ubuntu-latest; a private repo passes its image runner, e.g. '["self-hosted", "image", "mikairo"]'
+        type: string
+        default: ''
+      context:
+        description: Docker build context for test-image-target, relative to the repo root
+        type: string
+        default: '.'
+      dockerfile:
+        description: Dockerfile path from the repo root. Empty uses <context>/Dockerfile
+        type: string
+        default: ''
+      test-image-target:
+        description: Dockerfile stage with the dependencies, the test tooling and the source (`dev`). Set it to run every check inside that image instead of installing on the runner
+        type: string
+        default: ''
+      test-commands:
+        description: Shell run inside the test image from its working directory when test-image-target is set
+        type: string
+        default: |
+          pnpm run lint
+          pnpm run typecheck
+          pnpm test
+          pnpm run build
+    secrets:
+      NPM_PACKAGES_TOKEN:
+        description: Optional read token for @lumina-w packages on GitHub Packages
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   verify:
+    if: inputs.test-image-target == ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -27,8 +56,46 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: ${{ inputs.node-version }}
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm test
+      - run: pnpm run build
+
+  test-in-image:
+    name: Checks (in image)
+    if: inputs.test-image-target != ''
+    # Builds the dev stage once with the layer cache and runs every check in
+    # it: the dependencies come from the lockfile install inside the image and
+    # nothing is installed on the runner (container dependencies standard).
+    runs-on: ${{ startsWith(inputs.docker-runner-label, '[') && fromJSON(inputs.docker-runner-label) || inputs.docker-runner-label || 'ubuntu-latest' }}
+    timeout-minutes: ${{ 20 }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build test image
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          target: ${{ inputs.test-image-target }}
+          load: true
+          push: false
+          tags: ci-test-image:${{ github.sha }}
+          cache-from: type=gha,scope=ci-${{ inputs.test-image-target }}
+          cache-to: type=gha,mode=max,scope=ci-${{ inputs.test-image-target }}
+          secrets: |
+            npm_token=${{ secrets.NPM_PACKAGES_TOKEN }}
+
+      # The dev stage already holds the source, so nothing is mounted: the
+      # checks see exactly what the image was built from.
+      - name: Run checks in the test image
+        env:
+          TEST_COMMANDS: ${{ inputs.test-commands }}
+          IMAGE: ci-test-image:${{ github.sha }}
+        run: docker run --rm -e CI=true --entrypoint sh "$IMAGE" -euc "$TEST_COMMANDS"

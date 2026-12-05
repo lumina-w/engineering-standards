@@ -164,9 +164,11 @@ Each product also has build runners `["self-hosted", "build", "<product>"]` of
 the same kind, and can have image runners `["self-hosted", "image", "<product>"]`:
 ephemeral runners with their own Docker engine (sysbox) for the Docker jobs of
 private repos ([`docs/runner-standard.md`](runner-standard.md)).
-`shared-ci-django.yml` (`docker-build`, `test-in-image`) and
-`shared-ci-vite-react.yml` (`docker-build`) send their Docker jobs to
-`docker-runner-label` (empty is `ubuntu-latest`); `shared-cd-docker-publish.yml`
+`shared-ci-django.yml` (`docker-build`, `test-in-image`),
+`shared-ci-vite-react.yml` (`docker-build`, `test-in-image`) and the
+`test-in-image` job of `shared-ci-astro.yml`, `shared-ci-design-system.yml`
+and `shared-ci-node.yml` send their Docker jobs to `docker-runner-label`
+(empty is `ubuntu-latest`); `shared-cd-docker-publish.yml`
 takes the image runner through `runner-label`.
 
 ### Secrets by workflow
@@ -540,6 +542,8 @@ so `docker/build-push-action` cannot run there at all.
 | `dockerfile` | string | `''` | Dockerfile path from the repo root, for `docker-build`. Empty uses `<context>/Dockerfile` |
 | `timeout-minutes-test` | number | `15` | Time limit of `lint-build-test` |
 | `timeout-minutes-docker` | number | `15` | Time limit of `docker-build` |
+| `test-image-target` | string | `''` | Dockerfile stage with the dependencies, the test tooling and the source (`dev`). Set: the host jobs are skipped and `test-in-image` (check `Checks (in image)`) builds that stage with the layer cache and runs `test-commands` inside it |
+| `test-commands` | string | format check, lint, test, build with `pnpm` | Shell run inside the test image, from its working directory |
 
 ```yaml
 jobs:
@@ -699,10 +703,13 @@ terracore-front. Scans the PR diff or the pushed commits for secrets.
 
 Origin: the `docker-publish` job of `cd-staging.yml`/`cd-production.yml`
 (terracore-front, okroot-back) and `docker-build-push.yml` (okroot-front).
-Builds the image, scans it with Trivy (optional; fails on any fixable
-CRITICAL), pushes it to GHCR with the tag `<tag-prefix>-<full sha>` and, if
-asked, sends a `repository_dispatch`. With the scan on, the pushed image is
-the one that was scanned. The dispatch only fires on a real `push`, never on
+Builds the image, scans it with Trivy (always; fails on any fixable
+CRITICAL or HIGH), pushes it to GHCR with the tag `<tag-prefix>-<full sha>`
+and, if asked, sends a `repository_dispatch`. The pushed image is the one
+that was scanned. An accepted finding goes in the repository's `.trivyignore`
+with its reason in a comment and an expiry (`CVE-2026-1234 exp:2027-03-01`);
+the job fails on an entry without `exp:`, and Trivy stops honoring an entry
+once it expires. The dispatch only fires on a real `push`, never on
 `workflow_dispatch`. Both builds use Buildx and the BuildKit layer cache in
 the GitHub Actions cache (scope `cd-<target>`, `cd-image` without a target),
 so an unchanged lockfile never reinstalls dependencies.
@@ -722,7 +729,7 @@ so an unchanged lockfile never reinstalls dependencies.
 | `tag-prefix` | string | required | Tag prefix (`stg`, `main`, `prod`); also sent as `environment` in the payload |
 | `build-args` | string | `''` | Non-secret build args, `KEY=value` per line |
 | `environment` | string | `''` | GitHub Environment of the job. Empty binds none |
-| `trivy-scan` | boolean | `true` | Scans the image before pushing it |
+| `trivy-scan` | boolean | `true` | Deprecated and ignored: the scan always runs. `false` only logs a warning |
 | `target` | string | `''` | Dockerfile stage to build (`runtime` under the container dependencies standard). Empty builds the last stage |
 | `cache` | boolean | `true` | Reuses and saves the BuildKit layer cache |
 | `dispatch-event` | string | `''` | `repository_dispatch` event type. Empty sends nothing |
@@ -781,6 +788,11 @@ GitHub-hosted runner capacity for this final check.
 | `timeout-minutes-quality` | number | `15` | Time limit of the `quality` job |
 | `timeout-minutes-build` | number | `15` | Time limit of the `build` job |
 | `timeout-minutes-e2e` | number | `20` | Time limit of the `e2e` job |
+| `test-image-target` | string | `''` | Dockerfile stage with the dependencies, the test tooling and the source (`dev`). Set: the host jobs are skipped and `test-in-image` (check `Checks (in image)`) builds that stage with the layer cache and runs `test-commands` inside it |
+| `test-commands` | string | format check, lint, typecheck, coverage, build and E2E with `pnpm` | Shell run inside the test image, from its working directory |
+| `docker-runner-label` | string | `''` | Runner for `test-in-image`; empty is `ubuntu-latest`, a private repo passes its image runner |
+| `context` | string | `'.'` | Docker build context for `test-in-image` |
+| `dockerfile` | string | `''` | Dockerfile path from the repo root. Empty uses `<context>/Dockerfile` |
 
 ### `shared-lighthouse.yml`
 
@@ -881,6 +893,11 @@ static build and `pnpm pack --dry-run`), `a11y` (Playwright + `axe-core` WCAG
 | `node-version-file` | string | `'.nvmrc'` | Version file passed to `actions/setup-node` |
 | `timeout-minutes-quality` | number | `20` | Time limit of `quality` |
 | `timeout-minutes-a11y` | number | `20` | Time limit of `a11y` |
+| `test-image-target` | string | `''` | Dockerfile stage with the dependencies, the test tooling and the source (`dev`). Set: the host jobs are skipped and `test-in-image` (check `Checks (in image)`) builds that stage with the layer cache and runs `test-commands` inside it |
+| `test-commands` | string | the `quality` and `a11y` steps with `pnpm` | Shell run inside the test image, from its working directory |
+| `docker-runner-label` | string | `''` | Runner for `test-in-image`; empty is `ubuntu-latest`, a private repo passes its image runner |
+| `context` | string | `'.'` | Docker build context for `test-in-image` |
+| `dockerfile` | string | `''` | Dockerfile path from the repo root. Empty uses `<context>/Dockerfile` |
 
 ### `shared-release-design-system.yml`
 
