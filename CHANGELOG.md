@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1 (2026-12-05)
+
+- The approved phase 1 policy (standard, profile matrix and final review decisions) is consolidated into `docs/engineering-standard/engineering-standard.md`, with the parts later standards replaced pointing to them. The phase 0 audit, the phase 2 checkpoint and the three phase 1 drafts are removed (they stay in the git history), and the docs no longer refer to phases.
+
 ## 0.17.0 (2026-12-05)
 
 - `shared-release-main-only.yml` opens the `chore(release): vX.Y.Z` PR after each release, with the changelog section and the version file, through the `lumina-w-release` GitHub App (`RELEASE_APP_CLIENT_ID` variable, optional `RELEASE_APP_PRIVATE_KEY` secret) and with auto-merge. New inputs `changelog-file` and `version-file`, new output `release-pr`.
