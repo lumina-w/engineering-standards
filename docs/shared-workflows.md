@@ -281,6 +281,35 @@ promotion and conflict-resolution branches to the existing direction check.
 The input defaults to false for existing callers; update and test each caller
 before enabling it in branch protection.
 
+### Release propagation (`propagate-release.yml`)
+
+Like repo sync, it runs in this repo and reaches across the organization.
+`release.yml` dispatches it after every release (`gh workflow run
+propagate-release.yml --ref vX.Y.Z -f tag=vX.Y.Z` re-runs it). For every repo
+in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
+`dev` (flow repos) or `main` (main-only repos):
+
+1. **Upgrade.** It rewrites every
+   `lumina-w/engineering-standards/.github/...@<ref>` in `.github/workflows` to
+   the new tag (never downgrading a newer ref, never touching other repos'
+   refs) and opens `ci(ci): use engineering-standards vX.Y.Z` on
+   `chore/engineering-standards-vX-Y-Z`, with the release notes. Auto-merge is
+   armed unless the release's changelog section says `BREAKING`; a breaking
+   upgrade waits for review.
+2. **Adoption.** When the release's changelog section has an `### Adoption`
+   subsection, it opens the issue `Adopt engineering-standards vX.Y.Z` with
+   that text and the `dev-ft-ready` label (created if missing). The dev agent
+   of `lumina-w/agents` applies the new features as they fit the repo, in a
+   PR to its base branch. A repo without the agent caller (`claude.yml`)
+   keeps the issue for a person.
+
+It works only through the GitHub API with a `lumina-w-release` App token
+(`contents`, `pull-requests`, `issues` and `workflows`: write; GitHub refuses
+changes to `.github/workflows` without `workflows`). A re-run reuses the
+branch, PR and issue it already opened. The run summary lists every repo,
+whether it uses this repo, how many files changed, and the PR and issue.
+Inputs: `tag` (required), `repos` (comma-separated subset), `dry-run`.
+
 ### Repo sync
 
 The one workflow here that is not `on: workflow_call`: it runs directly in

@@ -183,8 +183,10 @@ image must still run on the current schema.
   organization's GitHub App, **Lumina W Release** (`lumina-w-release`),
   created with `actions/create-github-app-token` from the organization
   variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY`.
-  The app holds only `contents: write`, `pull-requests: write` and
-  `metadata: read`. Two reasons: `GITHUB_TOKEN` cannot write to another
+  The app holds `contents: write`, `pull-requests: write`, `issues: write`,
+  `workflows: write` and `metadata: read`; the last two are for
+  engineering-standards' release propagation, which rewrites the callers'
+  `.github/workflows` and opens the adoption issues. Two reasons: `GITHUB_TOKEN` cannot write to another
   repository, and a PR it opens does not start CI, so its required checks
   would never run and auto-merge would never fire.
 - No personal token is used.
