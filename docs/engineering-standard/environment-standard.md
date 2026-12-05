@@ -331,10 +331,8 @@ Until the job exists, reviewers check the list above.
 
 ## Pending owner confirmation
 
-These decisions are written as recommended. Confirm or change them before the
+This decision is written as recommended. Confirm or change it before the
 first product adopts this standard:
 
-1. Pages and documentation sites stay on Vercel and are deployed prebuilt from
-   the Docker `build` stage, instead of moving to the VPS.
-2. Each repository keeps its own version and a product manifest records which
+1. Each repository keeps its own version and a product manifest records which
    versions form a product release (see the [Versioning Standard](versioning-standard.md)).

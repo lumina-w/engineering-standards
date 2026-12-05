@@ -61,8 +61,8 @@ UI libraries and any shared package.
   Conventional Commits to GitHub Packages on every release-worthy change. A library is never consumed from a branch or a commit.
 - Design tokens and components are part of the library version. Renaming or
   removing a token or a component prop is a major change.
-- Consumers pin the exact version in their lockfile; Renovate or Dependabot
-  proposes upgrades.
+- Consumers pin the exact version in their lockfile; Renovate proposes
+  upgrades.
 - Each published version has its Storybook built from the same commit.
 
 ## Everything else that is versioned

@@ -2,6 +2,7 @@
 
 ## 0.11.0 (unreleased)
 
+- Container dependencies standard: `uv` with `uv.lock` for Python and `pnpm` for Node only, Renovate as the only dependency bot, toolchain versions read from `.python-version` and `.nvmrc`, a hardened non-root `runtime` image with a health check, a mandatory `.dockerignore`, Trivy scans in CD and a dev container per repository. Pages and documentation sites stay on Vercel, deployed prebuilt.
 - Environment registry 1.1.0: `db` and `cache` roles with a reserved port for every product (`db.<product>.localhost`, `cache.<product>.localhost`), checked for repetition with every other port. The environment standard defines `dev` as an environment rather than a test stage (testing happens in `stg`), one container per process, health checks in Compose, servers listening on every interface inside the container, and the `check-environment` CI job.
 - Environment registry 1.2.0: a `mail` port (Mailpit) for every product. The environment standard adds product networks (`<product>-net`), fixed Compose project names, `APP_ENV`, sandboxed external services, seed data, backups with monthly restore tests, JSON logs, stg and prod parity, the `America/Bogota` time zone and resource limits.
 - Runner standard: per-product build listeners (`gha-listener-<product>.service`), their configuration layout and the adoption state after the first private repos.
