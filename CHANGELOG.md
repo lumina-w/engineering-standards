@@ -1,15 +1,13 @@
 # Changelog
 
-<<<<<<< HEAD
 ## 0.17.0 (2026-12-05)
 
 - `shared-release-main-only.yml` opens the `chore(release): vX.Y.Z` PR after each release, with the changelog section and the version file, through the `lumina-w-release` GitHub App (`RELEASE_APP_CLIENT_ID` variable, optional `RELEASE_APP_PRIVATE_KEY` secret) and with auto-merge. New inputs `changelog-file` and `version-file`, new output `release-pr`.
 - New commit scope `release`, for the `chore(release): vX.Y.Z` PR the release workflows open (the release standard's title, which the scope list rejected).
-=======
+
 ## 0.16.1 (2026-12-05)
 
 - Agent standard: formatters and linters skip `.agents/`, so the copy in each product repo stays byte-for-byte (Prettier rewrapped it in luminaw-page#48).
->>>>>>> origin/main
 
 ## 0.16.0 (2026-12-05)
 
