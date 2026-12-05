@@ -15,10 +15,10 @@ releases and `repo-sync.yml`) moved here from `lumina-w/agents` on
 2026-12-05; see [Shared workflows](docs/shared-workflows.md). `lumina-w/agents`
 keeps only the AI agents.
 
-Every ready pull request targeting `dev` must have auto-merge armed. Required
-branch protection checks gate the merge; there are no author or fork
-exemptions. Callers use `pull_request_target` only to invoke the trusted
-metadata-only auto-merge workflow and must not check out or execute PR code.
+Every ready pull request targeting `dev` from a branch of the same repository
+gets auto-merge armed, and the required checks gate the merge. Fork PRs and
+dependency bot PRs are left out: forks because these repositories are public,
+and Renovate arms its own auto-merge for patch and minor updates only.
 
 Changes to the corporate package are recorded in [CHANGELOG.md](CHANGELOG.md).
 The `templates/` directory contains Astro landing, Astro documentation,
@@ -269,9 +269,10 @@ consumer's `package-lock.json` resolves it as
   private key is stored in the consumer repo as the `DEV_STANDARDS_DEPLOY_KEY`
   secret. The shared workflows load it with `webfactory/ssh-agent` before
   `npm ci`.
-- **Dependabot:** runs triggered by Dependabot only see the Dependabot secret
-  store, so `DEV_STANDARDS_DEPLOY_KEY` has to exist there too, or Dependabot
-  PRs fail to install the package.
+- **Dependency bots:** Renovate PRs run with the normal Actions secrets. While
+  a repo still has Dependabot, its runs only see the Dependabot secret store,
+  so `DEV_STANDARDS_DEPLOY_KEY` has to exist there too, or Dependabot PRs fail
+  to install the package.
 
 ## Installing it in a product repo
 

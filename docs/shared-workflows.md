@@ -22,13 +22,13 @@ available to this repo (see [Repo sync](#repo-sync)).
 
 | Workflow | Purpose | Status |
 |---|---|---|
-| `automerge-dev.yml` | Arms merge-commit auto-merge on every ready PR into `dev`, including forks and Dependabot. | In use by the 8 product repos |
-| `automerge-main.yml` | Arms merge-commit auto-merge on every ready PR into `main` of a main-only repo (no `dev` branch); refuses to arm in a flow repo or when `main` has no required checks. | In use by this repo (`automerge.yml`) |
+| `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). | In use by the 8 product repos |
+| `automerge-main.yml` | Arms merge-commit auto-merge on every ready PR into `main` of a main-only repo (no `dev` branch), not forks, not dependency bots; refuses to arm in a flow repo or when `main` has no required checks. | In use by this repo (`automerge.yml`) |
 | `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. | In use by the 8 product repos |
 | `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. | In use by the 8 product repos |
 | `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). | In use by the 8 product repos |
 | `shared-validate-pr-base.yml` | Enforces the PR direction `dev -> stg -> main`. | In use by the 8 product repos |
-| `shared-promote-dev-to-stg.yml` | Opens or reuses the `dev -> stg` promotion PR, waits for its required checks and merges it. | In use by the 8 product repos |
+| `shared-promote-dev-to-stg.yml` | Opens or reuses the `dev -> stg` promotion PR and merges it only when every check on it is green, required or not. | In use by the 8 product repos |
 | `shared-ci-vite-react.yml` | Lint, format check, tests and production build for a Vite + React frontend, plus a build-only Docker check. | New, replaces terracore-front's ci.yml `lint-build-test` and `docker-build` jobs (not yet adopted) |
 | `shared-codeql.yml` | CodeQL analysis for one language, informational by default. | In use by 3 repos |
 | `shared-security-audit-node.yml` | `npm audit` or `pnpm audit`, informational by default. | In use by 3 repos |
@@ -121,7 +121,7 @@ Rules that apply to every workflow:
 - **Pin a release tag** (`@vX.Y.Z`), never `@main` or a branch. This repo has
   no moving major tag: while it is `0.x` a minor release can reject what used
   to pass (see "Releasing" in `CONTRIBUTING.md`), so each caller moves to a
-  new tag on purpose, by PR (Dependabot's `github-actions` ecosystem can open
+  new tag on purpose, by PR (Renovate's `github-actions` manager opens
   those PRs).
 - **Triggers belong to the caller.** The workflows only declare
   `workflow_call`.
@@ -130,9 +130,10 @@ Rules that apply to every workflow:
   than its caller). Exception: `shared-cd-docker-publish.yml` uses the
   caller's.
 - **Secrets:** pass them one by one under `secrets:`, or `secrets: inherit`
-  (what the `lumina-w/agents` callers do). Secrets are not
-  available to workflows triggered by Dependabot unless they also exist in the
-  Dependabot secret store.
+  (what the `lumina-w/agents` callers do). While a repo still has
+  Dependabot, its runs only see the Dependabot secret store, so every secret
+  they need must exist there too; Renovate PRs run with the normal Actions
+  secrets.
 - **Check names** show up as `<caller job> / <job name>`. Moving a repo to a
   shared workflow changes the names, so the required checks of its branch
   protection must be updated in the same change.
@@ -199,21 +200,21 @@ longer needs to read another repo: `rules/flow.json` comes from the checkout.
 
 ### `automerge-dev.yml`
 
-Arms merge-commit auto-merge on every ready PR into `dev`, including PRs from
-forks and PRs opened by `dependabot[bot]` (until v4.16.0 it was a squash). A
-draft is armed when it is marked ready for review. It only arms auto-merge:
-branch protection holds the merge until the required checks pass, so `dev`
-must be protected with required checks. Uses `PROMOTE_TOKEN`, not the workflow
-token, so the push to `dev` triggers the repo's workflows. The caller must use
-`pull_request_target` and pass only the PR number, repository and runner label;
-it must never check out or run code from the PR. Configure `PROMOTE_TOKEN` as
-an Actions secret. Input: `runner-label` (`''`).
+Arms merge-commit auto-merge on PRs into `dev` (until v4.16.0 it was a squash). Skips drafts, PRs from forks and
+PRs opened by `renovate[bot]` or `dependabot[bot]` (those wait for a person). It only arms the
+auto-merge: branch protection holds the merge until the required checks pass,
+so `dev` must be protected with required checks. Uses `PROMOTE_TOKEN`, not the
+workflow token, so the push to `dev` triggers the repo's workflows. The dev
+agent's PRs are drafts until the workflow marks them ready, so the caller must
+also trigger on `ready_for_review`. Input: `runner-label` (`''`).
 
 ### `automerge-main.yml`
 
 The `automerge-dev.yml` counterpart for main-only repos: arms merge-commit
 auto-merge on every ready PR into `main` from a branch of the repo, so no PR
-depends on its author arming it. Fork PRs are skipped. Before arming it checks
+depends on its author arming it. Like `automerge-dev.yml`, it skips fork PRs
+(the repos are public) and PRs opened by `renovate[bot]` or `dependabot[bot]`
+(Renovate merges its own patch and minor updates). Before arming it checks
 two things and fails otherwise: the repo has no `dev` branch (in a flow repo
 `main` is merged by the owner, by hand), and `main` has required status checks,
 in classic branch protection or a ruleset (without them auto-merge would merge
@@ -349,14 +350,14 @@ ancestor, lints the commits no other branch contains) against the caller
 repo's `.commitlintrc.json`. It runs `@commitlint/cli` directly instead of a
 container action, so it also runs on the ephemeral self-hosted runners.
 
-Commits authored by `dependabot[bot]` (git author name) are linted without the
-header length rules the resolved config defines, the same exemption
-`shared-pr-title.yml` gives Dependabot's PR titles. That covers the commits on
-Dependabot's branches and the merges of its PRs, whose author is also
-`dependabot[bot]`. The job writes `.commitlintrc.dependabot-commits.json` next
+Commits authored by a dependency bot, `renovate[bot]` or `dependabot[bot]` (git
+author name), are linted without the header length rules the resolved config
+defines, the same exemption `shared-pr-title.yml` gives their PR titles. That
+covers the commits on the bot's branches and the merges of its PRs, whose
+author is also the bot. The job writes `.commitlintrc.bot-commits.json` next
 to the config, extending it and turning off only those rules; type, scope and
 the rest still apply, so a title like `Bump the ... group` or a `deps-dev`
-scope still fails. A push with no Dependabot commit is linted in one
+scope still fails. A push with no bot commit is linted in one
 commitlint run over the range; a push with one is linted commit by commit,
 each against the config that applies to it. The git author name can be set by
 anyone who pushes, so the exemption is only as strong as the header length
@@ -385,14 +386,14 @@ Origin: `pr-title.yml`. PRs land with a merge commit that carries the title
 on the base branch; it is linted with the same `.commitlintrc.json`. The title
 is passed through the environment, never interpolated into the script.
 
-PRs opened by `dependabot[bot]` (the PR author) are linted without the header
+PRs opened by `renovate[bot]` or `dependabot[bot]` (the PR author) are linted without the header
 length rules the resolved config defines: `header-max-length`, and
 `header-max-length-no-pr-suffix` in repos that extend `@lumina-w/dev-standards`.
-Dependabot writes those titles and they often pass 72 characters (okroot-page's
-group bumps reach 78). The job writes `.commitlintrc.dependabot-title.json` next
+The bot writes those titles and they often pass 72 characters (okroot-page's
+Dependabot group bumps reach 78). The job writes `.commitlintrc.bot-title.json` next
 to the config, extending it and turning off only those rules, so type, scope and
 the rest still apply. PRs opened by anyone else are linted as is.
-`shared-commitlint.yml` gives Dependabot's commits the same exemption.
+`shared-commitlint.yml` gives the bots' commits the same exemption.
 
 - Caller trigger: `pull_request: types: [opened, edited, synchronize, reopened]`
 - Permissions: `contents: read`
@@ -428,7 +429,18 @@ is a conflict-resolution branch whose tree matches the expected head exactly.
 ### `shared-promote-dev-to-stg.yml`
 
 Origin: `promote-dev-to-stg.yml`. Opens or reuses the promotion PR, waits for
-its required checks and merges it. One promotion at a time per branch pair.
+every one of its checks and merges it only when all of them are green. One
+promotion at a time per branch pair.
+
+Merge condition (since 0.11.0): every check on the PR head, required or not,
+has passed or was skipped; every required check has reported; and the head did
+not move while waiting (the merge uses `--match-head-commit`). After the
+required checks, it watches all checks again until their number stops growing,
+so a workflow that starts late is not missed. A failed, cancelled, timed-out or
+pending check leaves the PR open, with the checks that are not green in the
+log, and the next scheduled run tries again. There is no auto-merge fallback:
+GitHub's auto-merge waits only for the required checks. Before 0.11.0 it waited
+only for the required checks and fell back to auto-merge.
 
 It merges with a merge commit by default, which keeps the source branch's
 history on the target. Until v4.7.0 the default was `squash`, which dropped

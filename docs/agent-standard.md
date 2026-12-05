@@ -104,8 +104,11 @@ around another branch's work on its own.
 
 - `dev` is merged by the repo's `automerge-dev.yml` once the required checks
   pass. No agent merges into `dev` by hand.
-- No agent ever merges into `stg` or `main`, and none pushes to them. Only the
-  owner merges those, by hand.
+- No agent ever merges into `stg` or `main`, and none pushes to them. `stg`
+  is merged only by the scheduled promotion workflow
+  (`shared-promote-dev-to-stg.yml`), and only when every check on the
+  promotion PR is green; with one check missing, failed or pending it stays
+  open. `main` is merged only by the owner, by hand.
 - Main-only repos (no `dev` branch): every PR into `main` merges through
   auto-merge, so it lands only once CI passes. The repo's `automerge.yml`
   (calling `automerge-main.yml` of this package) arms it; in a repo that does

@@ -20,9 +20,10 @@
 # Prefer this for a new consumer; install-dependencies remains for the one
 # that already uses the other shape.
 #
-# PRs opened by dependabot[bot] are linted without the header length rules
+# PRs opened by a dependency bot (renovate[bot], or dependabot[bot] while a
+# repo still has Dependabot) are linted without the header length rules
 # (header-max-length and dev-standards' header-max-length-no-pr-suffix):
-# Dependabot writes those titles, often past 72 characters. Every other rule
+# the bot writes those titles, often past 72 characters. Every other rule
 # still applies to them, and PRs opened by anyone else are linted as is.
 
 name: PR title (reusable)
@@ -133,10 +134,10 @@ jobs:
         run: |
           cd "$LINT_DIR"
           config="$LINT_CONFIG"
-          if [ "$PR_AUTHOR" = "dependabot[bot]" ]; then
+          if [ "$PR_AUTHOR" = "renovate[bot]" ] || [ "$PR_AUTHOR" = "dependabot[bot]" ]; then
             # A config next to the repo's one that extends it and turns off
             # only the header length rules the resolved config defines.
-            relaxed="$(dirname "$config")/.commitlintrc.dependabot-title.json"
+            relaxed="$(dirname "$config")/.commitlintrc.bot-title.json"
             npx --no-install commitlint --config "$config" --print-config json \
               | BASE="./$(basename "$config")" node -e '
                   let raw = "";
@@ -148,7 +149,7 @@ jobs:
                     }
                     process.stdout.write(JSON.stringify({ extends: [process.env.BASE], rules }));
                   });' > "$relaxed"
-            echo "Dependabot PR: header length rules off ($(cat "$relaxed"))."
+            echo "Dependency bot PR ($PR_AUTHOR): header length rules off ($(cat "$relaxed"))."
             config="$relaxed"
           fi
           printf '%s' "$PR_TITLE" | npx --no-install commitlint --config "$config"

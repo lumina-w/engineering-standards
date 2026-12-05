@@ -1,14 +1,50 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "config:recommended"
+  ],
   "ignoreUnstable": true,
   "ignoreTests": false,
   "automerge": false,
   "packageRules": [
     {
-      "description": "Major upgrades require review",
-      "matchUpdateTypes": ["major"],
+      "description": "Patch and minor updates merge themselves once the required checks pass and the release is 3 days old",
+      "matchUpdateTypes": [
+        "patch",
+        "minor",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "0.x minor updates may break: they wait for review",
+      "matchCurrentVersion": "<1.0.0",
+      "matchUpdateTypes": [
+        "minor"
+      ],
       "automerge": false
+    },
+    {
+      "description": "Major upgrades require review",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "GitHub Actions updates are CI changes",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "semanticCommitScope": "ci"
     }
-  ]
+  ],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "minimumReleaseAge": "3 days",
+  "platformAutomerge": true,
+  "automergeType": "pr"
 }
