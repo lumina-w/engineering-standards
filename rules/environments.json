@@ -1,6 +1,6 @@
 {
   "$comment": "Single source of truth for environments, local hostnames, ports and hosted domains of every Lúmina W product. Defined by docs/engineering-standard/environment-standard.md. Product repos read these values; they never redefine them.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "environments": {
     "local": { "branch": "any", "runs_on": "workstation", "hostnames": "local" },
     "dev": { "branch": "dev", "runs_on": "workstation", "hostnames": "local" },
@@ -13,7 +13,9 @@
     "app": { "description": "Frontend application", "port_range": [5100, 5199], "full_stack_port_range": [3000, 3099] },
     "page": { "description": "Product page or landing", "port_range": [4300, 4399] },
     "docs": { "description": "Documentation site", "port_range": [4400, 4499] },
-    "ui": { "description": "UI library catalog: Storybook and component previews", "port_range": [6000, 6099] }
+    "ui": { "description": "UI library catalog: Storybook and component previews", "port_range": [6000, 6099] },
+    "db": { "description": "Primary database (PostgreSQL), one per product", "port_range": [55400, 55499] },
+    "cache": { "description": "Cache and queue broker (Redis), one per product", "port_range": [55400, 55499] }
   },
   "database_port_range": [55400, 55499],
   "products": {
@@ -27,6 +29,10 @@
         { "role": "page", "repo": "luminaw-page", "port": 4320, "status": "active", "prod": "https://luminaw.co" },
         { "role": "docs", "repo": "luminaw-docs", "port": 4401, "status": "active", "prod": null },
         { "role": "ui", "repo": "w-ui", "port": 6006, "status": "active", "prod": "package" }
+      ],
+      "infrastructure": [
+        { "role": "db", "service": "postgres", "port": 55450, "status": "reserved" },
+        { "role": "cache", "service": "redis", "port": 55451, "status": "reserved" }
       ]
     },
     "os": {
@@ -40,7 +46,11 @@
         { "role": "page", "repo": null, "port": 4325, "status": "reserved" },
         { "role": "ui", "repo": null, "port": 6013, "extra_ports": [6014, 6015], "status": "reserved" }
       ],
-      "shared_docs": "luminaw-docs"
+      "shared_docs": "luminaw-docs",
+      "infrastructure": [
+        { "role": "db", "service": "postgres", "port": 55410, "status": "active" },
+        { "role": "cache", "service": "redis", "port": 55411, "status": "active" }
+      ]
     },
     "blog": {
       "name": "Blog W",
@@ -53,22 +63,26 @@
         { "role": "page", "repo": null, "port": 4324, "status": "reserved" },
         { "role": "docs", "repo": null, "port": 4400, "status": "reserved" },
         { "role": "ui", "repo": null, "port": 6010, "extra_ports": [6011, 6012], "status": "reserved" }
+      ],
+      "infrastructure": [
+        { "role": "db", "service": "postgres", "port": 55440, "status": "reserved" },
+        { "role": "cache", "service": "redis", "port": 55441, "status": "reserved" }
       ]
     },
     "mikairo": {
       "name": "Mi Kairo",
       "apex_domain": "mikairo.co",
       "database_ports": [55400, 55409],
-      "databases": [
-        { "service": "postgres", "port": 55400 },
-        { "service": "redis", "port": 55401 }
-      ],
       "services": [
         { "role": "api", "repo": "mikairo-back", "port": 8000, "status": "active", "stg": "https://stg.mikairo.co/api/v1", "prod": "https://app.mikairo.co/api/v1" },
         { "role": "app", "repo": "mikairo-front", "port": 5174, "status": "active", "stg": "https://stg.mikairo.co", "prod": "https://app.mikairo.co" },
         { "role": "page", "repo": "mikairo-page", "port": 4321, "status": "active", "prod": "https://mikairo.co" },
         { "role": "docs", "repo": "mikairo-docs", "port": 4402, "status": "active", "prod": "https://docs.mikairo.co" },
         { "role": "ui", "repo": "mikairo-ui", "port": 6007, "extra_ports": [6008, 6009], "status": "active", "prod": "package" }
+      ],
+      "infrastructure": [
+        { "role": "db", "service": "postgres", "port": 55400, "status": "active" },
+        { "role": "cache", "service": "redis", "port": 55401, "status": "active" }
       ]
     },
     "okroot": {
@@ -81,6 +95,10 @@
         { "role": "page", "repo": "okroot-page", "port": 4322, "status": "active", "prod": "https://okroot.co" },
         { "role": "docs", "repo": "okroot-docs", "port": 4403, "status": "active", "prod": null },
         { "role": "ui", "repo": null, "port": 6016, "extra_ports": [6017, 6018], "status": "reserved" }
+      ],
+      "infrastructure": [
+        { "role": "db", "service": "postgres", "port": 55420, "status": "active" },
+        { "role": "cache", "service": "redis", "port": 55421, "status": "active" }
       ]
     },
     "terracore": {
@@ -93,6 +111,10 @@
         { "role": "page", "repo": "terracore-page", "port": 4323, "status": "active", "prod": "https://terracoreapp.co" },
         { "role": "docs", "repo": "terracore-docs", "port": 4404, "status": "active", "prod": "https://docs.terracoreapp.co" },
         { "role": "ui", "repo": null, "port": 6019, "extra_ports": [6020, 6021], "status": "reserved" }
+      ],
+      "infrastructure": [
+        { "role": "db", "service": "postgres", "port": 55430, "status": "active" },
+        { "role": "cache", "service": "redis", "port": 55431, "status": "active" }
       ]
     },
     "wavival": {
@@ -104,6 +126,10 @@
         { "role": "page", "repo": "wavival.dev", "port": 4328, "status": "active", "prod": "https://wavival.dev" },
         { "role": "docs", "repo": null, "port": 4405, "status": "reserved" },
         { "role": "ui", "repo": null, "port": 6022, "extra_ports": [6023, 6024], "status": "reserved" }
+      ],
+      "infrastructure": [
+        { "role": "db", "service": "postgres", "port": 55460, "status": "reserved" },
+        { "role": "cache", "service": "redis", "port": 55461, "status": "reserved" }
       ]
     },
     "nullbreach": {
@@ -116,6 +142,10 @@
         { "role": "page", "repo": null, "port": 4329, "status": "reserved" },
         { "role": "docs", "repo": null, "port": 4406, "status": "reserved" },
         { "role": "ui", "repo": null, "port": 6025, "extra_ports": [6026, 6027], "status": "reserved" }
+      ],
+      "infrastructure": [
+        { "role": "db", "service": "postgres", "port": 55470, "status": "reserved" },
+        { "role": "cache", "service": "redis", "port": 55471, "status": "reserved" }
       ]
     }
   }

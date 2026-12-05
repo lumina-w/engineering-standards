@@ -1,8 +1,10 @@
 # Environment Standard
 
-- Status: Approved by the owner on 2026-12-05. The decisions listed under
-  [Pending owner confirmation](#pending-owner-confirmation) are written as
-  recommended and await confirmation in review.
+- Status: Approved by the owner on 2026-12-05; amended on 2026-12-05 (`dev`
+  defined as an environment, `db` and `cache` hostnames and ports for every
+  product, containers per process, servers listen on every interface). The
+  decisions listed under [Pending owner confirmation](#pending-owner-confirmation)
+  are written as recommended and await confirmation in review.
 - Scope: every Lúmina W product repository (backends, frontends, landings,
   documentation sites and UI libraries).
 - Replaces: the unmerged local development environment draft
@@ -35,10 +37,13 @@ URLs. It is the only place where these values are decided.
 | Environment | Purpose | Source branch | Runs on |
 |---|---|---|---|
 | `local` | Work in progress | Any work branch | The developer workstation |
-| `dev` | Integration: what has already reached `dev` | `dev` | The developer workstation |
-| `stg` | Pre-production with production topology | `stg` | Hosted |
+| `dev` | The state of the `dev` branch, run as it is | `dev` | The developer workstation |
+| `stg` | Pre-production with production topology; where changes are tested | `stg` | Hosted |
 | `prod` | Production | `main` | Hosted |
 
+- `dev` is an environment, not a test stage: it runs what has reached the
+  `dev` branch. Acceptance, QA and security testing happen in `stg`. There is
+  no hosted `dev`.
 - `local` and `dev` use the same hostnames and ports. A product runs one of
   them at a time on a workstation; the environment is chosen by the checked-out
   branch and the env file passed to Compose (`.env.local` or `.env.dev`).
@@ -63,7 +68,14 @@ the port range.
 | `page` | Product page or landing | `4300-4399` |
 | `docs` | Documentation site | `4400-4499` |
 | `ui` | UI library catalog: Storybook and component previews | `6000-6099` |
-| Databases and caches | PostgreSQL, Redis and similar, per product | `55400-55499`, a block of ten per product |
+| `db` | The product's PostgreSQL database | First port of the product's block in `55400-55499` |
+| `cache` | The product's Redis (cache and queue broker) | Second port of the product's block |
+
+Each product owns a block of ten ports in `55400-55499` for its
+infrastructure: `db` takes the first, `cache` the second, and the remaining
+eight are for infrastructure added later (a mail catcher, object storage),
+assigned in the registry before use. A port appears once in the whole
+registry; the regression test fails on any repetition.
 
 ## Local and dev hostnames and ports
 
@@ -72,19 +84,25 @@ the port range.
 ```
 
 Examples: `api.mikairo.localhost:8000`, `app.os.localhost:5173`,
-`ui.mikairo.localhost:6007`.
+`ui.mikairo.localhost:6007`, `db.mikairo.localhost:55400`,
+`cache.mikairo.localhost:55401`.
 
 - `{product}` is the product key in the registry: `luminaw`, `os`, `blog`,
   `mikairo`, `okroot`, `terracore`, `wavival`, `nullbreach`.
 - `*.localhost` resolves to loopback in current browsers and in
   `systemd-resolved`; no `/etc/hosts` entries are needed.
-- Every published port binds to `127.0.0.1`. Container-to-container traffic
-  uses Compose service names and container ports.
+- Inside the container every server listens on all interfaces (`0.0.0.0`,
+  or `::` with dual stack), never on `localhost` only. Compose publishes the
+  port on the host's loopback only (`127.0.0.1:<port>:<port>`). A browser may
+  resolve `*.localhost` to `::1` or `127.0.0.1`; both reach the service.
+- Container-to-container traffic uses Compose service names and container
+  ports (`postgres:5432`), never a registry hostname.
 - A UI library may own more than one port (primary catalog, framework-specific
   catalog, static preview); the registry lists them as `extra_ports`.
-- Databases and caches publish only the ports the registry assigns to the
-  product, so the developer's tools can reach them; services inside Compose
-  still use the service name.
+- `db` and `cache` publish only the ports the registry assigns to the
+  product, so the developer's tools reach them at `db.<product>.localhost` and
+  `cache.<product>.localhost`; services inside Compose still use the service
+  name.
 - Never use bare `localhost` or `127.0.0.1` as a product-facing origin.
   Allowed hosts, CORS and CSRF origins, OAuth callbacks, proxy targets and test
   base URLs use the registry hostname.
@@ -155,8 +173,15 @@ the workstation besides Docker and git.
 - `docker compose --env-file .env.local up --build` starts the repository in
   `local`; `.env.dev` starts it in `dev`. The Compose file publishes the
   registry port on `127.0.0.1`.
-- Backends include their databases and caches in Compose, at the versions
-  production runs.
+- One container per process. A backend's Compose project has one service
+  each for the API, every worker or scheduler, `db` and `cache`, all at the
+  versions production runs. The API and its workers run the same image with a
+  different command; the database and the cache run their official images
+  pinned by digest. A container never runs two processes under a supervisor.
+- A product's database and cache belong to its backend repository's Compose
+  project. Frontends, pages and documentation sites never start a database.
+- Every service in Compose has a health check, and dependents start with
+  `depends_on: condition: service_healthy`.
 - Pages and documentation sites deployed on Vercel are built in the `build`
   stage and uploaded prebuilt (`vercel deploy --prebuilt`), so the deployed
   files are exactly the ones built and tested in Docker.
@@ -206,17 +231,31 @@ A repository complies when:
   installed on the host;
 - its hosted URLs match the registry, or the registry records the exception.
 
-A shared check that reads the registry and fails CI on these points is the
-next step of this standard; until it exists, reviewers check the list above.
+### `check-environment`
+
+`check-environment` is a shared CI job in `lumina-w/agents` that every product
+repository calls on every pull request. It reads the registry at the version
+the repository pins and fails when:
+
+- a port, hostname or origin in `compose.yml`, the dev server configuration,
+  allowed hosts, CORS and CSRF settings or test base URLs differs from the
+  registry;
+- Compose publishes a port that is not the repository's, or publishes it on
+  an interface other than `127.0.0.1`;
+- a server is configured to listen on `localhost` or `127.0.0.1` inside the
+  container;
+- a file named `.env` or `.env.<environment>` is tracked, or `.gitignore` or
+  `.dockerignore` does not exclude them;
+- `.env.example` is missing or a variable the code reads is not in it.
+
+Until the job exists, reviewers check the list above.
 
 ## Pending owner confirmation
 
 These decisions are written as recommended. Confirm or change them before the
 first product adopts this standard:
 
-1. `dev` runs on the workstation with the same hostnames as `local`; there is
-   no hosted `dev` environment.
-2. Pages and documentation sites stay on Vercel and are deployed prebuilt from
+1. Pages and documentation sites stay on Vercel and are deployed prebuilt from
    the Docker `build` stage, instead of moving to the VPS.
-3. Each repository keeps its own version and a product manifest records which
+2. Each repository keeps its own version and a product manifest records which
    versions form a product release (see the [Versioning Standard](versioning-standard.md)).
