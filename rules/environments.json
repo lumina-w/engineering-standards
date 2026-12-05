@@ -1,0 +1,122 @@
+{
+  "$comment": "Single source of truth for environments, local hostnames, ports and hosted domains of every Lúmina W product. Defined by docs/engineering-standard/environment-standard.md. Product repos read these values; they never redefine them.",
+  "version": "1.0.0",
+  "environments": {
+    "local": { "branch": "any", "runs_on": "workstation", "hostnames": "local" },
+    "dev": { "branch": "dev", "runs_on": "workstation", "hostnames": "local" },
+    "stg": { "branch": "stg", "runs_on": "hosted", "hostnames": "stg" },
+    "prod": { "branch": "main", "runs_on": "hosted", "hostnames": "prod" }
+  },
+  "local_hostname_pattern": "{role}.{product}.localhost",
+  "roles": {
+    "api": { "description": "Backend API", "port_range": [8000, 8099] },
+    "app": { "description": "Frontend application", "port_range": [5100, 5199], "full_stack_port_range": [3000, 3099] },
+    "page": { "description": "Product page or landing", "port_range": [4300, 4399] },
+    "docs": { "description": "Documentation site", "port_range": [4400, 4499] },
+    "ui": { "description": "UI library catalog: Storybook and component previews", "port_range": [6000, 6099] }
+  },
+  "database_port_range": [55400, 55499],
+  "products": {
+    "luminaw": {
+      "name": "Lúmina W",
+      "apex_domain": "luminaw.co",
+      "database_ports": [55450, 55459],
+      "services": [
+        { "role": "api", "repo": null, "port": 8010, "status": "reserved" },
+        { "role": "app", "repo": null, "port": 5177, "status": "reserved" },
+        { "role": "page", "repo": "luminaw-page", "port": 4320, "status": "active", "prod": "https://luminaw.co" },
+        { "role": "docs", "repo": "luminaw-docs", "port": 4401, "status": "active", "prod": null },
+        { "role": "ui", "repo": "w-ui", "port": 6006, "status": "active", "prod": "package" }
+      ]
+    },
+    "os": {
+      "name": "Lúmina OS",
+      "apex_domain": "luminaw.co",
+      "database_ports": [55410, 55419],
+      "domain_exception": "Internal tool on the Lúmina W domain: the app is os.luminaw.co and staging is not published on the edge (luminaw-os-back docs/operations.md).",
+      "services": [
+        { "role": "api", "repo": "luminaw-os-back", "port": 8001, "status": "active", "stg": null, "prod": "https://os.luminaw.co/api/v1" },
+        { "role": "app", "repo": "luminaw-os-front", "port": 5173, "status": "active", "stg": null, "prod": "https://os.luminaw.co" },
+        { "role": "page", "repo": null, "port": 4325, "status": "reserved" },
+        { "role": "ui", "repo": null, "port": 6013, "extra_ports": [6014, 6015], "status": "reserved" }
+      ],
+      "shared_docs": "luminaw-docs"
+    },
+    "blog": {
+      "name": "Blog W",
+      "apex_domain": "luminaw.co",
+      "database_ports": [55440, 55449],
+      "domain_exception": "Full-stack Next.js on Vercel: the app and its /api/ routes share blog.luminaw.co.",
+      "services": [
+        { "role": "api", "repo": null, "port": 8005, "status": "reserved" },
+        { "role": "app", "repo": "blog-w", "port": 3000, "full_stack": true, "status": "active", "prod": "https://blog.luminaw.co" },
+        { "role": "page", "repo": null, "port": 4324, "status": "reserved" },
+        { "role": "docs", "repo": null, "port": 4400, "status": "reserved" },
+        { "role": "ui", "repo": null, "port": 6010, "extra_ports": [6011, 6012], "status": "reserved" }
+      ]
+    },
+    "mikairo": {
+      "name": "Mi Kairo",
+      "apex_domain": "mikairo.co",
+      "database_ports": [55400, 55409],
+      "databases": [
+        { "service": "postgres", "port": 55400 },
+        { "service": "redis", "port": 55401 }
+      ],
+      "services": [
+        { "role": "api", "repo": "mikairo-back", "port": 8000, "status": "active", "stg": "https://stg.mikairo.co/api/v1", "prod": "https://app.mikairo.co/api/v1" },
+        { "role": "app", "repo": "mikairo-front", "port": 5174, "status": "active", "stg": "https://stg.mikairo.co", "prod": "https://app.mikairo.co" },
+        { "role": "page", "repo": "mikairo-page", "port": 4321, "status": "active", "prod": "https://mikairo.co" },
+        { "role": "docs", "repo": "mikairo-docs", "port": 4402, "status": "active", "prod": "https://docs.mikairo.co" },
+        { "role": "ui", "repo": "mikairo-ui", "port": 6007, "extra_ports": [6008, 6009], "status": "active", "prod": "package" }
+      ]
+    },
+    "okroot": {
+      "name": "OKroot",
+      "apex_domain": "okroot.co",
+      "database_ports": [55420, 55429],
+      "services": [
+        { "role": "api", "repo": "okroot-back", "port": 8002, "status": "active", "stg": "https://stg.okroot.co/api/v1", "prod": "https://app.okroot.co/api/v1" },
+        { "role": "app", "repo": "okroot-front", "port": 5175, "status": "active", "stg": "https://stg.okroot.co", "prod": "https://app.okroot.co" },
+        { "role": "page", "repo": "okroot-page", "port": 4322, "status": "active", "prod": "https://okroot.co" },
+        { "role": "docs", "repo": "okroot-docs", "port": 4403, "status": "active", "prod": null },
+        { "role": "ui", "repo": null, "port": 6016, "extra_ports": [6017, 6018], "status": "reserved" }
+      ]
+    },
+    "terracore": {
+      "name": "TerraCore",
+      "apex_domain": "terracoreapp.co",
+      "database_ports": [55430, 55439],
+      "services": [
+        { "role": "api", "repo": "terracore-back", "port": 8003, "status": "active", "stg": "https://stg.terracoreapp.co/api/v1", "prod": "https://app.terracoreapp.co/api/v1" },
+        { "role": "app", "repo": "terracore-front", "port": 5176, "status": "active", "stg": "https://stg.terracoreapp.co", "prod": "https://app.terracoreapp.co" },
+        { "role": "page", "repo": "terracore-page", "port": 4323, "status": "active", "prod": "https://terracoreapp.co" },
+        { "role": "docs", "repo": "terracore-docs", "port": 4404, "status": "active", "prod": "https://docs.terracoreapp.co" },
+        { "role": "ui", "repo": null, "port": 6019, "extra_ports": [6020, 6021], "status": "reserved" }
+      ]
+    },
+    "wavival": {
+      "name": "wavival.dev",
+      "apex_domain": "wavival.dev",
+      "database_ports": [55460, 55469],
+      "services": [
+        { "role": "api", "repo": null, "port": 8007, "status": "reserved" },
+        { "role": "page", "repo": "wavival.dev", "port": 4328, "status": "active", "prod": "https://wavival.dev" },
+        { "role": "docs", "repo": null, "port": 4405, "status": "reserved" },
+        { "role": "ui", "repo": null, "port": 6022, "extra_ports": [6023, 6024], "status": "reserved" }
+      ]
+    },
+    "nullbreach": {
+      "name": "NullBreach",
+      "apex_domain": null,
+      "database_ports": [55470, 55479],
+      "services": [
+        { "role": "api", "repo": null, "port": 8006, "status": "reserved" },
+        { "role": "app", "repo": "nullbreach", "port": 3002, "full_stack": true, "status": "active", "prod": null },
+        { "role": "page", "repo": null, "port": 4329, "status": "reserved" },
+        { "role": "docs", "repo": null, "port": 4406, "status": "reserved" },
+        { "role": "ui", "repo": null, "port": 6025, "extra_ports": [6026, 6027], "status": "reserved" }
+      ]
+    }
+  }
+}

@@ -46,7 +46,7 @@ CI uses the shared workflows of [`lumina-w/agents`](https://github.com/lumina-w/
 | `hooks/` | Layer 1: native git hooks (`commit-msg`, `pre-commit`, `pre-push`, `pre-merge-commit`). Each one also runs standalone. `guard_commit_format.sh` reads `rules/commit-format.env`. |
 | `claude-hooks/` | Layer 2: Claude Code `PreToolUse` adapters that apply layer 1 to the commands an agent runs, plus `settings.json` with the registration to copy. |
 | `husky-templates/` | Forwarding blocks for Husky and for native hooks that already exist in a repo. |
-| `rules/` | Machine-readable single source of the policy other files enforce: `commit-format.env` (types, scopes, header length) and `flow.json` (branches, checks, branch protection). See [Rules data files](#rules-data-files). |
+| `rules/` | Machine-readable single source of the policy other files enforce: `commit-format.env` (types, scopes, header length), `flow.json` (branches, checks, branch protection) and `environments.json` (environments, service roles, local hostnames and ports, database port blocks and hosted domains of every product, defined by `docs/engineering-standard/environment-standard.md`). See [Rules data files](#rules-data-files). |
 | `setup.sh` | Installer: detects the repo's hook manager and wires layers 1 and 2. |
 | `docs/claude-instructions.md` | Canonical copy of the owner's global Claude Code instructions: how the owner works (language, branches, commits, PRs, tests, docs, merges). The `lumina-w/agents` dev and QA agents read it before every run. Prose, not machine-readable. |
 | `docs/claude-git-flow.md` | Canonical text of the `CLAUDE.md` "Shared git flow" section, prose for a human or an agent, not machine-readable. See [Shared CLAUDE.md text](#shared-claudemd-text). |
@@ -171,7 +171,8 @@ The adapters apply the rules even when the command uses `--no-verify`, which ski
 
 ## Rules data files
 
-`rules/commit-format.env` and `rules/flow.json` are the machine-readable
+`rules/commit-format.env`, `rules/flow.json` and `rules/environments.json`
+are the machine-readable
 single source of the policy this package and `lumina-w/agents` enforce. A
 consumer or a workflow reads one of these files; it never keeps its own copy
 of the values in it.
@@ -179,6 +180,15 @@ of the values in it.
 ### `rules/commit-format.env`
 
 Covered above, in [Commit messages](#commit-messages-commitlintindexjs-and-hooksguard_commit_formatsh).
+
+### `rules/environments.json`
+
+The registry of the [Environment Standard](docs/engineering-standard/environment-standard.md):
+the four environments, the service roles and their local port ranges, and per
+product its repositories with their role, local port (`{role}.{product}.localhost:{port}`),
+database port block and `stg` and `prod` URLs. Reserved entries hold ports for
+repositories that do not exist yet. `tests/test_contracts.py` rejects port
+collisions, ports outside their role's range and overlapping database blocks.
 
 ### `rules/flow.json`
 
