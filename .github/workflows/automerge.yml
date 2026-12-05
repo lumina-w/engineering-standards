@@ -1,0 +1,18 @@
+# Arms auto-merge on every ready PR into main; it merges once CI passes.
+name: Auto-merge
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions: {}
+
+jobs:
+  automerge:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/automerge-main.yml
+    secrets:
+      PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
