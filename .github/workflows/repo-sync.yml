@@ -22,10 +22,10 @@
 # managed repo nor touches the issue).
 #
 # Release apply: a release tag push applies that tag's policy to every
-# managed repo, the same as a manual dispatch with dry_run false. The tag
-# must be pushed with a token that triggers workflows (a person, or the
-# release workflow's PROMOTE_TOKEN); a tag created with the workflow token
-# starts nothing. The next daily dry run updates the drift issue.
+# managed repo, the same as a manual dispatch with dry_run false. A tag
+# created with the workflow token starts nothing, so this repo's release.yml
+# dispatches this workflow from the tag it creates. The next daily dry run
+# updates the drift issue.
 #
 # Detection, not assumption. For each repo and branch this reads that
 # branch's own .github/workflows/*.yml and checks which shared workflows

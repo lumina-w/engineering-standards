@@ -1,14 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 (2026-12-05)
 
+- engineering-standards releases itself: when CI passes on a push to `main` whose `package.json` version has no tag yet, `release.yml` tags that commit, creates the GitHub release and dispatches `repo-sync.yml` from the tag with `dry_run: false`. No manual tag or release run any more.
+- `repo-sync.yml` applies the released policy on every release tag push instead of only reporting drift (owner decision of 2026-12-05); the schedule and pushes to `main` stay dry runs.
 - Internal product integration standard 1.4.0: the internal API also runs `stg` to `stg` with seeded data, on its own `luminaw-os-<product>-stg` network and keys (ADR-013 amended); restores are tested monthly; the 6-month MAJOR overlap is an explicit exception to the 90-day deprecation period.
 
 ## 0.12.0 (2026-12-05)
 
 0.11.0 was never tagged; its changes ship in 0.12.0.
 
-- `repo-sync.yml` applies the released policy on every release tag push instead of only reporting drift (owner decision of 2026-12-05); the schedule and pushes to `main` stay dry runs.
 - React design system standard approved: `@lumina-w/w-ui` for Lúmina W-branded surfaces and `@lumina-w/<product>-ui` for each commercial product, always the source of truth; libraries follow `dev -> stg -> main` (`rc` on `next` from `stg`, `latest` from `main`), use this repository's shared workflows by exact tag, follow the container standard with Storybook at `ui.<product>.localhost`, take Renovate's patch and minor auto-merge, and the version matrix keeps majors only.
 - API reference standard: the committed `openapi.yaml` is the contract (generated in Django, checked against the code in CI and by `oasdiff` against `dev`), one document covers every served major version with retiring operations marked deprecated, `info.version` comes from the release tag, dependencies are in `uv`, the reference is served in `dev` too and never published in the public documentation sites, and the status became an adoption section with the known gaps.
 - Runner standard: a private repo's CI runs on its image runner, since lint, type checks and tests run inside the `dev` image; the build runner keeps only light jobs without Docker. Deploy runners never deploy `dev`, images are built on `ubuntu-latest` or the image runner, and the deploy job lives in the product repo's own workflow so the runner group allowlist does not follow shared workflow tags. The scope is the registry plus the shared repos, and registry 1.4.0 adds each product's `runner_slug` (`lumina-os` for `os`, `lumina-w` for `luminaw` and `blog`).

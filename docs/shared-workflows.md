@@ -345,9 +345,10 @@ summary, since that policy is not released yet. Review it before releasing.
 
 **Release apply.** Every release tag push (`vX.Y.Z`) applies that tag's
 policy to every managed repo, with no dry run (owner decision of
-2026-12-05). The tag must be pushed with a token that starts workflows (a
-person, or `PROMOTE_TOKEN` in the release workflow): a tag created with the
-workflow token starts nothing. A manual dispatch with `dry_run: false` still
+2026-12-05). This repo's own `release.yml` creates its tags with the workflow
+token, which starts no tag workflow, so it dispatches repo-sync from the new
+tag itself; a tag pushed by a person or another token starts it through the
+tag push. A manual dispatch with `dry_run: false` still
 applies it on demand. A dry run never calls a write API:
 it only prints, per repo and branch, the exact protection payload it would
 send, or why a branch was skipped, to the run summary. Review that output

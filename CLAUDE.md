@@ -48,7 +48,7 @@ verification steps. Read both before changing a rule.
   2026-12-05; callers still pin `lumina-w/agents/...@v4` until the migration
   in `ROADMAP.md` is done. Reference: `docs/shared-workflows.md`.
 - A workflow change ships like any other change: version bump in the same PR,
-  tag after the merge. A change a caller must adapt to is breaking.
+  automatic tag after the merge. A change a caller must adapt to is breaking.
 - Every reusable workflow declares only `on: workflow_call`, keeps
   `permissions` minimal per job, and passes untrusted values (PR titles,
   labels, comments) through `env:`, never into `run:` scripts.
@@ -69,8 +69,9 @@ verification steps. Read both before changing a rule.
 - The type and scope lists, the header limit and the ` (#<number>)` suffix
   pattern exist twice, in `commitlint/index.js` and in
   `hooks/guard_commit_format.sh`. Change both or neither.
-- A change bumps the version in the same PR and is tagged after the merge
-  (see "Releasing" in `CONTRIBUTING.md`).
+- A change bumps the version in the same PR; `release.yml` tags and releases
+  it after the merge and applies repo-sync (see "Releasing" in
+  `CONTRIBUTING.md`).
 - `setup.sh` must stay idempotent and must not replace hooks it did not
   create.
 - Scripts target bash and must keep working standalone. Layer 2 needs `jq`.
