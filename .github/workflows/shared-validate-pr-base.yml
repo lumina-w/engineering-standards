@@ -37,6 +37,23 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: No auto-merge into stg or main
+        # Only the owner merges into stg or main, by hand (rules/flow.json).
+        # The payload carries the PR's auto-merge state on every event, so
+        # this required check fails while auto-merge is armed and keeps the
+        # PR from merging when the other checks are still running. Callers
+        # add the auto_merge_enabled type to run it the moment it is armed.
+        if: github.event.pull_request.base.ref == 'stg' || github.event.pull_request.base.ref == 'main'
+        env:
+          AUTO_MERGE: ${{ toJSON(github.event.pull_request.auto_merge) }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ "$AUTO_MERGE" != "null" ]; then
+            echo "::error::Auto-merge is armed on this PR into '$BASE_REF'. Only the owner merges into stg or main, by hand: disable auto-merge (gh pr merge --disable-auto) and merge it yourself."
+            exit 1
+          fi
+          echo "OK: no auto-merge armed on this PR into '$BASE_REF'."
+
       - name: Check base/head branch pair
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}

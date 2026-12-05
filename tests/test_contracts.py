@@ -26,6 +26,16 @@ class StandardsTests(unittest.TestCase):
         with (ROOT / 'rules/flow.json').open() as source:
             self.assertIsInstance(json.load(source), dict)
 
+    def test_only_the_owner_merges_into_main(self):
+        flow = json.loads((ROOT / 'rules/flow.json').read_text())
+        main = flow['branches']['main']['promotion']
+        self.assertIs(main['automatic'], False)
+        self.assertIs(main['auto_merge_allowed'], False)
+        validate = (ROOT / '.github/workflows/shared-validate-pr-base.yml').read_text()
+        self.assertIn('github.event.pull_request.auto_merge', validate)
+        promote = (ROOT / '.github/workflows/shared-promote-dev-to-stg.yml').read_text()
+        self.assertIn('[ "$TARGET_BRANCH" != stg ]', promote)
+
     def test_main_only_policy_and_repo_lists(self):
         policy = json.loads((ROOT / 'rules/main-only.json').read_text())
         flow = json.loads((ROOT / 'rules/flow.json').read_text())
