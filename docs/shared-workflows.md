@@ -703,10 +703,13 @@ terracore-front. Scans the PR diff or the pushed commits for secrets.
 
 Origin: the `docker-publish` job of `cd-staging.yml`/`cd-production.yml`
 (terracore-front, okroot-back) and `docker-build-push.yml` (okroot-front).
-Builds the image, scans it with Trivy (optional; fails on any fixable
-CRITICAL), pushes it to GHCR with the tag `<tag-prefix>-<full sha>` and, if
-asked, sends a `repository_dispatch`. With the scan on, the pushed image is
-the one that was scanned. The dispatch only fires on a real `push`, never on
+Builds the image, scans it with Trivy (always; fails on any fixable
+CRITICAL or HIGH), pushes it to GHCR with the tag `<tag-prefix>-<full sha>`
+and, if asked, sends a `repository_dispatch`. The pushed image is the one
+that was scanned. An accepted finding goes in the repository's `.trivyignore`
+with its reason in a comment and an expiry (`CVE-2026-1234 exp:2027-03-01`);
+the job fails on an entry without `exp:`, and Trivy stops honoring an entry
+once it expires. The dispatch only fires on a real `push`, never on
 `workflow_dispatch`. Both builds use Buildx and the BuildKit layer cache in
 the GitHub Actions cache (scope `cd-<target>`, `cd-image` without a target),
 so an unchanged lockfile never reinstalls dependencies.
@@ -726,7 +729,7 @@ so an unchanged lockfile never reinstalls dependencies.
 | `tag-prefix` | string | required | Tag prefix (`stg`, `main`, `prod`); also sent as `environment` in the payload |
 | `build-args` | string | `''` | Non-secret build args, `KEY=value` per line |
 | `environment` | string | `''` | GitHub Environment of the job. Empty binds none |
-| `trivy-scan` | boolean | `true` | Scans the image before pushing it |
+| `trivy-scan` | boolean | `true` | Deprecated and ignored: the scan always runs. `false` only logs a warning |
 | `target` | string | `''` | Dockerfile stage to build (`runtime` under the container dependencies standard). Empty builds the last stage |
 | `cache` | boolean | `true` | Reuses and saves the BuildKit layer cache |
 | `dispatch-event` | string | `''` | `repository_dispatch` event type. Empty sends nothing |

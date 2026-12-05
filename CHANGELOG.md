@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0 (2026-12-05)
+
+- BREAKING: `shared-cd-docker-publish.yml` always scans the image with Trivy and fails on any fixable `CRITICAL` or `HIGH` finding (it was optional and `CRITICAL` only), as the container dependencies standard requires. The `trivy-scan` input is ignored and `false` only logs a warning. Accepted findings go in `.trivyignore` with an `exp:YYYY-MM-DD` expiry; an entry without one fails the job.
+
 ## 0.14.0 (2026-12-05)
 
 - `shared-ci-vite-react.yml`, `shared-ci-astro.yml`, `shared-ci-design-system.yml` and `shared-ci-node.yml` accept `test-image-target` (with `test-commands`, `context`, `dockerfile` and `docker-runner-label`): the host jobs are skipped and a `test-in-image` job builds the `dev` stage with the layer cache and runs every check inside it, as `shared-ci-django.yml` already did. `shared-ci-node.yml` installs with `pnpm` instead of `npm`, and its `node-version` input is optional.

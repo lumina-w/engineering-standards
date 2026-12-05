@@ -195,6 +195,16 @@ class StandardsTests(unittest.TestCase):
                     gate = text.split('\n  gate:\n', 1)[1]
                     self.assertIn('test-in-image]', gate.split('\n    steps:', 1)[0])
 
+    def test_docker_publish_always_scans_the_image(self):
+        # Container dependencies standard, rule 6: CD scans every runtime
+        # image and fails on fixable CRITICAL and HIGH findings.
+        text = (ROOT / '.github/workflows/shared-cd-docker-publish.yml').read_text()
+        self.assertNotIn('if: inputs.trivy-scan', text)
+        self.assertIn('severity: CRITICAL,HIGH', text)
+        self.assertIn('ignore-unfixed: true', text)
+        self.assertLess(text.index('name: Scan image with Trivy'), text.index('name: Push image'))
+        self.assertIn('exp:[0-9]', text)
+
     def test_main_only_release_computes_the_version(self):
         workflow = (ROOT / '.github/workflows/shared-release-main-only.yml').read_text()
         block = workflow.split('id: compute', 1)[1].split('run: |\n', 1)[1]

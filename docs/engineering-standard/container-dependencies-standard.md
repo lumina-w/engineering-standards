@@ -192,7 +192,8 @@ found that no container reinstalls at start. The gaps are:
 - Python repositories use `requirements*.txt` and `pip`, not `uv`;
 - Dependabot is used instead of Renovate;
 - runtime images run as root or have no health check, and only
-  `luminaw-os-back` scans images;
+  `luminaw-os-back` scans images (`shared-cd-docker-publish.yml` scans every
+  image it publishes since 0.15.0, once a repository calls it);
 - `.dockerignore` files miss env files (`luminaw-os-back` copies
   `.env.integration.json` into a local build);
 - no repository has a dev container;

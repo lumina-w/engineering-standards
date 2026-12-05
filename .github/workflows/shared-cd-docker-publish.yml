@@ -1,11 +1,10 @@
-# Reusable workflow: build a Docker image, optionally scan it with Trivy, push
-# it to GHCR and optionally notify a repo with repository_dispatch.
+# Reusable workflow: build a Docker image, scan it with Trivy, push it to GHCR and optionally notify a repo with repository_dispatch.
 # Origin: the docker-publish job of cd-staging.yml / cd-production.yml
 # (terracore-front, okroot-back) and docker-build-push.yml (okroot-front).
 #
-# The image gets a single tag, <tag-prefix>-<full commit sha>. With trivy-scan
-# the image is built into the local daemon first, scanned (fails on any fixable
-# CRITICAL) and only then pushed, reusing the same layers, so the pushed image
+# The image gets a single tag, <tag-prefix>-<full commit sha>. The image is
+# always built into the local daemon first, scanned (fails on any fixable
+# CRITICAL or HIGH not accepted in .trivyignore) and only then pushed, reusing the same layers, so the pushed image
 # is the one that was scanned. Both builds use the BuildKit layer cache in the
 # GitHub Actions cache (container dependencies standard): an unchanged
 # lockfile reuses the dependency layer instead of installing again. The dispatch only fires on a real push: a manual
@@ -55,6 +54,7 @@ on:
         type: string
         default: ''
       trivy-scan:
+        description: Deprecated and ignored. The scan is mandatory (container dependencies standard); kept so existing callers do not break
         type: boolean
         default: true
       dispatch-event:
@@ -134,10 +134,26 @@ jobs:
           tags: |
             type=raw,value=${{ inputs.tag-prefix }}-${{ github.sha }}
 
+      - name: Warn about the ignored trivy-scan input
+        if: ${{ !inputs.trivy-scan }}
+        run: |
+          echo "::warning::trivy-scan is ignored: every published image is scanned (container dependencies standard). Remove the input."
+
+      # An accepted finding lives in .trivyignore with its reason in a comment
+      # and an expiry (`exp:YYYY-MM-DD`), so no exception is permanent.
+      - name: Check .trivyignore entries expire
+        run: |
+          [ -f .trivyignore ] || exit 0
+          bad=$(grep -vE '^[[:space:]]*(#|$)' .trivyignore | grep -v 'exp:[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::.trivyignore entries without an exp:YYYY-MM-DD expiry:"
+            printf '%s\n' "$bad"
+            exit 1
+          fi
+
       # Build into the local daemon first so Trivy scans the image before
       # anything reaches GHCR.
       - name: Build image
-        if: inputs.trivy-scan
         uses: docker/build-push-action@v7
         with:
           context: ${{ inputs.context }}
@@ -154,20 +170,20 @@ jobs:
           secrets: |
             npm_token=${{ secrets.NPM_PACKAGES_TOKEN }}
 
-      # Unfixed findings are ignored: a CRITICAL with no patched package would
-      # block every deploy with nothing to upgrade to.
+      # Unfixed findings are ignored: a finding with no patched package would
+      # block every deploy with nothing to upgrade to. Trivy reads the
+      # repository's .trivyignore from the checkout and drops expired entries.
       - name: Scan image with Trivy
-        if: inputs.trivy-scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
           scanners: vuln
-          severity: CRITICAL
+          severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
           format: table
 
-      # Same inputs as "Build image", so with trivy-scan every layer comes from
+      # Same inputs as "Build image", so every layer comes from
       # the local cache and the pushed image is the one that was scanned.
       - name: Push image
         id: build
