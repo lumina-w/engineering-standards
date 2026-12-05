@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.11.0 (unreleased)
+## 0.12.0 (2026-12-05)
+
+0.11.0 was never tagged; its changes ship in 0.12.0.
 
 - Every repo is always protected (owner decision of 2026-12-05). Add `rules/main-only.json` for the repos with no `dev` or `stg` (`agents`, `engineering-standards`, `wavival-coding-config`, `w-ui`, `mikairo-ui`, `.github`, listed as `main_only_repos` in `.github/repo-sync.config.yml`): `main` is their default branch and is protected with a pull request, administrators included, up to date before a merge, no force push or deletion and merge commits only. `repo-sync.yml` applies and drift-checks it next to `rules/flow.json`, whose repos keep `dev` as their default branch.
 - `repo-sync.yml` also runs its dry-run drift check at once on a push to `main` that changes `rules/flow.json`, its config or the workflow (drift reported in the run summary) and on every release tag (drift issue updated), instead of only on the daily schedule. Applying stays manual.

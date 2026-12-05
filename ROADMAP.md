@@ -12,18 +12,14 @@ action moved here from `lumina-w/agents` on 2026-12-05
 `lumina-w/agents/.github/workflows/<file>@v4`, which stays frozen at
 `v4.21.0` and keeps working. The migration, in order:
 
-1. **Release.** Tag `v0.12.0` (the first release that contains the
-   workflows and the all-PR auto-merge rule) after this change merges, and run
-   `Publish versioned release`. `shared-ci-django.yml` already points its
-   `start-postgres` step at `@v0.11.0`, so update it to `@v0.12.0` before
-   release.
-2. **repo-sync.** Give `engineering-standards` access to the organization
-   secret `BRANCH_PROTECTION_TOKEN` (today `agents`, `luminaw-os-back`,
-   `luminaw-page`), run a dry run from the tag
-   (`gh workflow run repo-sync.yml --ref v0.12.0`) and compare it with the
-   last run in `agents`. Then remove `agents` from the secret's access.
-   Until this repo has the secret, the daily drift check of `repo-sync.yml`
-   fails at its first step.
+1. **Release.** Done: `v0.12.0` (the first release that contains the
+   workflows and the all-PR auto-merge rule), tagged on 2026-12-05.
+   `shared-ci-django.yml` already points its `start-postgres` step at it.
+2. **repo-sync.** `BRANCH_PROTECTION_TOKEN` is visible to every repo of the
+   organization, and `repo-sync.yml` already ran here (dry run, on the push of
+   2026-12-05). Run a dry run from the tag
+   (`gh workflow run repo-sync.yml --ref v0.12.0`), compare it with the last
+   run in `agents`, and then stop the `agents` copy.
 3. **One PR per caller repo, against `dev`.** Replace
    `lumina-w/agents/.github/workflows/<file>@v4` with
    `lumina-w/engineering-standards/.github/workflows/<file>@v0.12.0`, and

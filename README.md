@@ -372,12 +372,12 @@ From the product repo root, on a branch created from `dev`:
    resolve the shared config. A repo already wired to
    `lumina-w/agents/...@v4` (terracore-back) keeps that reference until the
    migration in [`ROADMAP.md`](ROADMAP.md); a new caller pins this repo's
-   release tag (available from `v0.11.0`):
+   release tag (available from `v0.12.0`):
 
    ```yaml
    jobs:
      commitlint:
-       uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@v0.11.0
+       uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@v0.12.0
        with:
          install-dependencies: true
        secrets:
