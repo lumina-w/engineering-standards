@@ -2,6 +2,9 @@
 
 ## 0.11.0 (unreleased)
 
+- Runner standard: per-product build listeners (`gha-listener-<product>.service`), their configuration layout and the adoption state after the first private repos.
+- `register-deploy-runner.sh` also treats a `.runner_migrated` file as an existing registration, as left by newer runner versions.
+- Update the runner adoption state after the deploy runners moved to organization groups.
 - Add the environment standard (`docs/engineering-standard/environment-standard.md`) and its registry `rules/environments.json`, the single source of truth for environments (`local`, `dev`, `stg`, `prod`), service roles, local hostnames `{role}.{product}.localhost`, local ports, database port blocks and hosted domains of every product. One committed `.env.example` per repository and `.env.<environment>` files that are never committed. A regression test checks the registry for port collisions and ranges.
 - Add the versioning standard (`docs/engineering-standard/versioning-standard.md`): semantic versions per repository, product manifests, images by version and digest, API major versions in the URL with a committed OpenAPI contract, libraries published by semantic-release, and versioned schema, env contract, toolchain, base images and infrastructure.
 - Amend the container dependencies standard: Docker is mandatory in every environment including `local` and `dev`, every repository has the `deps`, `dev`, `build` and `runtime` stages, and Vercel sites deploy prebuilt from the `build` stage.
