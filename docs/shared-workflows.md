@@ -22,14 +22,14 @@ available to this repo (see [Repo sync](#repo-sync)).
 
 | Workflow | Purpose | Status |
 |---|---|---|
-| `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). | In use by the 8 product repos |
+| `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). | In use by the 17 flow repos |
 | `automerge-main.yml` | Arms merge-commit auto-merge on every ready PR into `main` of a main-only repo (no `dev` branch), not forks, not dependency bots; refuses to arm in a flow repo or when `main` has no required checks. | In use by this repo (`automerge.yml`) |
 | `shared-release-main-only.yml` | Releases a main-only repo on every push to `main`: computes the next version from the titles of the PRs merged since the last `vX.Y.Z` tag, creates the tag and the GitHub release, and optionally moves the major tag. | In use by `lumina-w/agents` (`release.yml`, moves its major tag) |
-| `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. | In use by the 8 product repos |
-| `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. | In use by the 8 product repos |
-| `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). | In use by the 8 product repos |
-| `shared-validate-pr-base.yml` | Enforces the PR direction `dev -> stg -> main`. | In use by the 8 product repos |
-| `shared-promote-dev-to-stg.yml` | Opens or reuses the `dev -> stg` promotion PR and merges it only when every check on it is green, required or not. | In use by the 8 product repos |
+| `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. | In use by the 17 flow repos |
+| `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. | In use by the 17 flow repos |
+| `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). | In use by the 17 flow repos |
+| `shared-validate-pr-base.yml` | Enforces the PR direction `dev -> stg -> main`. | In use by the 17 flow repos |
+| `shared-promote-dev-to-stg.yml` | Opens or reuses the `dev -> stg` promotion PR and merges it only when every check on it is green, required or not. | In use by the 17 flow repos |
 | `shared-ci-vite-react.yml` | Lint, format check, tests and production build for a Vite + React frontend, plus a build-only Docker check. | New, replaces terracore-front's ci.yml `lint-build-test` and `docker-build` jobs (not yet adopted) |
 | `shared-codeql.yml` | CodeQL analysis for one language, informational by default. | In use by 3 repos |
 | `shared-security-audit-node.yml` | `npm audit` or `pnpm audit`, informational by default. | In use by 3 repos |
@@ -57,14 +57,14 @@ okroot-back, okroot-front, okroot-page, blog-w and luminaw-page.
 
 | Workflow | Callers (on `dev` and `stg`) |
 |---|---|
-| `automerge-dev.yml` | the 8 product repos (`automerge-dev.yml`) |
+| `automerge-dev.yml` | the 17 flow repos (`automerge-dev.yml`) |
 | `automerge-main.yml` | engineering-standards (`automerge.yml`), agents (`automerge.yml`). wavival-coding-config keeps its own equivalent `automerge.yml` |
 | `shared-release-main-only.yml` | agents (`release.yml`, `move-major-tag: true`) |
-| `delete-merged-branches.yml` | the 8 product repos (`delete-merged-branches.yml`, `30 4,16 * * *`) |
-| `shared-commitlint.yml` | the 8 product repos (`commit-lint.yml`); terracore-back with `install-dependencies: true` |
-| `shared-pr-title.yml` | the 8 product repos (`pr-title.yml`); terracore-back with `install-dependencies: true` |
-| `shared-validate-pr-base.yml` | the 8 product repos (`validate-pr-base.yml`) |
-| `shared-promote-dev-to-stg.yml` | the 8 product repos (`promote-dev-to-stg.yml`, `0 10 * * *`) |
+| `delete-merged-branches.yml` | the 17 flow repos (`delete-merged-branches.yml`, `30 4,16 * * *`) |
+| `shared-commitlint.yml` | the 17 flow repos (`commit-lint.yml`); terracore-back with `install-dependencies: true` |
+| `shared-pr-title.yml` | the 17 flow repos (`pr-title.yml`); terracore-back with `install-dependencies: true` |
+| `shared-validate-pr-base.yml` | the 17 flow repos (`validate-pr-base.yml`) |
+| `shared-promote-dev-to-stg.yml` | the 17 flow repos (`promote-dev-to-stg.yml`, `0 10 * * *`) |
 | `shared-codeql.yml` | terracore-back, terracore-front (`codeql.yml`, Mondays 06:00 UTC plus push/PR), terracore-page (`codeql.yml`, `workflow_dispatch` only) |
 | `shared-security-audit-node.yml` | terracore-front (`security.yml`), terracore-page (`ci.yml`), okroot-page (`ci.yml`) |
 | `shared-security-audit-python.yml` | terracore-back (`security.yml`) |

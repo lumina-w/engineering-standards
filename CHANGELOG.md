@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1 (2026-12-05)
+
+- `docs/shared-workflows.md`: the flow callers (`automerge-dev.yml`, `delete-merged-branches.yml`, commitlint, PR title, base validation, `promote-dev-to-stg.yml`) are in use by the 17 flow repos listed in `.github/repo-sync.config.yml`, not 8.
+
 ## 0.17.0 (2026-12-05)
 
 - `shared-release-main-only.yml` opens the `chore(release): vX.Y.Z` PR after each release, with the changelog section and the version file, through the `lumina-w-release` GitHub App (`RELEASE_APP_CLIENT_ID` variable, optional `RELEASE_APP_PRIVATE_KEY` secret) and with auto-merge. New inputs `changelog-file` and `version-file`, new output `release-pr`.
