@@ -27,6 +27,60 @@ here and in `lumina-w/agents`' README; the `v4` tag of `agents` then stays as
 history. Until then, an urgent fix to one of these workflows also needs a
 `v4.21.Z` release of `agents`, cut from `v4.21.0`.
 
+### Adopt the container dependencies standard in every repository
+
+[Container dependencies standard](docs/engineering-standard/container-dependencies-standard.md),
+one PR per repository against `dev`. Status on 2026-12-05 at 20:00 UTC.
+
+**Phase 1**, against the first text of the standard (hashed pip-tools
+lockfiles, digest-pinned bases, BuildKit layer cache, CI inside the `dev`
+image):
+
+- Merged: mikairo-back #58, okroot-back #97, luminaw-os-back #66,
+  terracore-front #282.
+- Open, auto-merge armed: terracore-back #322 (`test-image-target: dev`,
+  `timeout-minutes-test: 35`: the suite takes about 23 minutes in the image
+  against the PostgreSQL service container, 14 on the runner's own
+  PostgreSQL), okroot-front #100 (digest-pinned bases, pnpm store cache
+  mount, CD build cache), mikairo-front #45 (digest-pinned bases, anonymous
+  `node_modules` volume instead of the named one, a PR job that builds the
+  runtime image).
+
+**Phase 2**, against the text amended the same day (`uv` and `uv.lock`,
+Renovate, hardened non-root runtime with a `HEALTHCHECK`, `.dockerignore`,
+Trivy on `HIGH`, `.python-version`/`.nvmrc` as build arguments, Compose and a
+dev container, Dockerfiles for the Vercel sites). Order: okroot-back (pilot),
+terracore-back, luminaw-os-back, mikairo-back, the four frontends, then the
+nine page and documentation sites.
+
+- okroot-back: in progress on `chore/adopt-uv-and-hardened-image`, not pushed
+  yet. Done and checked with Docker: `pyproject.toml` plus `uv.lock` with the
+  same versions the pip-tools lockfiles pinned, the four stages on `uv sync
+  --frozen`, a runtime as UID 10001 over root-owned files with a
+  `HEALTHCHECK`, `.python-version`, `renovate.json`, `.dockerignore`,
+  `compose.yml` (`okroot-api`, port 8002, PostgreSQL 16 on 55420,
+  `okroot-net`), `.devcontainer/`, a Makefile that runs everything in the
+  container. Lint and the 581 tests pass in the `dev` image against
+  PostgreSQL. Left: the `PYTHON_VERSION` build argument in CI and CD, the CI
+  tests on a PostgreSQL service instead of SQLite, Trivy on `HIGH`, the docs
+  that still describe pip.
+
+Findings to reuse in the other repositories:
+
+- Compose cannot read `.python-version`. The Makefile exports
+  `PYTHON_VERSION` from it, Compose fails with a message when it is unset,
+  and the dev container writes `.devcontainer/.env` in `initializeCommand`
+  and includes the root `compose.yml` with that env file.
+- Renovate cannot update a base image digest whose tag is a build argument.
+  A regex custom manager names the tag, and the `deps` stage fails the build
+  when the pinned image's Python differs from `.python-version`.
+- An `.env.example` that sets `COMPOSE_PROJECT_NAME` for the VPS stacks
+  overrides the Compose `name:` once it is copied to `.env.local` and passed
+  with `--env-file`: pass `--project-name` explicitly.
+- A pre-push hook that runs a long suite outlives the SSH connection to
+  GitHub ("Connection to github.com closed by remote host"): push over HTTPS,
+  which connects after the hook.
+
 ### Make the release propagation complete
 
 `propagate-release.yml` (0.18.0) ran for the first time on 2026-12-05: the
