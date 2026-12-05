@@ -56,6 +56,27 @@ upgrade PRs work end to end (w-ui#11 merged on its own once green), and the
    `.agents/agent-standard.md`) are not touched; adopting them still needs
    an `### Adoption` item or a manual PR.
 
+### Finish rolling out the agent standard
+
+`docs/agent-standard.md` (0.12.0) is the team standard for any AI agent;
+each product repo carries it as `.agents/agent-standard.md`, points to it
+from `AGENTS.md` and imports it in `CLAUDE.md`. State per repo:
+[Agent standard and shared git flow copies](README.md#agent-standard-and-shared-git-flow-copies).
+Still missing:
+
+1. Adopt it in terracore-back, terracore-front, terracore-page and the four
+   Mikairo repos, one PR each into `dev`, once their workflow migration PR
+   has merged (both touch `CLAUDE.md`). Recopy `.claude/shared-git-flow.md`
+   from the same tag in the same PR.
+2. Register the layer 2 Claude Code hooks in each repo's
+   `.claude/settings.json`. That needs this package installed in the repo
+   (`setup.sh --claude`), which in turn needs a `package.json` in the Python
+   repos and the install to run inside the repo's container, as the
+   Container Dependencies Standard requires. Decide the install path per
+   stack before opening those PRs.
+3. After any change to `docs/agent-standard.md` or `docs/claude-git-flow.md`,
+   recopy both into every repo of the table, byte-for-byte, from the new tag.
+
 ### Finish the automatic release of the main-only repos
 
 `shared-release-main-only.yml` creates the tag, the release and (in
