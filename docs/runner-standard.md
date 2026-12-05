@@ -160,13 +160,22 @@ all external contributors (`fork-pr-contributor-approval` =
 |---|---|---|
 | Runner group | `<product>-build`, `<product>-deploy` | `okroot-deploy` |
 | Deploy runner name | `<product>-vps` | `terracore-vps` |
+| Build runner name | `jit-<product>-<slot>-<UTC timestamp>-<pid>`, set by the listener | `jit-mikairo-1-20261205180715-25769` |
+| Image runner name | `img-<product>-<slot>-<UTC timestamp>`, set by `listener.sh` | `img-mikairo-1-20261205180705` |
 | Deploy runner label | `<product>-vps`, the only label | `okroot-vps` |
 | Build runner labels | `self-hosted`, `build`, `<product>` | `[self-hosted, build, mikairo]` |
 | Image runner labels | `self-hosted`, `image`, `<product>` | `[self-hosted, image, mikairo]` |
+| Build listener unit | `gha-listener-<product>-<slot>.service` | `gha-listener-mikairo-1.service` |
 | Image runner unit | `image-runner-<product>-<slot>.service` | `image-runner-mikairo-1.service` |
 | System user | `<product>-runner` | `okroot-runner` |
 | Install directory | `/opt/actions-runner/<product>-<kind>` | `/opt/actions-runner/okroot-deploy` |
 | systemd unit | the one `svc.sh install` creates for that directory | |
+
+An ephemeral runner name always carries the slot, so every slot is numbered from
+1, the first one included, and a timestamp suffix, because GitHub refuses to
+register a new runner under the name of one that has not been removed yet. A
+name without the product, a slot without a number or a runner in `Default`
+breaks the standard.
 
 ## Workflow side
 
@@ -205,12 +214,12 @@ Build runners are not registered by hand: a listener on the build host
 (`gha-listener-lumina-w.service`, system user `gha-runner`, rootless Docker)
 creates one just-in-time runner per job in a `--rm` container with no volumes,
 no host Docker socket, `cap-drop ALL` and `no-new-privileges`. Each product
-has its own listener (`gha-listener-<product>.service`) registering into
-`<product>-build` with the labels `[self-hosted, build, <product>]`, 1 CPU and
-2 GB per job. Its configuration lives in
-`/home/gha-runner/.config/gha-listener-<product>/` (`config.env` with
-`RUNNER_GROUP_ID`, `RUNNER_LABELS` and a unique `NAME_PREFIX=jit-<product>`,
-plus the GitHub App key) and the unit is a copy of the organization listener's
+has one listener per slot (`gha-listener-<product>-<slot>.service`)
+registering into `<product>-build` with the labels
+`[self-hosted, build, <product>]`, 1 CPU and 2 GB per job. Its configuration
+lives in `/home/gha-runner/.config/gha-listener-<product>-<slot>/`
+(`config.env` with `RUNNER_GROUP_ID`, `RUNNER_LABELS` and a unique
+`NAME_PREFIX=jit-<product>-<slot>`, plus the GitHub App key) and the unit is a copy of the organization listener's
 unit pointing at that directory. The listener script takes its lock per
 `NAME_PREFIX`, so several organization listeners run side by side.
 
@@ -250,13 +259,13 @@ workflows on each repo's `dev`:
 
 | Item | State |
 |---|---|
-| `terracore-vps` | organization runner in `terracore-deploy` (user `gh-runner`, `/home/gh-runner/actions-runner`), still with the default labels until `deploy-on-dispatch.yml` asks for `[terracore-vps]` on every branch; the repository-level entry is deleted |
+| `terracore-vps` | organization runner in `terracore-deploy` (user `gh-runner`, `/home/gh-runner/actions-runner`), still with the default labels (`self-hosted`, `Linux`, `X64`) until `deploy-on-dispatch.yml` asks for `[terracore-vps]` on every branch (done on `dev`, `stg` and `main` still ask for `[self-hosted, terracore-vps]`); the repository-level entry is deleted |
 | `okroot-vps` | organization runner in `okroot-deploy` (renamed from `okroot`) |
 | `lumina-os-vps` | organization runner in `lumina-os-deploy`, user `lumina-os-runner` without the `docker` group; it deploys through a sudoers entry point (`luminaw-os-back` `docs/operations.md`, "Deploy runner"); `main` joins the allowlist when `cd.yml` reaches it |
 | Systemd limits | `MemoryMax=2G` and `CPUQuota=100%` on the four deploy runners |
 | `terracore-back` `cd-staging.yml` and `cd-production.yml` | still deploy over SSH from `ubuntu-latest`; target `terracore-vps` |
 | `mikairo-vps` | organization runner in `mikairo-deploy`, user `mikairo-runner` without the `docker` group, sudoers entry point like `lumina-os-vps` |
-| Build runners | `terracore-build` and `mikairo-build` listeners online, 1 CPU and 2 GB per job; `lumina-w-build` group created for `luminaw-page`, `blog-w` and `luminaw-docs`, which still use the organization listener (`[self-hosted, build, lumina-w]`, group `Default`, now capped at 1 CPU and 2 GB); the repository-level `terracore-front` listener is disabled |
-| Image runners | none online yet, so private repos cannot yet run CI inside the `dev` image; `mikairo` first (its back and front build and test images), installed with `runners/image-runner/install.sh`, then the other products as their repos become private |
-| Private repos | `luminaw-page`, `mikairo-docs`, `mikairo-page` and `terracore-page` (2026-12-05) |
+| Build runners | two listeners each for `terracore-build` and `mikairo-build`, 1 CPU and 2 GB per job, still named with the old prefixes `jit-<product>` and `jit-<product>-2` (rename to `jit-<product>-1` and `jit-<product>-2`, units `gha-listener-<product>-<slot>.service`). The two `lumina-w` listeners (`jit-lumina-w`, `jit-lumina-w-2`) still register into `Default`; `lumina-w` has no private repo left, so they are to be stopped, and `lumina-w-build` stays empty until one exists. The repository-level `terracore-front` listener is disabled |
+| Image runners | `img-mikairo-1` online in `mikairo-build`; the other products follow as their repos become private |
+| Private repos | `mikairo-back`, `mikairo-front`, `mikairo-docs`, `mikairo-page`, `mikairo-ui` and `terracore-page` (2026-12-05) |
 | Public repos | every public repo runs CI on `ubuntu-latest` |
