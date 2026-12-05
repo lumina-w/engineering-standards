@@ -1,5 +1,5 @@
-# Reusable workflow: open (or reuse) the dev -> stg promotion PR, wait for its
-# required checks and merge it.
+# Reusable workflow: open (or reuse) the dev -> stg promotion PR, wait for
+# every one of its checks and merge it only when all of them are green.
 # Origin: promote-dev-to-stg.yml (terracore-* and okroot-*/blog-w/luminaw-page
 # variants, which differed only in the actions: read permission kept here).
 #
@@ -11,6 +11,12 @@
 # history on the target. A squash dropped it, so every later edit to lines a
 # promotion had carried conflicted on the next promotion PR, and GitHub runs
 # no checks on a conflicting PR (terracore-back#187, terracore-back#196).
+#
+# Merge condition: every check on the PR head passes (skipped jobs count as
+# passing), the required ones included, and the head did not move. A failed,
+# cancelled, timed-out or still pending check, or a required check that never
+# reported, leaves the PR open. There is no auto-merge fallback: GitHub's
+# auto-merge waits only for the required checks.
 
 name: Promote dev to stg (reusable)
 
@@ -109,13 +115,16 @@ jobs:
           echo "number=$number" >> "$GITHUB_OUTPUT"
           echo "Promotion PR: #$number" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Wait for required checks
+      - name: Wait for every check
+        id: checks
         if: steps.diff.outputs.changed == 'true'
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           # Only reads checks, so the workflow token is enough (see permissions).
           GH_TOKEN: ${{ github.token }}
         run: |
+          head=$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid)
+          echo "head=$head" >> "$GITHUB_OUTPUT"
           # Checks register a few seconds after the PR is opened.
           for _ in $(seq 1 10); do
             output=$(gh pr checks "$PR_NUMBER" --required 2>&1) && break
@@ -124,19 +133,44 @@ jobs:
               *) break ;;
             esac
           done
+          # Required checks first: a required check that never reports fails here.
           gh pr checks "$PR_NUMBER" --required --watch --interval 30
+          # Then every check, required or not, until the set stops growing:
+          # a workflow that starts late must not be missed.
+          previous=-1
+          while :; do
+            gh pr checks "$PR_NUMBER" --watch --interval 30
+            sleep 60
+            count=$(gh pr checks "$PR_NUMBER" --json name --jq length)
+            [ "$count" -eq "$previous" ] && break
+            previous=$count
+          done
+          not_green=$(gh pr checks "$PR_NUMBER" --json name,bucket \
+            --jq '[.[] | select(.bucket != "pass" and .bucket != "skipping") | "\(.name): \(.bucket)"] | join(", ")')
+          if [ -n "$not_green" ]; then
+            echo "::error::Not every check is green: $not_green"
+            exit 1
+          fi
+          now=$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid)
+          if [ "$now" != "$head" ]; then
+            echo "::error::The PR head moved from $head to $now while waiting; the next run checks it again."
+            exit 1
+          fi
+          echo "All $count checks green on $head" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Merge the promotion PR
         if: steps.diff.outputs.changed == 'true'
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ steps.checks.outputs.head }}
         run: |
-          # Never pass --delete-branch: the source branch is dev.
-          gh pr merge "$PR_NUMBER" "--$MERGE_METHOD" || gh pr merge "$PR_NUMBER" "--$MERGE_METHOD" --auto
+          # Never pass --delete-branch: the source branch is dev. No --auto
+          # fallback: auto-merge would only wait for the required checks.
+          gh pr merge "$PR_NUMBER" "--$MERGE_METHOD" --match-head-commit "$HEAD_SHA"
 
       - name: Report failure
         if: failure() && steps.pr.outputs.number != ''
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
-          echo "Promotion PR #$PR_NUMBER left open, required checks did not pass. No retry." >> "$GITHUB_STEP_SUMMARY"
+          echo "Promotion PR #$PR_NUMBER left open: not every check was green, or the merge failed. The next scheduled run retries." >> "$GITHUB_STEP_SUMMARY"

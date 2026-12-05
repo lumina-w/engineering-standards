@@ -27,7 +27,7 @@ available to this repo (see [Repo sync](#repo-sync)).
 | `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. | In use by the 8 product repos |
 | `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). | In use by the 8 product repos |
 | `shared-validate-pr-base.yml` | Enforces the PR direction `dev -> stg -> main`. | In use by the 8 product repos |
-| `shared-promote-dev-to-stg.yml` | Opens or reuses the `dev -> stg` promotion PR, waits for its required checks and merges it. | In use by the 8 product repos |
+| `shared-promote-dev-to-stg.yml` | Opens or reuses the `dev -> stg` promotion PR and merges it only when every check on it is green, required or not. | In use by the 8 product repos |
 | `shared-ci-vite-react.yml` | Lint, format check, tests and production build for a Vite + React frontend, plus a build-only Docker check. | New, replaces terracore-front's ci.yml `lint-build-test` and `docker-build` jobs (not yet adopted) |
 | `shared-codeql.yml` | CodeQL analysis for one language, informational by default. | In use by 3 repos |
 | `shared-security-audit-node.yml` | `npm audit` or `pnpm audit`, informational by default. | In use by 3 repos |
@@ -410,7 +410,18 @@ is a conflict-resolution branch whose tree matches the expected head exactly.
 ### `shared-promote-dev-to-stg.yml`
 
 Origin: `promote-dev-to-stg.yml`. Opens or reuses the promotion PR, waits for
-its required checks and merges it. One promotion at a time per branch pair.
+every one of its checks and merges it only when all of them are green. One
+promotion at a time per branch pair.
+
+Merge condition (since 0.11.0): every check on the PR head, required or not,
+has passed or was skipped; every required check has reported; and the head did
+not move while waiting (the merge uses `--match-head-commit`). After the
+required checks, it watches all checks again until their number stops growing,
+so a workflow that starts late is not missed. A failed, cancelled, timed-out or
+pending check leaves the PR open, with the checks that are not green in the
+log, and the next scheduled run tries again. There is no auto-merge fallback:
+GitHub's auto-merge waits only for the required checks. Before 0.11.0 it waited
+only for the required checks and fell back to auto-merge.
 
 It merges with a merge commit by default, which keeps the source branch's
 history on the target. Until v4.7.0 the default was `squash`, which dropped
