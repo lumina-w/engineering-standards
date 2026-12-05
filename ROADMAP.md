@@ -21,6 +21,8 @@ action moved here from `lumina-w/agents` on 2026-12-05
    `luminaw-page`), run a dry run from the tag
    (`gh workflow run repo-sync.yml --ref v0.11.0`) and compare it with the
    last run in `agents`. Then remove `agents` from the secret's access.
+   Until this repo has the secret, the daily drift check of `repo-sync.yml`
+   fails at its first step.
    Fix `.github/repo-sync.config.yml` in the same step: it still lists
    `luminaw-os` (renamed to `luminaw-os-back`; `luminaw-os-front` is missing)
    and the four `kairo-*` repos (Mikairo).

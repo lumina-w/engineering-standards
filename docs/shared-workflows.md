@@ -224,7 +224,7 @@ before enabling it in branch protection.
 ### Repo sync
 
 The one workflow here that is not `on: workflow_call`: it runs directly in
-this repo, triggered by a person through `workflow_dispatch`, and reaches
+this repo, applied by a person through `workflow_dispatch`, and reaches
 across the organization instead of being called by a single caller. It reads
 `rules/flow.json` from its own checkout, at the ref it is dispatched from
 (dispatch it from a release tag: `gh workflow run repo-sync.yml --ref
@@ -287,7 +287,20 @@ run and verify GitHub accepts it before applying it to more repositories.
 
 Inputs: `repos` (comma-separated subset of the config, `''` for all),
 `dry_run` (`true`). Until it moved here it read `flow.json` from this repo
-through a `dev_standards_ref` input; the dispatch ref replaces it. A dry run never calls a write API:
+through a `dev_standards_ref` input; the dispatch ref replaces it.
+
+**Daily drift check.** A schedule (`0 12 * * *`, 07:00 in Bogotá) runs the
+same plan as a dry run for every repo in the config, against `rules/flow.json`
+of the latest release tag (not `main`), and compares the plan with what each
+repo has now: repo settings (default branch, delete head branches, auto-merge,
+merge methods) and, per protected branch, required checks, the up-to-date
+requirement, `enforce_admins`, the PR rule and approvals, deletions and force
+pushes. Branches the plan skips (shared workflows not wired up yet) are not
+drift. The result goes to one issue in this repo, `repo-sync: drift detected`:
+created or updated while something differs, closed with a comment when
+nothing does. The schedule never writes to a managed repo; applying stays a
+manual dispatch with `dry_run: false`. It needs `BRANCH_PROTECTION_TOKEN`
+like any run, so it fails daily until this repo has access to that secret. A dry run never calls a write API:
 it only prints, per repo and branch, the exact protection payload it would
 send, or why a branch was skipped, to the run summary. Review that output
 before a real run, and scope `repos` to one repo for the first one.
