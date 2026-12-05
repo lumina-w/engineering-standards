@@ -7,6 +7,13 @@ together. The final review decisions resolve earlier text that describes
 approved choices as pending. Historical observations in these documents do
 not certify current compatibility or compliance.
 
+The phase 0 diagnostic behind that baseline is kept as a historical record
+in [phase-0/](phase-0/): the [audit report](phase-0/audit-report.md),
+[repository inventory](phase-0/repository-inventory.md),
+[dependency matrix](phase-0/dependency-matrix.md),
+[migration plan](phase-0/migration-plan.md) and the installed and candidate
+[dependency lists](phase-0/dependencies/) of the Django backends.
+
 The existing [release standard](../release-standard.md),
 [Git flow](../claude-git-flow.md), [internal product integration standard](../internal-product-integration/README.md),
 contracts, hooks and machine-readable rules remain in their existing paths.
