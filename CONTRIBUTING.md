@@ -110,7 +110,11 @@ push to `main` and `package.json` carries a version with no tag yet,
 `release.yml` tags that commit `vX.Y.Z`, creates the GitHub release and
 dispatches `repo-sync.yml` from the new tag with `dry_run: false`, so the
 released `rules/flow.json` and `rules/main-only.json` reach every managed
-repo. A merge that does not bump the version releases nothing. The
+repo. Then it dispatches `propagate-release.yml`, which opens the upgrade PR in
+every repo that calls these workflows and, when the release asks for it, the
+adoption issue for the dev agent ([Shared
+workflows](docs/shared-workflows.md#release-propagation-propagate-releaseyml)).
+A merge that does not bump the version releases nothing. The
 [release standard](docs/release-standard.md#main-only-repositories) still
 plans to compute the version from the PR titles; until then the version is
 bumped by hand in the PR.
@@ -128,15 +132,23 @@ The first tag is `v0.2.0`; `0.1.0` was never tagged.
 - Bump the version in the same PR as the change:
   `npm version X.Y.Z --no-git-tag-version` updates both files, and move the
   changelog's entries under a `## X.Y.Z (date)` heading.
+- When consumers must do something to use the change (set a new input, add a
+  file, adopt a new workflow), add an `### Adoption` subsection to the
+  version's changelog section saying what to do and which repos it applies
+  to. Its text becomes the adoption issue in every consumer, so write it as
+  instructions an agent can follow. A change that breaks callers says
+  `BREAKING` in its entry, which keeps its upgrade PRs from merging on their
+  own.
 - After the merge, nothing is manual: `release.yml` validates the version
   (matching `package.json` and `package-lock.json`, ancestry, a successful CI
   run on `main`), tags, releases and applies repo-sync. If it failed, re-run
   it with `gh workflow run release.yml -f tag=vX.Y.Z`.
 - Tags are never moved or deleted. To roll back, consumers install the
   previous tag.
-- Consumers depend on `github:lumina-w/engineering-standards#vX.Y.Z`, and their
-  `package-lock.json` pins the tag's commit. A release reaches a consumer only
-  when it runs `npm install --save-dev github:lumina-w/engineering-standards#vX.Y.Z`
+- Package consumers (the git hooks) depend on
+  `github:lumina-w/engineering-standards#vX.Y.Z`, and their
+  `package-lock.json` pins the tag's commit; the propagation does not touch
+  them. A release reaches a package consumer only when it runs `npm install --save-dev github:lumina-w/engineering-standards#vX.Y.Z`
   and commits both files, and then each developer re-runs `setup.sh`.
 - A change that can block commits or pushes that used to pass needs a
   matching PR in each consumer, so the consumer's own commits and branches

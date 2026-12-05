@@ -1,0 +1,253 @@
+# Propagates a release of this repo to every repo that uses it.
+#
+# release.yml dispatches it after each release (and it can be run by hand for
+# an existing tag). For every repo in .github/repo-sync.config.yml (flow repos
+# on dev, main-only repos on main) it:
+#
+# 1. Upgrade: rewrites every `lumina-w/engineering-standards/.github/...@<ref>`
+#    in .github/workflows to the new tag and opens the PR
+#    `ci(ci): use engineering-standards vX.Y.Z` on the branch
+#    `chore/engineering-standards-vX-Y-Z`. Auto-merge is armed unless the
+#    release is breaking (its changelog section says BREAKING): a breaking
+#    upgrade waits for review. A ref already at a newer version is left alone.
+# 2. Adoption: when the release's changelog section has an `### Adoption`
+#    subsection, it opens the issue `Adopt engineering-standards vX.Y.Z` with
+#    that text and the label `dev-ft-ready`, in each repo that calls this repo's
+#    workflows. The dev agent of lumina-w/agents picks it up and applies the
+#    new features as they fit that repo, in a PR to dev. A repo without the dev
+#    agent caller (.github/workflows/claude.yml) keeps the issue for a person.
+#
+# Everything is done through the GitHub API with a lumina-w-release GitHub App
+# token (contents, pull requests, issues and workflows: write); nothing is
+# cloned and no PR code runs here. Re-running for the same tag is idempotent:
+# an existing branch, PR or issue is reused, never duplicated.
+
+name: Propagate release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Released tag to propagate (vX.Y.Z)
+        required: true
+        type: string
+      repos:
+        description: Comma-separated repos to limit the run to. Empty is every repo in .github/repo-sync.config.yml
+        type: string
+        default: ''
+      dry-run:
+        description: Report what would change without writing anything
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: propagate-release
+  cancel-in-progress: false
+
+jobs:
+  propagate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+
+      - name: Get a release app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-workflows: write
+
+      - name: Propagate to every consumer
+        id: propagate
+        shell: python
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ inputs.tag }}
+          REPOS: ${{ inputs.repos }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          OWNER: ${{ github.repository_owner }}
+          SOURCE: ${{ github.repository }}
+        run: |
+          import base64
+          import json
+          import os
+          import re
+          import subprocess
+
+          REF = re.compile(
+              r"(?P<path>lumina-w/engineering-standards/\.github/(?:workflows|actions)/[A-Za-z0-9._/-]+)"
+              r"@(?P<ref>[A-Za-z0-9._-]+)")
+          STABLE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+
+
+          def version(tag):
+              match = STABLE.match(tag or "")
+              return tuple(int(part) for part in match.groups()) if match else None
+
+
+          def upgrade(text, tag):
+              """Point every engineering-standards reference at tag, never downgrading."""
+              target = version(tag)
+
+              def replace(match):
+                  current = version(match.group("ref"))
+                  if current is not None and current >= target:
+                      return match.group(0)
+                  return f"{match.group('path')}@{tag}"
+
+              return REF.sub(replace, text)
+
+
+          def section(changelog, tag):
+              """Return (section, adoption, breaking) of tag's changelog section."""
+              heading = re.compile(rf"^## {re.escape(tag[1:])}(?: |$).*$", re.M)
+              start = heading.search(changelog)
+              if not start:
+                  return "", "", False
+              rest = changelog[start.end():]
+              end = re.search(r"^## ", rest, re.M)
+              body = rest[:end.start()] if end else rest
+              adoption = re.search(r"^### Adoption[ \t]*\n(.*?)(?=^##|\Z)", body, re.S | re.M)
+              breaking = re.search(r"\bBREAKING\b", body) is not None
+              return body.strip(), adoption.group(1).strip() if adoption else "", breaking
+
+
+          def repo_list(config, override):
+              names, key = [], None
+              for line in config.splitlines():
+                  if re.match(r"^[a-z_]+:", line):
+                      key = line.split(":")[0]
+                  elif key in ("repos", "main_only_repos"):
+                      item = re.match(r"^\s+-\s+(\S+)", line)
+                      if item:
+                          names.append(item.group(1))
+              wanted = [r.strip() for r in override.split(",") if r.strip()]
+              return [n for n in names if not wanted or n in wanted]
+
+
+          def gh(*args, data=None, check=True):
+              cmd = ["gh", "api", *args]
+              if data is not None:
+                  cmd += ["--input", "-"]
+              run = subprocess.run(cmd, input=json.dumps(data) if data is not None else None,
+                                   capture_output=True, text=True)
+              if check and run.returncode != 0:
+                  raise RuntimeError(f"gh api {' '.join(args)}: {run.stderr.strip()}")
+              return json.loads(run.stdout) if run.returncode == 0 and run.stdout.strip() else None
+
+
+          def propagate(repo, tag, owner, source, notes, adoption, breaking, dry_run):
+              full = f"{owner}/{repo}"
+              base = "dev" if gh(f"repos/{full}/branches/dev", check=False) else "main"
+              files = gh(f"repos/{full}/contents/.github/workflows?ref={base}", check=False) or []
+              changes, consumer = {}, False
+              for entry in files:
+                  if not entry["name"].endswith((".yml", ".yaml")):
+                      continue
+                  blob = gh(f"repos/{full}/contents/{entry['path']}?ref={base}")
+                  text = base64.b64decode(blob["content"]).decode()
+                  if REF.search(text):
+                      consumer = True
+                  new = upgrade(text, tag)
+                  if new != text:
+                      changes[entry["path"]] = (new, blob["sha"])
+              result = {"repo": repo, "base": base, "consumer": consumer, "files": len(changes),
+                        "pr": "", "issue": ""}
+              if not consumer or dry_run:
+                  return result
+
+              if changes:
+                  branch = f"chore/engineering-standards-{tag.replace('.', '-')}"
+                  title = f"ci(ci): use engineering-standards {tag}"
+                  if not gh(f"repos/{full}/branches/{branch}", check=False):
+                      head = gh(f"repos/{full}/git/ref/heads/{base}")["object"]["sha"]
+                      gh(f"repos/{full}/git/refs", "-X", "POST",
+                         data={"ref": f"refs/heads/{branch}", "sha": head})
+                  for path, (content, _) in changes.items():
+                      current = gh(f"repos/{full}/contents/{path}?ref={branch}")
+                      gh(f"repos/{full}/contents/{path}", "-X", "PUT", data={
+                          "message": title, "branch": branch, "sha": current["sha"],
+                          "content": base64.b64encode(content.encode()).decode()})
+                  existing = gh(f"repos/{full}/pulls?head={owner}:{branch}&state=open") or []
+                  if existing:
+                      pr = existing[0]
+                  else:
+                      body = (f"Upgrades the `{source}` workflows this repo calls to [{tag}]"
+                              f"(https://github.com/{source}/releases/tag/{tag}). Opened by "
+                              f"`propagate-release.yml`.\n\n## Release notes\n\n{notes}\n")
+                      if breaking:
+                          body += ("\n## Breaking\n\nThis release is breaking: auto-merge is not "
+                                   "armed. Review what the caller must adapt before merging.\n")
+                      pr = gh(f"repos/{full}/pulls", "-X", "POST", data={
+                          "title": title, "head": branch, "base": base, "body": body})
+                  result["pr"] = pr["html_url"]
+                  if not breaking:
+                      subprocess.run(["gh", "pr", "merge", pr["html_url"], "--merge", "--auto"],
+                                     capture_output=True, text=True)
+
+              if adoption:
+                  title = f"Adopt engineering-standards {tag}"
+                  issues = gh(f"repos/{full}/issues?state=all&per_page=100", check=False) or []
+                  found = [i for i in issues if i["title"] == title and "pull_request" not in i]
+                  if found:
+                      result["issue"] = found[0]["html_url"]
+                  else:
+                      if not gh(f"repos/{full}/labels/dev-ft-ready", check=False):
+                          gh(f"repos/{full}/labels", "-X", "POST", data={
+                              "name": "dev-ft-ready", "color": "0e8a16",
+                              "description": "Triggers the dev agent"})
+                      agent = any(e["name"] == "claude.yml" for e in files)
+                      body = (f"[{source} {tag}](https://github.com/{source}/releases/tag/{tag}) "
+                              f"adds features this repo should adopt, where they apply to it.\n\n"
+                              f"## Adoption\n\n{adoption}\n\n## Scope\n\n"
+                              f"- Apply only what fits this repo; say in the PR what does not apply and why.\n"
+                              f"- Branch from `{base}`, one PR into `{base}`.\n"
+                              f"- The workflow refs are upgraded separately"
+                              f"{' in ' + result['pr'] if result['pr'] else ''}.\n")
+                      if not agent:
+                          body += "\nThis repo has no dev agent caller (`claude.yml`): a person adopts it.\n"
+                      issue = gh(f"repos/{full}/issues", "-X", "POST", data={
+                          "title": title, "body": body, "labels": ["dev-ft-ready"]})
+                      result["issue"] = issue["html_url"]
+              return result
+
+
+          if __name__ == "__main__":
+              tag = os.environ["TAG"]
+              if version(tag) is None:
+                  raise SystemExit(f"Expected a stable tag vX.Y.Z, got {tag}")
+              notes, adoption, breaking = section(open("CHANGELOG.md").read(), tag)
+              repos = repo_list(open(".github/repo-sync.config.yml").read(), os.environ["REPOS"])
+              dry_run = os.environ["DRY_RUN"] == "true"
+              rows, failures = [], []
+              for repo in repos:
+                  if f"{os.environ['OWNER']}/{repo}" == os.environ["SOURCE"]:
+                      continue
+                  try:
+                      rows.append(propagate(repo, tag, os.environ["OWNER"], os.environ["SOURCE"],
+                                            notes, adoption, breaking, dry_run))
+                  except Exception as error:  # one repo failing must not stop the others
+                      failures.append(repo)
+                      print(f"::error::{repo}: {error}")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                  summary.write(f"## Propagate {tag}{' (dry run)' if dry_run else ''}\n\n")
+                  summary.write(f"Breaking: {'yes' if breaking else 'no'}. "
+                                f"Adoption issue: {'yes' if adoption else 'no'}.\n\n")
+                  summary.write("| Repo | Base | Uses this repo | Files | PR | Issue |\n|---|---|---|---|---|---|\n")
+                  for r in rows:
+                      summary.write(f"| {r['repo']} | {r['base']} | {'yes' if r['consumer'] else 'no'} "
+                                    f"| {r['files']} | {r['pr']} | {r['issue']} |\n")
+              if failures:
+                  raise SystemExit(f"Failed repos: {', '.join(failures)}")

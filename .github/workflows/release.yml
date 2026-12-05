@@ -4,7 +4,9 @@ name: Publish versioned release
 # package.json carries a version with no tag yet, it tags that commit
 # vX.Y.Z, creates the GitHub release and dispatches repo-sync.yml from the
 # new tag with dry_run false, so the released policy reaches every managed
-# repo. A merge that does not bump the version releases nothing. The tag is
+# repo, then dispatches propagate-release.yml, which opens the upgrade PR (and
+# the adoption issue, when the release has one) in every repo that uses this
+# one. A merge that does not bump the version releases nothing. The tag is
 # created with the workflow token, which starts no tag workflow, so the
 # repo-sync dispatch is explicit (workflow_dispatch is the one event that
 # token may start). The manual dispatch re-runs the same steps for an
@@ -114,3 +116,9 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run repo-sync.yml --ref "$TAG" -f dry_run=false
+      - name: Propagate the release to every repo that uses it
+        if: steps.version.outputs.release == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run propagate-release.yml --ref "$TAG" -f tag="$TAG"

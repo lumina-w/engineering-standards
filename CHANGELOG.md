@@ -1,8 +1,21 @@
 # Changelog
 
-## 0.17.4 (2026-12-05)
+## 0.18.1 (2026-12-05)
 
 - `docs/claude-git-flow.md`: the `dev -> stg` promotion merges only when every check on its head is green, as `shared-promote-dev-to-stg.yml` does since 0.12.0; it said "once the required checks pass".
+
+## 0.18.0 (2026-12-05)
+
+- `propagate-release.yml`: after every release, `release.yml` dispatches it, and it opens `ci(ci): use engineering-standards vX.Y.Z` in every repo of `.github/repo-sync.config.yml` that calls these workflows (auto-merge unless the release is breaking) and, when the release has an `### Adoption` subsection, the `dev-ft-ready` issue `Adopt engineering-standards vX.Y.Z` that the dev agent applies. It uses the `lumina-w-release` App, which now also needs `issues: write` and `workflows: write`.
+
+### Adoption
+
+Apply what fits this repository, from the releases 0.14.0 to 0.18.0, and say in the PR which items do not apply and why:
+
+1. **CI inside the `dev` image** (container dependencies standard, rule 6). If the repository has a Dockerfile with a `dev` stage that holds the dependencies, the test tooling and the source, pass `test-image-target: dev` to the shared CI workflow it calls (`shared-ci-django.yml`, `shared-ci-vite-react.yml`, `shared-ci-astro.yml`, `shared-ci-design-system.yml` or `shared-ci-node.yml`), plus `docker-runner-label` with the product's image runner when the repository is private. If it has no `dev` stage yet, do not add the input: note it as pending in the PR.
+2. **Image scan** (0.15.0). If the repository calls `shared-cd-docker-publish.yml`, remove its `trivy-scan` input, and if a fixable `CRITICAL` or `HIGH` finding cannot be fixed now, accept it in `.trivyignore` with a comment giving the reason and an `exp:YYYY-MM-DD` expiry.
+3. **Design system releases** (0.16.0). In an `@lumina-w/*-ui` library on `dev -> stg -> main`, the release workflow's `push` trigger covers `stg` and `main`, and the semantic-release config has `"branches": ["main", {"name": "stg", "channel": "next", "prerelease": "rc"}]`.
+4. **Main-only release PR** (0.17.0). In a main-only repository that calls `shared-release-main-only.yml`, pass `secrets: RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}` so it opens the `chore(release)` PR.
 
 ## 0.17.3 (2026-12-05)
 

@@ -44,12 +44,15 @@ verification steps. Read both before changing a rule.
   `release.yml`, the reusable workflows the product repos call (`shared-*.yml`,
   `automerge-dev.yml`, `automerge-main.yml`, `shared-release-main-only.yml`,
   `delete-merged-branches.yml`),
-  `repo-sync.yml` and
+  `repo-sync.yml`, `propagate-release.yml` and
   `.github/actions/start-postgres`. They moved here from `lumina-w/agents` on
   2026-12-05; callers still pin `lumina-w/agents/...@v4` until the migration
   in `ROADMAP.md` is done. Reference: `docs/shared-workflows.md`.
 - A workflow change ships like any other change: version bump in the same PR,
-  automatic tag after the merge. A change a caller must adapt to is breaking.
+  automatic tag after the merge, then `propagate-release.yml` opens the
+  upgrade PR in every consumer. A change a caller must adapt to is breaking
+  (say `BREAKING` in its changelog entry); a change consumers should adopt
+  gets an `### Adoption` subsection, which becomes a `dev-ft-ready` issue.
 - Every reusable workflow declares only `on: workflow_call`, keeps
   `permissions` minimal per job, and passes untrusted values (PR titles,
   labels, comments) through `env:`, never into `run:` scripts.
