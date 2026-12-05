@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0 (2026-12-05)
+
+- `shared-ci-vite-react.yml`, `shared-ci-astro.yml`, `shared-ci-design-system.yml` and `shared-ci-node.yml` accept `test-image-target` (with `test-commands`, `context`, `dockerfile` and `docker-runner-label`): the host jobs are skipped and a `test-in-image` job builds the `dev` stage with the layer cache and runs every check inside it, as `shared-ci-django.yml` already did. `shared-ci-node.yml` installs with `pnpm` instead of `npm`, and its `node-version` input is optional.
+
 ## 0.13.1 (2026-12-05)
 
 - Workflow catalog rewritten as an inventory with a status per workflow (released, gap, legacy, planned): adds `automerge-main.yml`, `shared-release-main-only.yml`, this repository's own workflows and the planned automatic release of the flow repos, `check-environment` and OpenAPI contract check; marks `shared-release.yml` legacy, the design system release as still `main`-only, the host installs of the Node CI workflows and the optional, `CRITICAL`-only Trivy scan as gaps, and the missing release changelog PR as a gap; `repo-sync.yml` is no longer described as manual only.

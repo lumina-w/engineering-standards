@@ -24,10 +24,10 @@ whether it already meets the standards it serves.
 | Workflow | Purpose | Status |
 |---|---|---|
 | `shared-ci-django.yml` | Django CI: lint, tests, migration check and Docker build | released: with `test-image-target` the tests run inside the `dev` image; without it, `lint-and-test` keeps the host install for repos that have not adopted the `dev` stage yet |
-| `shared-ci-vite-react.yml` | React and Vite CI | gap: installs dependencies on the host instead of running in the `dev` image ([container dependencies](container-dependencies-standard.md#6-ci)) |
-| `shared-ci-astro.yml` | Astro CI | gap: installs on the host, as above |
-| `shared-ci-node.yml` | Node CI, opt-in for consumers that supply lint, typecheck, test and build scripts and an exact Node version; not a drop-in replacement for the profile-specific workflows | gap: not yet validated on GitHub, and installs on the host with `npm ci` instead of `pnpm` |
-| `shared-ci-design-system.yml` | Design system CI for `@lumina-w/*-ui` libraries | gap: installs on the host, as above |
+| `shared-ci-vite-react.yml` | React and Vite CI | released: with `test-image-target` every check runs inside the `dev` image; without it, the host jobs remain for repos that have not adopted the `dev` stage yet |
+| `shared-ci-astro.yml` | Astro CI | released: with `test-image-target` every check runs inside the `dev` image; without it, the host jobs remain for repos that have not adopted the `dev` stage yet |
+| `shared-ci-node.yml` | Node CI, opt-in for consumers that supply lint, typecheck, test and build scripts and an exact Node version; not a drop-in replacement for the profile-specific workflows | gap: not yet validated on GitHub; installs with `pnpm`, on the host or inside the `dev` image with `test-image-target` |
+| `shared-ci-design-system.yml` | Design system CI for `@lumina-w/*-ui` libraries | released: with `test-image-target` every check runs inside the `dev` image; without it, the host jobs remain for repos that have not adopted the `dev` stage yet |
 | `shared-release-design-system.yml` | Publishes `@lumina-w/*-ui` libraries to GitHub Packages, `X.Y.Z-rc.N` on `next` from `stg` and `X.Y.Z` on `latest` from `main` ([React design system](react-design-system-standard.md)) | gap: still written for `main`-only libraries |
 | `shared-commitlint.yml` | Commit message check; Renovate and Dependabot commits use the relaxed config | released |
 | `shared-pr-title.yml` | Pull request title check; bot titles use the relaxed config | released |

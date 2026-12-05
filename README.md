@@ -6,8 +6,9 @@ entry points, rules, hooks and contracts remain in place while the repository
 evolves into the corporate engineering platform.
 
 The [shared configuration baselines](configs/README.md) are opt-in. The
-reusable `.github/workflows/shared-ci-node.yml` runs npm installation, lint,
-type checking, tests and build for consumers that provide those scripts. It
+reusable `.github/workflows/shared-ci-node.yml` runs the pnpm install, lint,
+type checking, tests and build for consumers that provide those scripts, on
+the runner or inside their `dev` image (`test-image-target`). It
 is not yet released or adopted. The rest of the shared CI/CD and flow
 workflows (commit and PR title lint, PR base validation, promotion,
 auto-merge, branch cleanup, stack CI, security scans, Docker publishing,
