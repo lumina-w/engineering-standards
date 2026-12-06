@@ -1,9 +1,29 @@
 # Changelog
 
-## 0.19.1 (2026-12-05)
+## 0.19.5 (2026-12-06)
 
 - Image runner: `listener.sh` hands the JIT config to the container through the `RUNNER_JITCONFIG` environment variable, and `entrypoint.sh` hands it to the runner as `ACTIONS_RUNNER_INPUT_JITCONFIG`, which the runner reads and removes from its environment. It was a command line argument of `docker run`, `run.sh` and `Runner.Listener`, which every user of the build host could read with `ps`, and it holds the runner's private key. Reinstall with `install.sh` to apply: the image and the listener change together.
-- `ROADMAP.md`: the runner alignment of 2026-12-05, what is done and what is left (0.19.1 on the build host, the build listeners, TerraCore image runners, re-registering `okroot-vps` and `terracore-vps`, build host capacity).
+- `ROADMAP.md`: the runner alignment of 2026-12-05, what is done and what is left (0.19.5 on the build host, the build listeners, TerraCore image runners, re-registering `okroot-vps` and `terracore-vps`, build host capacity).
+
+## 0.19.4 (2026-12-05)
+
+- Docs: `ROADMAP.md` records terracore-front as migrated off `lumina-w/agents`, the open mikairo-page migration PR, which PR each remaining repo waits for, why the migration PRs pin `v0.14.0`, and the docs pass that renamed `lumina-w/agents` to this repo in the repos migrated first. `docs/shared-workflows.md` no longer says every caller still points to `agents@v4`. No rule or workflow changes.
+
+## 0.19.3 (2026-12-05)
+
+- `ROADMAP.md`: records the adoption of the container dependencies standard per repository (phase 1 merged and open PRs, phase 2 order and the okroot-back pilot) and what the pilot taught for the other repositories. No rule or workflow changes.
+
+## 0.19.2 (2026-12-05)
+
+- Docs: README records which product repos carry the agent standard and the
+  shared git flow copy, from which tag and through which PRs; ROADMAP adds
+  the remaining agent standard rollout (seven repos, then the layer 2
+  hooks). No rule or workflow changes.
+
+## 0.19.1 (2026-12-05)
+
+- `ROADMAP.md`: the caller migration off `lumina-w/agents` is recorded with each repo's state (14 repos migrated, terracore-back, terracore-front and the four Mikairo repos still on `agents@v4`), and a new item lists what the first release propagation run left pending: the dev agent ignores the adoption issues until `lumina-w-release[bot]` is in `AGENT_TRUSTED_BOTS`, older upgrade PRs are not closed, and package consumers and copied texts are not upgraded.
+- `docs/shared-workflows.md`: release propagation documents that the dev agent needs `lumina-w-release[bot]` in `AGENT_TRUSTED_BOTS` to act on the adoption issues.
 
 ## 0.19.0 (2026-12-05)
 
