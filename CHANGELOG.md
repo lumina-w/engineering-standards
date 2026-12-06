@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.0 (2026-12-06)
+
+- `automerge-dev.yml`, `automerge-main.yml` and `shared-promote-dev-to-stg.yml` mint a token of the `lumina-w-automerge` GitHub App (organization variable `AUTOMERGE_APP_CLIENT_ID`, secret `AUTOMERGE_APP_PRIVATE_KEY`, new optional `workflow_call` secret), scoped to the calling repository, and arm auto-merge, open and merge the promotion with it. `PROMOTE_TOKEN`, the owner's token that every workflow on `dev` can read, is now only the fallback, with a warning, while a caller does not pass the App key; it is no longer required. `rules/flow.json` admits `lumina-w-automerge` on `dev` and `stg`, `rules/main-only.json` on `main`; `main` of a flow repo still admits only the owner (agent identity plan, ROADMAP item 1).
+
+### Adoption
+
+1. Pass `AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}` in the `secrets:` of the caller of `automerge-dev.yml` or `automerge-main.yml`, and of `shared-promote-dev-to-stg.yml` in a flow repo. Keep `PROMOTE_TOKEN` there for now: it is the fallback until every repo passes the App key.
+2. In a flow repo, recopy `docs/claude-git-flow.md` of v0.30.0 to `.claude/shared-git-flow.md`.
 ## 0.29.2 (2026-12-06)
 
 - `ROADMAP.md`, "Make engineering-standards private": the read-only App `lumina-w-standards-read` exists with its organization secret and variable; callers adopt the secret only with their migration, after the per-repo rollout freeze lifts. No rule or workflow changes.

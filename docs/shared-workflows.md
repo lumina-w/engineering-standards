@@ -184,13 +184,16 @@ takes the image runner through `runner-label`.
 
 | Workflow | Secret | Required | Use |
 |---|---|---|---|
-| `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows. |
-| `automerge-main.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge as the owner, whom `main`'s `push_allowlist` admits; the merge also triggers push workflows. Without it the job fails (since 0.25.0) |
+| `automerge-dev.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | no, but pass it (since 0.30.0) | Key of the `lumina-w-automerge` App (client id in the organization variable `AUTOMERGE_APP_CLIENT_ID`). Arms auto-merge as that App, which `dev`'s `push_allowlist` admits; the resulting push to `dev` triggers the repo's workflows |
+| | `PROMOTE_TOKEN` | fallback only (no since 0.30.0) | The owner's token, used only while the caller does not pass the App key; the run then warns. One of the two is needed |
+| `automerge-main.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | no, but pass it (since 0.30.0) | Same, for main-only `main` |
+| | `PROMOTE_TOKEN` | fallback only | Same. Without either the job fails |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
 | `shared-commitlint.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | With the organization variable `STANDARDS_READ_APP_CLIENT_ID`, mints a read-only token for this repository and reads it through that token (since 0.28.0). `DEV_STANDARDS_DEPLOY_KEY` is still declared but unused | `DEV_STANDARDS_DEPLOY_KEY` is still declared but unused since 0.27.0: npm fetches this public repo over HTTPS, a `git+ssh` lockfile entry included |
 | `shared-pr-title.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Same |
 | `shared-validate-pr-base.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Same, for the branch name policy clone (`enforce-branch-name`) |
-| `shared-promote-dev-to-stg.yml` | `PROMOTE_TOKEN` | yes | A PR opened with the workflow token would not trigger the required checks |
+| `shared-promote-dev-to-stg.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | no, but pass it (since 0.30.0) | Opens and merges the promotion PR as the `lumina-w-automerge` App, which `stg`'s `push_allowlist` admits. A PR opened with the workflow token would not trigger the required checks |
+| | `PROMOTE_TOKEN` | fallback only (no since 0.30.0) | The owner's token, used only while the caller does not pass the App key |
 | `shared-codeql.yml` | none | | |
 | `shared-security-audit-node.yml` | none | | |
 | `shared-security-audit-python.yml` | none | | |
@@ -205,7 +208,13 @@ takes the image runner through `runner-label`.
 | `repo-sync.yml` | `REPO_SYNC_APP_PRIVATE_KEY` | yes, or the fallback | Key of the `lumina-w-repo-sync` App (client id in the organization variable `REPO_SYNC_APP_CLIENT_ID`), which reads and writes branch protection and repo settings on every managed repo with its own API quota |
 | | `BRANCH_PROTECTION_TOKEN` | fallback only | The owner's token, used only while the App credentials are missing; the run then warns |
 
-`PROMOTE_TOKEN` is an organization secret. repo-sync mints its token from the
+`PROMOTE_TOKEN` is an organization secret holding the owner's token, and
+every workflow on `dev` can read it, which is why the auto-merge and promotion
+workflows moved to the `lumina-w-automerge` App (Contents, Pull requests and
+Workflows: write; Checks and Actions: read; installed on every repo) in 0.30.0.
+Its token is scoped to the calling repository. The App is admitted on `dev`,
+`stg` and main-only `main`, never on `main` of a flow repo. Remove
+`PROMOTE_TOKEN` from these callers once every repo passes the App key. repo-sync mints its token from the
 `lumina-w-repo-sync` App (Administration: write, Contents: read, installed on
 every repo of `.github/repo-sync.config.yml`), so it no longer spends the
 owner's API quota, which made it fail on 2026-12-05 and 2026-12-06.
@@ -229,8 +238,8 @@ review). A PR that changes `.github/workflows/` still waits for the owner's
 approval once the repo has `.github/CODEOWNERS` (see `rules/flow.json`
 `require_code_owner_reviews`). It only arms the
 auto-merge: branch protection holds the merge until the required checks pass,
-so `dev` must be protected with required checks. Uses `PROMOTE_TOKEN`, not the
-workflow token, so the push to `dev` triggers the repo's workflows. The dev
+so `dev` must be protected with required checks. Uses the `lumina-w-automerge`
+App token (or `PROMOTE_TOKEN` as the fallback), not the workflow token, so the push to `dev` triggers the repo's workflows. The dev
 agent's PRs are drafts until the workflow marks them ready, so the caller must
 also trigger on `ready_for_review`. Input: `runner-label` (`''`).
 
@@ -590,7 +599,7 @@ the next promotion PR, and GitHub runs no checks on a conflicting PR
 
 - Caller trigger: `schedule` (today `0 10 * * *`) and `workflow_dispatch`
 - Permissions: `contents: read`, `pull-requests: write`, `checks: read`, `statuses: read`, `actions: read`
-- Secrets: `PROMOTE_TOKEN` (required)
+- Secrets: `AUTOMERGE_APP_PRIVATE_KEY` (the `lumina-w-automerge` App), or `PROMOTE_TOKEN` as the fallback
 
 | Input | Type | Default | Use |
 |---|---|---|---|
