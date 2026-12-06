@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.2 (2026-12-06)
+
+- New `docs/adoption-checklist.md`: the end-to-end flows to run in a repository to call it adopted, and the state of `luminaw-os-back` and `luminaw-os-front` after their container adoption, with the gaps left (agent and git flow copies, automerge App key, `CODEOWNERS`, unprocessed adoption issues).
+
 ## 0.30.1 (2026-12-06)
 
 - `release.yml` dispatches the repo-sync apply only when the release changes `rules/flow.json`, `rules/main-only.json`, `.github/repo-sync.config.yml` or `.github/workflows/repo-sync.yml` since the previous tag; a manual dispatch of `release.yml` always applies. Six releases in 30 minutes on 2026-12-06 each ran a full apply, spent the `lumina-w-repo-sync` App's hourly API quota, and the 0.30.0 apply failed with every call rate limited.
