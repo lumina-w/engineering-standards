@@ -8,6 +8,10 @@
 
 1. Pass `AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}` in the `secrets:` of the caller of `automerge-dev.yml` or `automerge-main.yml`, and of `shared-promote-dev-to-stg.yml` in a flow repo. Keep `PROMOTE_TOKEN` there for now: it is the fallback until every repo passes the App key.
 2. In a flow repo, recopy `docs/claude-git-flow.md` of v0.30.0 to `.claude/shared-git-flow.md`.
+## 0.29.2 (2026-12-06)
+
+- `ROADMAP.md`, "Make engineering-standards private": the read-only App `lumina-w-standards-read` exists with its organization secret and variable; callers adopt the secret only with their migration, after the per-repo rollout freeze lifts. No rule or workflow changes.
+
 ## 0.29.1 (2026-12-06)
 
 - `shared-commitlint.yml`, `shared-pr-title.yml` and `shared-validate-pr-base.yml` mint the read-only token only when both the organization variable `STANDARDS_READ_APP_CLIENT_ID` and the secret `STANDARDS_READ_APP_PRIVATE_KEY` reach the job. Before, setting the variable alone made every caller that does not pass the secret fail at the token step; now such a caller keeps reading this public repo anonymously.

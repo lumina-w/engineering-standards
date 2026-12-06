@@ -265,9 +265,16 @@ stays public.
    this repository only (suggested name `lumina-w-standards-read`). The
    organization gets the variable `STANDARDS_READ_APP_CLIENT_ID` and the
    secret `STANDARDS_READ_APP_PRIVATE_KEY`, visible to every repo. A leaked
-   key can only read this repository.
+   key can only read this repository. Done 2026-12-06: the owner created
+   `lumina-w-standards-read`, installed on this repository only, with the
+   organization secret and variable (all repositories). Unused until a
+   caller passes the secret; since 0.29.1 a caller that does not is
+   unaffected.
 2. **Callers pass the secret** (0.28.0 Adoption) to `shared-commitlint.yml`,
-   `shared-pr-title.yml` and `shared-validate-pr-base.yml`.
+   `shared-pr-title.yml` and `shared-validate-pr-base.yml`, replacing
+   `DEV_STANDARDS_DEPLOY_KEY` in their `secrets:`. Owner decision
+   (2026-12-06): no separate PR per repo; it goes into each repo's migration
+   when the per-repo rollout freeze lifts.
 3. **Reusable workflows reachable.** Settings, Actions, General, Access:
    "Accessible from repositories in the lumina-w organization". Without it no
    repo can call `shared-*.yml`, `automerge-*.yml` or the promotion.
