@@ -291,9 +291,11 @@ Still open, in order:
 2. **Owner review on workflow changes.** CODEOWNERS plus required code owner
    review on `.github/workflows/` in every repo, applied by repo-sync, so a
    workflow change waits for the owner instead of auto-merging.
-3. **repo-sync on its App.** Move `BRANCH_PROTECTION_TOKEN` (the owner's
-   token) to the `lumina-w-repo-sync` App; the shared quota made repo-sync
-   fail on 2026-12-05 and 2026-12-06.
+3. **repo-sync on its App.** Since 0.26.0 repo-sync mints its token from the
+   `lumina-w-repo-sync` App and falls back to `BRANCH_PROTECTION_TOKEN` only
+   while the App credentials are missing. Left: the owner adds the
+   `REPO_SYNC_APP_CLIENT_ID` variable and the `REPO_SYNC_APP_PRIVATE_KEY`
+   secret, then a later release drops the fallback and the secret.
 4. **Renovate.** Its config arms platform auto-merge for patch and minor
    updates, which merges as `renovate[bot]`. When Renovate is installed, add
    its App to `dev`'s allowlist (and main-only `main`), or let the auto-merge
