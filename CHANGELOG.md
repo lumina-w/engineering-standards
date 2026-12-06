@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.23.0 (2026-12-06)
+
+- Runners: light and heavy slots per product. `runners/build-runner/` brings the build runner into this repo (it lived only on the build host): 4 light slots per product of 0.5 CPU and 512 MB, each job in a `--rm` container of the host user's rootless Docker with every capability dropped, the JIT config by environment, never on the command line. It replaces the single-slot `gha-listener-<product>.service`, under which light jobs of seconds queued 4 to 20 minutes behind image builds on mikairo-back.
+- `runners/listener.sh` is shared by the build and image runners (`KIND=build` or `image`), replacing `runners/image-runner/listener.sh`. Image runners default to 2 slots of 2 CPU and 4 GB.
+- Persistent caches: each image runner slot keeps its inner `/var/lib/docker` in a volume (base images and build cache, capped by `--cache-keep`, default 10 GB); each product's build runners keep pip and npm downloads in volumes the weekly rebuild empties.
+- Runner standard: light and heavy slots, the shared `web` pool for the private page, docs and UI repos of every product (group `web-build`, no cache, the one exception to "never another product's runner"), build host sizing (8 vCPU and 32 GB recommended for two products) and the build runner install steps.
+- `shared-ci-django.yml`, `shared-ci-vite-react.yml`, `shared-ci-astro.yml` and `shared-ci-design-system.yml`: new input `light-runner-label` for the `gate` job, default `runner-label`, so callers that do not set it are unchanged. Check names do not change.
+
+### Build host
+
+Copy `runners/` of this tag to the build host. Install the light slots first, per product: `bash runners/build-runner/install.sh --product <product> --group-id <id of <product>-build> --token-file /etc/image-runner/lumina-w.token` (it stops the old `gha-listener-<product>.service`). Then rerun `runners/image-runner/install.sh` with its current arguments to get the shared listener and the per-slot cache, and restart the image slots while they are idle (a restart stops the job a slot is running). On the current 2 vCPU host, keep the heavy slots small or move them to a larger host (see the runner standard, "Capacity").
+
 ## 0.22.0 (2026-12-06)
 
 - `rules/flow.json`: `stg` and `main` gain `push_allowlist` (users `wavival`, no teams, no apps). `repo-sync.yml` applies it as the branch protection's `restrictions`, enforced for admins too, and the daily drift check compares it. Only the owner's account can push or merge into `stg` and `main` of a flow repo; the dev -> stg promotion keeps working because `PROMOTE_TOKEN` is the owner's token. The Claude GitHub App and every other app or bot account is refused by GitHub. `dev` and the main-only repos are unchanged.

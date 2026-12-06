@@ -154,17 +154,24 @@ Every `shared-*.yml`, `automerge-dev.yml` and
 | a JSON array, e.g. `'["self-hosted", "build", "lumina-w"]'` | a runner that has all those labels |
 
 
-The organization's ephemeral runners carry `["self-hosted", "build", "lumina-w"]`:
-one single-use runner per job in a rootless Docker container on the build VPS,
-with no Docker daemon inside the job, no `sudo` and one job at a time for the
-whole organization. A job can only use them if it needs no `services:`,
-`container:`, container actions (`runs: using: docker`) or `apt-get`, and
-only the tools the runner image ships.
+Each product with a private repo has light build runners
+`["self-hosted", "build", "<product>"]` (several slots, 0.5 CPU and 512 MB per
+job, rootless container with no Docker daemon, no `sudo` and every capability
+dropped) and heavy image runners `["self-hosted", "image", "<product>"]`
+(their own Docker engine under sysbox, 2 CPU and 4 GB per job). The private
+page, docs and UI repos of every product can share the `web` pool instead
+([`docs/runner-standard.md`](runner-standard.md)). A job can only use a build
+runner if it needs no `services:`, `container:`, container actions
+(`runs: using: docker`) or `apt-get`, and only the tools its image ships.
 
-Each product also has build runners `["self-hosted", "build", "<product>"]` of
-the same kind, and can have image runners `["self-hosted", "image", "<product>"]`:
-ephemeral runners with their own Docker engine (sysbox) for the Docker jobs of
-private repos ([`docs/runner-standard.md`](runner-standard.md)).
+Light jobs (`shared-pr-title.yml`, `shared-validate-pr-base.yml`,
+`shared-commitlint.yml`, `shared-gitleaks.yml`,
+`shared-security-audit-python.yml`, `shared-security-audit-node.yml`) take the
+build runner through `runner-label`. The `gate` job of `shared-ci-django.yml`,
+`shared-ci-vite-react.yml`, `shared-ci-astro.yml` and
+`shared-ci-design-system.yml` runs on `light-runner-label`, which defaults to
+`runner-label`, so a caller that sends `runner-label` to its image runner can
+still keep the gate off the heavy slots. Check names do not change.
 `shared-ci-django.yml` (`docker-build`, `test-in-image`),
 `shared-ci-vite-react.yml` (`docker-build`, `test-in-image`) and the
 `test-in-image` job of `shared-ci-astro.yml`, `shared-ci-design-system.yml`

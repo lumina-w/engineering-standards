@@ -132,7 +132,8 @@ The first tag is `v0.2.0`; `0.1.0` was never tagged.
 - Bump the version in the same PR as the change:
   `npm version X.Y.Z --no-git-tag-version` updates both files, and move the
   changelog's entries under a `## X.Y.Z (date)` heading.
-- When a change under `runners/image-runner/` must be installed on the build
+- When a change under `runners/` (the shared `listener.sh`, `image-runner/`
+  or `build-runner/`) must be installed on the build
   host, add a `### Build host` subsection to the version's changelog section
   saying so. It is not an `### Adoption` subsection: no consumer repo has
   anything to do, and the owner reinstalls as the [runner
