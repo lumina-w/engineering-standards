@@ -187,9 +187,9 @@ takes the image runner through `runner-label`.
 | `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows. |
 | `automerge-main.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge as the owner, whom `main`'s `push_allowlist` admits; the merge also triggers push workflows. Without it the job fails (since 0.25.0) |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
-| `shared-commitlint.yml` | none | | `DEV_STANDARDS_DEPLOY_KEY` is still declared but unused since 0.27.0: npm fetches this public repo over HTTPS, a `git+ssh` lockfile entry included |
-| `shared-pr-title.yml` | none | | Same |
-| `shared-validate-pr-base.yml` | none | | |
+| `shared-commitlint.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | With the organization variable `STANDARDS_READ_APP_CLIENT_ID`, mints a read-only token for this repository and reads it through that token (since 0.28.0). `DEV_STANDARDS_DEPLOY_KEY` is still declared but unused | `DEV_STANDARDS_DEPLOY_KEY` is still declared but unused since 0.27.0: npm fetches this public repo over HTTPS, a `git+ssh` lockfile entry included |
+| `shared-pr-title.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Same |
+| `shared-validate-pr-base.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Same, for the branch name policy clone (`enforce-branch-name`) |
 | `shared-promote-dev-to-stg.yml` | `PROMOTE_TOKEN` | yes | A PR opened with the workflow token would not trigger the required checks |
 | `shared-codeql.yml` | none | | |
 | `shared-security-audit-node.yml` | none | | |
