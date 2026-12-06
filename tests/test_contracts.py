@@ -351,6 +351,14 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('--no-deps --disable-pip --strict', workflow)
         self.assertIn('pip-audit --requirement "$REQUIREMENTS_FILE" --strict --progress-spinner off', workflow)
 
+    def test_standards_clones_need_no_ssh_key(self):
+        for name in ('shared-commitlint.yml', 'shared-pr-title.yml', 'shared-validate-pr-base.yml'):
+            workflow = (ROOT / '.github/workflows' / name).read_text()
+            self.assertNotIn('git@github.com:lumina-w/', workflow, name)
+            self.assertIn('https://github.com/lumina-w/engineering-standards.git', workflow, name)
+        validate = (ROOT / '.github/workflows/shared-validate-pr-base.yml').read_text()
+        self.assertNotIn('ssh-agent', validate)
+
     def test_propagate_release_asks_wavival_coding_config_to_sync(self):
         workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()
         self.assertIn('repos/$OWNER/wavival-coding-config/dispatches', workflow)

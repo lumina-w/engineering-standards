@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.1 (2026-12-06)
+
+- `shared-commitlint.yml`, `shared-pr-title.yml` (with `dev-standards-ref`) and `shared-validate-pr-base.yml` (with `enforce-branch-name`) clone this repo over anonymous HTTPS instead of `git@github.com:` with `DEV_STANDARDS_DEPLOY_KEY`. The repo is public, and the SSH clone started failing with `Permission denied (publickey)` in every consumer on 2026-12-06, failing commit lint and PR title on every PR. Callers change nothing; the secret is still read for `install-dependencies: true`, whose `npm ci` resolves a `git+ssh` dependency.
+
 ## 0.25.0 (2026-12-06)
 
 - AI agents never merge into a default branch. `rules/flow.json` gives `dev` a `push_allowlist` (user `wavival`, app `lumina-w-release`) and `rules/main-only.json` gives `main` the same one; repo-sync applies both as branch protection `restrictions` and checks them for drift. The auto-merge workflows arm with `PROMOTE_TOKEN` (the owner's token), so a green PR still merges on its own; the `luminaw-agents` App, the identity every AI agent now uses, is in no allowlist, so GitHub refuses any merge it attempts.

@@ -15,7 +15,7 @@
 # other reasons (terracore-back).
 #
 # dev-standards-ref instead clones @lumina-w/dev-standards straight into the
-# scratch install (below), at that tag, with the same DEV_STANDARDS_DEPLOY_KEY.
+# scratch install (below), at that tag, over anonymous HTTPS (the repo is public).
 # The consumer never adds it to its own package.json, so this fits any repo.
 # Prefer this for a new consumer; install-dependencies remains for the one
 # that already uses the other shape.
@@ -79,7 +79,7 @@ jobs:
       # was passed without printing it.
       - name: Check for the deploy key
         id: deploy-key
-        if: inputs.install-dependencies || inputs.dev-standards-ref != ''
+        if: inputs.install-dependencies
         env:
           DEPLOY_KEY: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}
         run: echo "present=$([ -n "$DEPLOY_KEY" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
@@ -117,13 +117,13 @@ jobs:
             "@commitlint/cli@$COMMITLINT_VERSION" "@commitlint/config-conventional@$COMMITLINT_VERSION"
           # A config that extends @lumina-w/dev-standards/commitlint needs the
           # package itself in the scratch node_modules: it is not on any
-          # registry. Cloned at the pinned tag, never the consumer's own
-          # package.json, so this never touches its npm ci/pnpm install.
+          # registry. Cloned at the pinned tag over HTTPS (the repo is public,
+          # no key), never into the consumer's own package.json, so this never
+          # touches its npm ci/pnpm install.
           if [ -n "$DEV_STANDARDS_REF" ]; then
             mkdir -p "$dir/node_modules/@lumina-w"
-            GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" \
-              git clone --quiet --depth 1 --branch "$DEV_STANDARDS_REF" \
-              git@github.com:lumina-w/dev-standards.git "$dir/node_modules/@lumina-w/dev-standards"
+            git clone --quiet --depth 1 --branch "$DEV_STANDARDS_REF" \
+              https://github.com/lumina-w/engineering-standards.git "$dir/node_modules/@lumina-w/dev-standards"
           fi
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
           echo "config=$(basename "$CONFIG_FILE")" >> "$GITHUB_OUTPUT"
