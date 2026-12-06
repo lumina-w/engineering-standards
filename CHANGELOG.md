@@ -1,8 +1,13 @@
 # Changelog
 
-## 0.19.5 (2026-12-06)
+## 0.19.6 (2026-12-06)
 
 - `propagate-release.yml` closes the open `chore/engineering-standards-v*` upgrade PRs of older releases in each consumer, with a comment, and deletes their branches. PRs of newer releases are left alone. The run summary lists the closed PRs. Removes the item from `ROADMAP.md`.
+
+## 0.19.5 (2026-12-06)
+
+- Image runner: `listener.sh` hands the JIT config to the container through the `RUNNER_JITCONFIG` environment variable, and `entrypoint.sh` hands it to the runner as `ACTIONS_RUNNER_INPUT_JITCONFIG`, which the runner reads and removes from its environment. It was a command line argument of `docker run`, `run.sh` and `Runner.Listener`, which every user of the build host could read with `ps`, and it holds the runner's private key. Reinstall with `install.sh` to apply: the image and the listener change together.
+- `ROADMAP.md`: the runner alignment of 2026-12-05, what is done and what is left (0.19.5 on the build host, the build listeners, TerraCore image runners, re-registering `okroot-vps` and `terracore-vps`, build host capacity).
 
 ## 0.19.4 (2026-12-05)
 
