@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.0 (2026-12-06)
+
+- `shared-security-audit-python.yml`: new input `uv-lock`. With it, `pip-audit` audits the `uv.lock` of `working-directory` (exported with `uv export --frozen --all-groups`, checked with `--no-deps --disable-pip`) instead of a requirements file, which the container dependencies standard forbids in `uv` repos. Callers that do not set it are unchanged.
+
 ## 0.23.0 (2026-12-06)
 
 - Runners: light and heavy slots per product. `runners/build-runner/` brings the build runner into this repo (it lived only on the build host): 4 light slots per product of 0.5 CPU and 512 MB, each job in a `--rm` container of the host user's rootless Docker with every capability dropped, the JIT config by environment, never on the command line. It replaces the single-slot `gha-listener-<product>.service`, under which light jobs of seconds queued 4 to 20 minutes behind image builds on mikairo-back.

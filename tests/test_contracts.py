@@ -331,6 +331,14 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('dev-agent.yml@v4', result)
         self.assertEqual(upgrade(result, 'v0.18.0'), result)
 
+    def test_python_audit_can_read_uv_lock(self):
+        workflow = (ROOT / '.github/workflows/shared-security-audit-python.yml').read_text()
+        self.assertIn('uv-lock:', workflow)
+        self.assertIn('if: inputs.uv-lock', workflow)
+        self.assertIn('uv export --frozen --all-groups --no-emit-project --format requirements-txt', workflow)
+        self.assertIn('--no-deps --disable-pip --strict', workflow)
+        self.assertIn('pip-audit --requirement "$REQUIREMENTS_FILE" --strict --progress-spinner off', workflow)
+
     def test_propagate_release_asks_wavival_coding_config_to_sync(self):
         workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()
         self.assertIn('repos/$OWNER/wavival-coding-config/dispatches', workflow)
