@@ -330,7 +330,14 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    refs) and opens `ci(ci): use engineering-standards vX.Y.Z` on
    `chore/engineering-standards-vX-Y-Z`, with the release notes. Auto-merge is
    armed unless the release's changelog section says `BREAKING`; a breaking
-   upgrade waits for review. Open `chore/engineering-standards-v*` PRs of an
+   upgrade waits for review. In a repo whose `CODEOWNERS` requires the
+   owner's review on `.github/workflows/`, auto-merge waits for that review
+   even though `lumina-w-release` is its bypass app: GitHub honours the
+   bypass only when the app merges the PR itself. `merge-release-upgrades.yml`
+   does that every 20 minutes: it merges each non-breaking upgrade PR of
+   `lumina-w-release[bot]` once every check is green, after updating a branch
+   that is behind, and skips any PR whose diff is more than
+   engineering-standards refs changing version. Open `chore/engineering-standards-v*` PRs of an
    older release in the same repo are closed with a comment and their
    branches deleted; PRs of a newer release are left alone.
 2. **Adoption.** When the release's changelog section has an `### Adoption`

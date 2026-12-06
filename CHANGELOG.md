@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.0 (2026-12-06)
+
+- New `merge-release-upgrades.yml`: every 20 minutes it merges, as `lumina-w-release`, the open `chore/engineering-standards-v*` upgrade PRs that `propagate-release.yml` opened, once every check is green (updating the branch first when it is behind). GitHub honours the code owner review bypass of `lumina-w-release` only when that app merges the PR itself, not through auto-merge, so the v0.32.0 upgrade PRs of luminaw-os-back and luminaw-os-front stayed blocked waiting for the owner. It skips breaking upgrades and any PR whose diff is more than engineering-standards refs changing version, so a commit pushed onto an upgrade branch never merges without review.
+
 ## 0.32.0 (2026-12-06)
 
 - New `docs/engineering-standard/security-testing-standard.md`, approved by the owner: SAST and DAST by repository type (app, page, docs, library), the manual permission review before an app's `stg` to `main` promotion, and how findings are triaged and fixed. Section 6 of the Engineering Standard points to it.
