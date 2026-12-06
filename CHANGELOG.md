@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.1 (2026-12-06)
+
+- `ROADMAP.md`, "Make engineering-standards private": the owner decided this repo stays public for now; going private is postponed until every consumer goes private too. No rule or workflow changes.
+
 ## 0.35.0 (2026-12-06)
 
 - New `docs/engineering-standard/path-standard.md`, for every repository including this one: code imports through the `@/` alias of `src/` (JavaScript, TypeScript, Astro, Vue, Svelte, MDX, CSS), Python imports are absolute, Markdown links start at the repository root, shell scripts compute their root; a parent-relative path (`../`) is never written. A line that cannot avoid one carries the `allow-parent-path` marker; the only one today is `setup.sh` building relative symlink targets.
