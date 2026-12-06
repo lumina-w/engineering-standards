@@ -257,7 +257,7 @@ on every Bash command and catches `gh pr merge` anywhere, `gh api
 1. **Callers.** While migrating each caller (above), add `auto_merge_enabled`
    to the `validate-pr-base.yml` types, so the check fails the moment
    auto-merge is armed on a PR into `stg` or `main`.
-2. **A separate GitHub identity for agents.** Done in 0.20.0: the `stg`
+2. **A separate GitHub identity for agents.** Done in 0.22.0: the `stg`
    and `main` protection of every flow repo restricts pushes and merges to
    the owner's account (`push_allowlist` in `rules/flow.json`, applied by
    repo-sync), so the Claude GitHub App and any other app or bot account is
