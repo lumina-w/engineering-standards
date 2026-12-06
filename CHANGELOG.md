@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.1 (2026-12-06)
+
+- `ROADMAP.md`, "Make engineering-standards private": public consumers cannot call reusable workflows from a private repo, so this repo can only go private with (or after) every consumer, and pnpm/Docker installs of `github:lumina-w/engineering-standards` need credentials. No rule or workflow changes.
+
 ## 0.28.0 (2026-12-06)
 
 - `shared-commitlint.yml`, `shared-pr-title.yml` and `shared-validate-pr-base.yml` can read this repo once it is private. When the organization variable `STANDARDS_READ_APP_CLIENT_ID` is set, they mint a GitHub App token scoped to `lumina-w/engineering-standards` with `contents: read` (secret `STANDARDS_READ_APP_PRIVATE_KEY`, passed by the caller) and rewrite every git URL of this repo to HTTPS with that token, so the `dev-standards-ref` clones, the branch policy clone and `npm ci` of a `git+ssh` dependency all work. While the variable is unset, nothing changes: the repo is read anonymously.
