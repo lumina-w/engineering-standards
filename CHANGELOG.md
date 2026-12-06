@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.1 (2026-12-06)
+
+- `release.yml` dispatches the repo-sync apply only when the release changes `rules/flow.json`, `rules/main-only.json`, `.github/repo-sync.config.yml` or `.github/workflows/repo-sync.yml` since the previous tag; a manual dispatch of `release.yml` always applies. Six releases in 30 minutes on 2026-12-06 each ran a full apply, spent the `lumina-w-repo-sync` App's hourly API quota, and the 0.30.0 apply failed with every call rate limited.
+
 ## 0.30.0 (2026-12-06)
 
 - `automerge-dev.yml`, `automerge-main.yml` and `shared-promote-dev-to-stg.yml` mint a token of the `lumina-w-automerge` GitHub App (organization variable `AUTOMERGE_APP_CLIENT_ID`, secret `AUTOMERGE_APP_PRIVATE_KEY`, new optional `workflow_call` secret), scoped to the calling repository, and arm auto-merge, open and merge the promotion with it. `PROMOTE_TOKEN`, the owner's token that every workflow on `dev` can read, is now only the fallback, with a warning, while a caller does not pass the App key; it is no longer required. `rules/flow.json` admits `lumina-w-automerge` on `dev` and `stg`, `rules/main-only.json` on `main`; `main` of a flow repo still admits only the owner (agent identity plan, ROADMAP item 1).
