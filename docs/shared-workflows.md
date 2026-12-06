@@ -720,6 +720,14 @@ it builds that stage once with the layer cache, mounts the checkout at
 PostgreSQL service container (`postgres-image`). Nothing is installed on the
 runner. It needs a Docker daemon, so it runs on `ubuntu-latest`.
 
+**Build arguments**: a Dockerfile that takes the Python version as
+`ARG PYTHON_VERSION` (the container dependencies standard keeps the version
+only in `.python-version`) needs `python-version-file: .python-version`.
+`test-in-image` and `docker-build` read that file and pass its content as
+`PYTHON_VERSION`, with any `build-args` lines, to the image build and to every
+compose service; the value is also exported, so a compose file that
+interpolates `${PYTHON_VERSION:?...}` resolves.
+
 - Caller trigger: the repo's CI (`pull_request`)
 - Permissions: `contents: read` (every job)
 - Checks: `Lint & test (pytest)` or, with `test-image-target`, `Lint & test (in image)`; `Docker build (backend)` and `gate` (green only when the jobs that ran are, so branch protection can require one name regardless of stack). Require `gate`, not the test job's name, when adopting `test-image-target`
@@ -739,6 +747,8 @@ runner. It needs a Docker daemon, so it runs on `ubuntu-latest`.
 | `postgres-image` | string | `'postgres:17-alpine'` | PostgreSQL service image for `test-in-image` |
 | `test-env` | string | the `lint-and-test` env | `KEY=value` lines passed to the test container |
 | `test-commands` | string | ruff, black, `check`, `makemigrations --check`, pytest | Bash run in the test container from `/workspace`; `WORKING_DIR` holds `working-directory` |
+| `python-version-file` | string | `''` | File with the Python version (`.python-version`), from the root. Set: `test-in-image` and `docker-build` pass it as the `PYTHON_VERSION` build argument |
+| `build-args` | string | `''` | Non-secret build arguments for `test-in-image` and `docker-build`, `KEY=value` per line |
 | `timeout-minutes-test` | number | `20` | Time limit of `lint-and-test` |
 | `timeout-minutes-docker` | number | `15` | Time limit of `docker-build` |
 

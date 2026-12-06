@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.0 (2026-12-06)
+
+- `shared-ci-django.yml`: new inputs `python-version-file` and `build-args`. With `python-version-file: .python-version`, `test-in-image` and `docker-build` pass the file's content as the `PYTHON_VERSION` build argument to the image build and to every compose service, and export it so compose interpolation resolves. A Dockerfile that follows the container dependencies standard (`ARG PYTHON_VERSION` with no default) could not build in this workflow before. Both inputs default to empty, so existing callers are unchanged.
+
 ## 0.19.6 (2026-12-06)
 
 - `propagate-release.yml` closes the open `chore/engineering-standards-v*` upgrade PRs of older releases in each consumer, with a comment, and deletes their branches. PRs of newer releases are left alone. The run summary lists the closed PRs. Removes the item from `ROADMAP.md`.

@@ -205,6 +205,49 @@ class StandardsTests(unittest.TestCase):
                     gate = text.split('\n  gate:\n', 1)[1]
                     self.assertIn('test-in-image]', gate.split('\n    steps:', 1)[0])
 
+    def test_django_ci_passes_the_python_version_build_argument(self):
+        # Container dependencies standard: the Dockerfile receives
+        # PYTHON_VERSION from .python-version, passed by CI. Both Docker jobs
+        # collect it and hand it to their builds.
+        text = (ROOT / '.github/workflows/shared-ci-django.yml').read_text()
+        self.assertIn('      python-version-file:\n', text)
+        self.assertIn('      build-args:\n', text)
+        for job in ('test-in-image', 'docker-build'):
+            block = text.split(f'\n  {job}:\n', 1)[1].split('\n  gate:\n', 1)[0]
+            if job == 'test-in-image':
+                block = block.split('\n  docker-build:\n', 1)[0]
+            with self.subTest(job=job):
+                self.assertLess(block.index('name: Collect build arguments'), block.index('name: Build '))
+                self.assertIn('steps.build-args.outputs.args', block)
+        self.assertIn('set_args+=(--set "$svc.args.$arg")', text)
+
+        step = text.split('name: Collect build arguments', 1)[1].split('        run: |\n', 1)[1]
+        script = '\n'.join(line[10:] for line in step.split('\n\n', 1)[0].splitlines())
+        with tempfile.TemporaryDirectory() as tmp:
+            version_file = Path(tmp) / '.python-version'
+            output = Path(tmp) / 'output'
+
+            def collect(version, build_args):
+                if version is not None:
+                    version_file.write_text(version)
+                output.write_text('')
+                return subprocess.run(
+                    ['bash', '-c', script],
+                    env={'PATH': '/usr/bin:/bin', 'GITHUB_OUTPUT': str(output),
+                         'VERSION_FILE': str(version_file) if version is not None else '',
+                         'BUILD_ARGS': build_args},
+                    capture_output=True, text=True,
+                )
+
+            result = collect('3.14\n', 'FOO=bar\n\n')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(output.read_text(), 'args<<__BUILD_ARGS__\nPYTHON_VERSION=3.14\nFOO=bar\n__BUILD_ARGS__\n')
+            result = collect(None, '')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(output.read_text(), 'args<<__BUILD_ARGS__\n__BUILD_ARGS__\n')
+            self.assertNotEqual(collect('\n', '').returncode, 0)
+            self.assertNotEqual(collect('3.14', 'not-a-pair').returncode, 0)
+
     def test_docker_publish_always_scans_the_image(self):
         # Container dependencies standard, rule 6: CD scans every runtime
         # image and fails on fixable CRITICAL and HIGH findings.
