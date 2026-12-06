@@ -43,6 +43,14 @@
       "enforce_admins": true
     },
     "stg": {
+      "push_allowlist": {
+        "users": [
+          "wavival"
+        ],
+        "teams": [],
+        "apps": [],
+        "note": "Only these accounts can push or merge into this branch (GitHub branch protection restrictions, enforced for admins too). The owner merges by hand; the dev -> stg promotion runs with PROMOTE_TOKEN, the owner's token. AI agents, the Claude GitHub App and every other app or bot account are left out on purpose, so a merge attempted with their identity is refused by GitHub."
+      },
       "receives_from": "dev",
       "merge_method_into_this_branch": "merge",
       "require_branch_up_to_date": false,
@@ -60,6 +68,14 @@
       "enforce_admins": true
     },
     "main": {
+      "push_allowlist": {
+        "users": [
+          "wavival"
+        ],
+        "teams": [],
+        "apps": [],
+        "note": "Only these accounts can push or merge into this branch (GitHub branch protection restrictions, enforced for admins too). The owner merges by hand; the dev -> stg promotion runs with PROMOTE_TOKEN, the owner's token. AI agents, the Claude GitHub App and every other app or bot account are left out on purpose, so a merge attempted with their identity is refused by GitHub."
+      },
       "receives_from": "stg",
       "merge_method_into_this_branch": "merge",
       "require_branch_up_to_date": false,
@@ -70,7 +86,7 @@
         "automatic": false,
         "note": "Always merged by the owner, by hand. No AI agent, bot or workflow merges into main or arms auto-merge on a PR into main, in any repo that has dev or stg. Green checks are a precondition, never a trigger.",
         "auto_merge_allowed": false,
-        "enforcement": "shared-validate-pr-base.yml fails its required check while auto-merge is armed on a PR into stg or main; shared-promote-dev-to-stg.yml only ever merges dev into stg; the global Claude Code guard denies any agent merge into stg or main."
+        "enforcement": "shared-validate-pr-base.yml fails its required check while auto-merge is armed on a PR into stg or main; shared-promote-dev-to-stg.yml only ever merges dev into stg; the global Claude Code guard denies any agent merge into stg or main; push_allowlist leaves every identity but the owner out of stg and main."
       },
       "require_pull_request": true,
       "enforce_admins": true

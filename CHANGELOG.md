@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.0 (2026-12-06)
+
+- `rules/flow.json`: `stg` and `main` gain `push_allowlist` (users `wavival`, no teams, no apps). `repo-sync.yml` applies it as the branch protection's `restrictions`, enforced for admins too, and the daily drift check compares it. Only the owner's account can push or merge into `stg` and `main` of a flow repo; the dev -> stg promotion keeps working because `PROMOTE_TOKEN` is the owner's token. The Claude GitHub App and every other app or bot account is refused by GitHub. `dev` and the main-only repos are unchanged.
+- `ROADMAP.md`: what is left for a separate agent identity (machine user, its token for every agent, the owner's token off agent machines, `PROMOTE_TOKEN` exposure to workflows on `dev`, repo-sync on its App).
+
 ## 0.19.6 (2026-12-06)
 
 - `propagate-release.yml` closes the open `chore/engineering-standards-v*` upgrade PRs of older releases in each consumer, with a comment, and deletes their branches. PRs of newer releases are left alone. The run summary lists the closed PRs. Removes the item from `ROADMAP.md`.
