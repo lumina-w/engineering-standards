@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.1 (2026-12-06)
+
+- `shared-commitlint.yml`, `shared-pr-title.yml` and `shared-validate-pr-base.yml` mint the read-only token only when both the organization variable `STANDARDS_READ_APP_CLIENT_ID` and the secret `STANDARDS_READ_APP_PRIVATE_KEY` reach the job. Before, setting the variable alone made every caller that does not pass the secret fail at the token step; now such a caller keeps reading this public repo anonymously.
+
 ## 0.29.0 (2026-12-06)
 
 - Owner review of CI changes. `rules/flow.json` (`dev`) and `rules/main-only.json` (`main`) gain `require_code_owner_reviews` and `pull_request_bypass_apps: ["lumina-w-release"]`. repo-sync turns on code owner review, with that bypass app, on each branch whose `CODEOWNERS` covers `/.github/workflows/`, and leaves it off (saying so in the plan) until it does; the drift check compares both. A PR that changes `.github/workflows/`, `.github/actions/` or `CODEOWNERS` then waits for the owner's approval instead of auto-merging, so no workflow an agent writes lands unreviewed (agent identity plan, ROADMAP item 2). New canonical file `templates/codeowners/CODEOWNERS`; this repo carries it as `.github/CODEOWNERS`.
