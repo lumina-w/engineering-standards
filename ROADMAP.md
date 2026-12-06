@@ -70,7 +70,8 @@ Decisions needed before rollout reopens:
   whether w-ui, mikairo-ui and `.github` get `automerge.yml`.
 - A per-repo "definition of adopted" checklist: text copies, layer 1,
   layer 2, workflows from this repo, container. Then one adoption PR per repo
-  against it.
+  against it. Draft in [Adoption checklist](docs/adoption-checklist.md),
+  starting with luminaw-os-back and luminaw-os-front.
 
 ### Finish moving the callers off `lumina-w/agents`
 
