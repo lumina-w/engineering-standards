@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.0 (2026-12-06)
+
+- `shared-ci-django.yml`: new inputs `python-version-file` and `build-args`. With `python-version-file: .python-version`, `test-in-image` and `docker-build` pass the file's content as the `PYTHON_VERSION` build argument to the image build and to every compose service, and export it so compose interpolation resolves. A Dockerfile that follows the container dependencies standard (`ARG PYTHON_VERSION` with no default) could not build in this workflow before. Both inputs default to empty, so existing callers are unchanged.
+
 ## 0.20.0 (2026-12-06)
 
 - Image runner: `install.sh` installs `rebuild.sh` and enables `image-runner-rebuild.timer`, which rebuilds the runner image weekly from the latest `ghcr.io/actions/actions-runner` release and prunes the old images (label `org.lumina-w.image-runner=1`). The image was only built at install time, so the runner release went stale: it updated itself at the start of every job and would eventually be refused by GitHub.
