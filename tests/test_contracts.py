@@ -508,5 +508,53 @@ printf '%s|%s' "${{ACTIONS_RUNNER_INPUT_JITCONFIG-unset}}" "${{RUNNER_JITCONFIG-
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('RUNNER_JITCONFIG', result.stderr)
 
+    def run_image_rebuild(self, build_status):
+        """Runs rebuild.sh with a stubbed docker; returns its exit code and
+        the docker commands it ran, one per line."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            bin_dir = tmp_path / 'bin'
+            bin_dir.mkdir()
+            log = tmp_path / 'docker.log'
+            stub = bin_dir / 'docker'
+            stub.write_text(
+                '#!/usr/bin/env bash\n'
+                f'echo "$*" >>{log}\n'
+                f'[ "$1" = build ] && exit {build_status}\n'
+                'exit 0\n'
+            )
+            stub.chmod(0o755)
+            result = subprocess.run(
+                ['bash', str(ROOT / 'runners/image-runner/rebuild.sh')],
+                env={'PATH': f'{bin_dir}:/usr/bin:/bin'},
+                capture_output=True, text=True, timeout=30,
+            )
+            lines = log.read_text().splitlines() if log.exists() else []
+            return result.returncode, lines
+
+    def test_image_rebuild_pulls_the_base_and_prunes_only_its_own_images(self):
+        status, lines = self.run_image_rebuild(0)
+        self.assertEqual(status, 0)
+        self.assertEqual(lines, [
+            'build --pull -q -t lumina-w/image-runner:local /opt/image-runner',
+            'image prune -f --filter label=org.lumina-w.image-runner=1',
+        ])
+
+    def test_image_rebuild_keeps_the_old_image_when_the_build_fails(self):
+        status, lines = self.run_image_rebuild(1)
+        self.assertNotEqual(status, 0)
+        self.assertEqual(len(lines), 1)
+
+    def test_image_runner_image_carries_the_label_rebuild_prunes(self):
+        dockerfile = (ROOT / 'runners/image-runner/Dockerfile').read_text()
+        self.assertIn('LABEL org.lumina-w.image-runner=1', dockerfile)
+
+    def test_image_runner_install_enables_the_weekly_rebuild(self):
+        install = (ROOT / 'runners/image-runner/install.sh').read_text()
+        self.assertIn('install -m 0755 "$here/rebuild.sh" /opt/image-runner/rebuild.sh', install)
+        self.assertIn('OnCalendar=weekly', install)
+        self.assertIn('ExecStart=/opt/image-runner/rebuild.sh', install)
+        self.assertIn('systemctl enable --now image-runner-rebuild.timer', install)
+
 if __name__ == '__main__':
     unittest.main()

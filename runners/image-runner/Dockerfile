@@ -4,6 +4,8 @@
 # Docker socket. Root inside the container is an unprivileged user on the host.
 ARG RUNNER_IMAGE=ghcr.io/actions/actions-runner:latest
 FROM ${RUNNER_IMAGE}
+# rebuild.sh prunes the old images it left behind by this label.
+LABEL org.lumina-w.image-runner=1
 
 USER root
 RUN set -eux; \
