@@ -298,9 +298,15 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    `lumina-w/engineering-standards/.github/...@<ref>` in `.github/workflows` to
    the new tag (never downgrading a newer ref, never touching other repos'
    refs) and opens `ci(ci): use engineering-standards vX.Y.Z` on
-   `chore/engineering-standards-vX-Y-Z`, with the release notes. Auto-merge is
-   armed unless the release's changelog section says `BREAKING`; a breaking
-   upgrade waits for review. In a repo whose `CODEOWNERS` requires the
+   `chore/engineering-standards-vX-Y-Z`, with the release notes. When the
+   upgrade reaches 1.0.0 or later it also adapts the `secrets:` of every job
+   that calls this repo to the 1.0.0 contract: it drops `PROMOTE_TOKEN`,
+   `DEV_STANDARDS_DEPLOY_KEY` and `BRANCH_PROTECTION_TOKEN` and adds
+   `AUTOMERGE_APP_PRIVATE_KEY` (auto-merge, promotion, update-behind) or
+   `RELEASE_APP_PRIVATE_KEY` (main-only release) where missing; a job with
+   `secrets: inherit` is left alone. Auto-merge is armed unless the upgrade is
+   breaking: the release's changelog section says `BREAKING`, or the repo's
+   refs cross a major version. A breaking upgrade waits for review. In a repo whose `CODEOWNERS` requires the
    owner's review on `.github/workflows/`, auto-merge waits for that review
    even though `lumina-w-release` is its bypass app: GitHub honours the
    bypass only when the app merges the PR itself. `merge-release-upgrades.yml`

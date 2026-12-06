@@ -330,6 +330,42 @@ class StandardsTests(unittest.TestCase):
         exec('\n'.join(lines), code)
         return code
 
+    def test_propagate_release_migrates_callers_to_the_v1_secrets(self):
+        functions = self._propagate_functions()
+        migrate = functions['migrate_v1']
+        caller = (
+            'jobs:\n'
+            '  commitlint:\n'
+            '    uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@v1.0.1\n'
+            '    secrets:\n'
+            '      DEV_STANDARDS_DEPLOY_KEY: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}\n'
+            '  promote:\n'
+            '    uses: lumina-w/engineering-standards/.github/workflows/shared-promote-dev-to-stg.yml@v1.0.1\n'
+            '    secrets:\n'
+            '      PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}\n'
+            '  release:\n'
+            '    uses: lumina-w/engineering-standards/.github/workflows/shared-release-main-only.yml@v1.0.1\n'
+            '    with:\n'
+            '      move-major-tag: true\n'
+            '  automerge:\n'
+            '    uses: lumina-w/engineering-standards/.github/workflows/automerge-dev.yml@v1.0.1\n'
+            '    secrets: inherit\n'
+            '  agent:\n'
+            '    uses: lumina-w/agents/.github/workflows/dev-agent.yml@v5\n'
+            '    secrets:\n'
+            '      PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}\n')
+        result = migrate(caller)
+        jobs = __import__('yaml').safe_load(result)['jobs']
+        self.assertNotIn('secrets', jobs['commitlint'])
+        self.assertEqual(jobs['promote']['secrets'], {'AUTOMERGE_APP_PRIVATE_KEY': '${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}'})
+        self.assertEqual(jobs['release']['secrets'], {'RELEASE_APP_PRIVATE_KEY': '${{ secrets.RELEASE_APP_PRIVATE_KEY }}'})
+        self.assertEqual(jobs['release']['with'], {'move-major-tag': True})
+        self.assertEqual(jobs['automerge']['secrets'], 'inherit')
+        self.assertEqual(jobs['agent']['secrets'], {'PROMOTE_TOKEN': '${{ secrets.PROMOTE_TOKEN }}'})
+        self.assertEqual(migrate(result), result)
+        self.assertEqual(functions['lowest_major'](caller.replace('@v1.0.1', '@v0.36.0', 1)), 0)
+        self.assertEqual(functions['lowest_major'](caller), 1)
+
     def test_propagate_release_upgrades_refs_without_downgrading(self):
         upgrade = self._propagate_functions()['upgrade']
         text = (
@@ -414,8 +450,9 @@ class StandardsTests(unittest.TestCase):
         for path in sorted((ROOT / '.github/workflows').glob('*.yml')):
             with self.subTest(workflow=path.name):
                 workflow = path.read_text()
-                self.assertNotIn('PROMOTE_TOKEN', workflow)
-                self.assertNotIn('BRANCH_PROTECTION_TOKEN', workflow)
+                self.assertNotIn('secrets.PROMOTE_TOKEN', workflow)
+                self.assertNotIn('secrets.BRANCH_PROTECTION_TOKEN', workflow)
+                self.assertNotRegex(workflow, r'\n      (PROMOTE_TOKEN|BRANCH_PROTECTION_TOKEN|DEV_STANDARDS_DEPLOY_KEY):\n')
         own = (ROOT / '.github/workflows/automerge.yml').read_text()
         self.assertIn('AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}', own)
 

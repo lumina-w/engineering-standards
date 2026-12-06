@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (2026-12-06)
+
+- `propagate-release.yml` adapts each caller to the 1.0.0 secrets in the upgrade PR itself: in every job that calls this repo it drops `PROMOTE_TOKEN`, `DEV_STANDARDS_DEPLOY_KEY` and `BRANCH_PROTECTION_TOKEN` and adds `AUTOMERGE_APP_PRIVATE_KEY` (auto-merge, promotion, update-behind) or `RELEASE_APP_PRIVATE_KEY` (main-only release) where missing; `secrets: inherit` is left alone. The 1.0.0 upgrade PRs only changed the refs, so the callers that still passed the dropped secrets failed to start their commit lint, PR title, auto-merge and promotion runs.
+- An upgrade whose refs cross a major version is breaking even when the tag's own changelog section is not, so its PR waits for review.
+
 ## 1.0.0 (2026-12-06)
 
 BREAKING: the first stable release. From here a change a caller must adapt to is a new major version.
