@@ -15,8 +15,9 @@ one of these workflows reaches it only if it is also released from `agents`
 on a `v4.21.Z` tag; avoid that unless the fix is urgent.
 
 `repo-sync.yml` is the exception: it is not `on: workflow_call` and it runs
-in this repo, so it works from here as soon as `BRANCH_PROTECTION_TOKEN` is
-available to this repo (see [Repo sync](#repo-sync)).
+in this repo, so it works from here as soon as the `lumina-w-repo-sync` App
+credentials (or the fallback `BRANCH_PROTECTION_TOKEN`) are available to this
+repo (see [Repo sync](#repo-sync)).
 
 ## Catalog
 
@@ -201,11 +202,17 @@ takes the image runner through `runner-label`.
 | `shared-release.yml` | none | | Uses the workflow token (`contents: write`) to create the tag and the release |
 | `shared-release-main-only.yml` | `PROMOTE_TOKEN` | no | Creates the tag so tag workflows run; without it the workflow token is used |
 | | `RELEASE_APP_PRIVATE_KEY` | no (yes for the release PR) | Key of the `lumina-w-release` App that opens the `chore(release)` PR |
-| `repo-sync.yml` | `BRANCH_PROTECTION_TOKEN` | yes | Reads and writes branch protection and repo settings on every managed repo |
+| `repo-sync.yml` | `REPO_SYNC_APP_PRIVATE_KEY` | yes, or the fallback | Key of the `lumina-w-repo-sync` App (client id in the organization variable `REPO_SYNC_APP_CLIENT_ID`), which reads and writes branch protection and repo settings on every managed repo with its own API quota |
+| | `BRANCH_PROTECTION_TOKEN` | fallback only | The owner's token, used only while the App credentials are missing; the run then warns |
 
-`PROMOTE_TOKEN` is an organization secret. `BRANCH_PROTECTION_TOKEN` is an
-organization secret too, a fine-grained PAT with Administration: write and
-Contents: read on every repo of `.github/repo-sync.config.yml`. Its
+`PROMOTE_TOKEN` is an organization secret. repo-sync mints its token from the
+`lumina-w-repo-sync` App (Administration: write, Contents: read, installed on
+every repo of `.github/repo-sync.config.yml`), so it no longer spends the
+owner's API quota, which made it fail on 2026-12-05 and 2026-12-06.
+`BRANCH_PROTECTION_TOKEN`, an organization secret holding a fine-grained PAT
+with Administration: write and Contents: read on every repo of
+`.github/repo-sync.config.yml`, is only the fallback until the App credentials
+exist; remove it once a run shows no fallback warning. Its
 repository access is all the organization's repos (verified on 2026-12-05), so
 `repo-sync.yml` can run from here. It no longer needs to read another repo:
 `rules/flow.json` comes from the checkout.
@@ -426,8 +433,8 @@ requirement, `enforce_admins`, the PR rule and approvals, the push allowlist
 force pushes. Branches the plan skips (shared workflows not wired up yet) are not
 drift. The result goes to one issue in this repo, `repo-sync: drift detected`:
 created or updated while something differs, closed with a comment when
-nothing does. The schedule never writes to a managed repo. It needs
-`BRANCH_PROTECTION_TOKEN` like any run.
+nothing does. The schedule never writes to a managed repo. It uses the same
+App token (or fallback) as any run.
 
 **Change check.** The same dry run also starts at once, without waiting for
 the schedule, on a push to `main` that touches `rules/flow.json`,

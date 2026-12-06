@@ -359,6 +359,14 @@ class StandardsTests(unittest.TestCase):
         validate = (ROOT / '.github/workflows/shared-validate-pr-base.yml').read_text()
         self.assertNotIn('ssh-agent', validate)
 
+    def test_repo_sync_uses_its_app_token(self):
+        workflow = (ROOT / '.github/workflows/repo-sync.yml').read_text()
+        self.assertIn('actions/create-github-app-token@', workflow)
+        self.assertIn('client-id: ${{ vars.REPO_SYNC_APP_CLIENT_ID }}', workflow)
+        self.assertIn('private-key: ${{ secrets.REPO_SYNC_APP_PRIVATE_KEY }}', workflow)
+        self.assertIn('GH_TOKEN: ${{ steps.app.outputs.token || secrets.BRANCH_PROTECTION_TOKEN }}', workflow)
+        self.assertNotIn('GH_TOKEN: ${{ secrets.BRANCH_PROTECTION_TOKEN }}', workflow)
+
     def test_propagate_release_asks_wavival_coding_config_to_sync(self):
         workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()
         self.assertIn('repos/$OWNER/wavival-coding-config/dispatches', workflow)

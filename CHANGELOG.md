@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.0 (2026-12-06)
+
+- `repo-sync.yml` mints its token from the `lumina-w-repo-sync` GitHub App (organization variable `REPO_SYNC_APP_CLIENT_ID`, secret `REPO_SYNC_APP_PRIVATE_KEY`) instead of `BRANCH_PROTECTION_TOKEN`, the owner's token, whose shared API quota made repo-sync fail on 2026-12-05 and 2026-12-06. Until both App credentials exist it falls back to `BRANCH_PROTECTION_TOKEN` with a warning, so nothing breaks while the owner adds them.
+
 ## 0.25.1 (2026-12-06)
 
 - `shared-commitlint.yml`, `shared-pr-title.yml` (with `dev-standards-ref`) and `shared-validate-pr-base.yml` (with `enforce-branch-name`) clone this repo over anonymous HTTPS instead of `git@github.com:` with `DEV_STANDARDS_DEPLOY_KEY`. The repo is public, and the SSH clone started failing with `Permission denied (publickey)` in every consumer on 2026-12-06, failing commit lint and PR title on every PR. Callers change nothing; the secret is still read for `install-dependencies: true`, whose `npm ci` resolves a `git+ssh` dependency.
