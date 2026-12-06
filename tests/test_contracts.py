@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -405,6 +406,31 @@ class StandardsTests(unittest.TestCase):
             self.assertIn(path, release)
         self.assertIn('[ "$EVENT" != workflow_dispatch ]', release)
         self.assertIn('gh workflow run repo-sync.yml --ref "$TAG" -f dry_run=false', release)
+
+    def test_devcontainer_installs_the_hooks_inside_the_repo(self):
+        script = ROOT / 'templates/devcontainer/install-standards.sh'
+        subprocess.run(['bash', '-n', str(script)], check=True)
+        text = script.read_text()
+        self.assertRegex(text, r'STANDARDS_REF="\$\{STANDARDS_REF:-v\d+\.\d+\.\d+\}"')
+        self.assertIn('.lumina/engineering-standards', text)
+        self.assertIn('setup.sh" --claude', text)
+        with tempfile.TemporaryDirectory() as tmp:
+            src, consumer = Path(tmp) / 'src', Path(tmp) / 'consumer'
+            subprocess.run(['git', 'clone', '-q', str(ROOT), str(src)], check=True)
+            subprocess.run(['git', '-C', str(src), 'tag', 'v9.9.9'], check=True)
+            consumer.mkdir()
+            git = ['git', '-C', str(consumer), '-c', 'user.name=t', '-c', 'user.email=t@t']
+            subprocess.run(git + ['init', '-q', '-b', 'feature/x'], check=True)
+            (consumer / '.gitignore').write_text('.lumina/\n')
+            env = dict(os.environ, STANDARDS_REF='v9.9.9', STANDARDS_URL=f'file://{src}')
+            for _ in range(2):
+                subprocess.run(['bash', str(script)], cwd=consumer, env=env, check=True, capture_output=True)
+            hook = consumer / '.git/hooks/commit-msg'
+            self.assertTrue(hook.is_symlink())
+            self.assertFalse(os.path.isabs(os.readlink(hook)))
+            message = consumer / 'msg'
+            message.write_text('bad message\n')
+            self.assertNotEqual(subprocess.run([str(hook), str(message)], capture_output=True).returncode, 0)
 
     def test_propagate_release_asks_wavival_coding_config_to_sync(self):
         workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()

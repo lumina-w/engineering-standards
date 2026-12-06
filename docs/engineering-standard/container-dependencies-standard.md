@@ -109,7 +109,10 @@ health checks and the server. They never run `pip install`, `npm install`,
 - Each repository has a `.devcontainer/devcontainer.json` that attaches the
   editor to the `dev` service of its Compose file, so the editor's language
   server, linters and debugger use the dependencies inside the image. Nothing
-  is installed on the workstation for the editor either.
+  is installed on the workstation for the editor either. In a repository with
+  no root `package.json`, its `postCreateCommand` also installs the
+  engineering-standards git and Claude Code hooks
+  (`templates/devcontainer/install-standards.sh`).
 - Running tests locally means running them in the `dev` image
   (`docker compose run --rm api pytest`), the same image CI uses.
 - Every work branch, created from `dev` with the branch naming convention, is

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.0 (2026-12-06)
+
+Owner decisions of 2026-12-06 on how the standard applies before per-repo adoption reopens (ROADMAP, "Finish the standard before any more per-repo adoption"):
+
+- New `templates/devcontainer/install-standards.sh`: a repository with no root `package.json` installs layer 1 and layer 2 from its dev container's `postCreateCommand`. It clones the pinned release into the gitignored `.lumina/engineering-standards` and runs `setup.sh --claude`, so the hook symlinks are relative to the repo and work in the container and on the host. README "Repos without a root `package.json`", container dependencies standard and adoption checklist updated.
+- Documentation repos carry the shared git flow copy and the same `CLAUDE.md` imports as every flow repo; main-only repos carry `AGENTS.md`, the agent standard copy and `.claude/settings.json`, import only `@AGENTS.md`, and w-ui, mikairo-ui and `.github` get `automerge.yml` (agent standard, "How a repository carries it").
+
 ## 0.30.2 (2026-12-06)
 
 - New `docs/adoption-checklist.md`: the end-to-end flows to run in a repository to call it adopted, and the state of `luminaw-os-back` and `luminaw-os-front` after their container adoption, with the gaps left (agent and git flow copies, automerge App key, `CODEOWNERS`, unprocessed adoption issues).

@@ -26,12 +26,15 @@ repositories later (CI on the self-hosted build and image runners, see
   current version.
 - [ ] `AGENTS.md` points to `.agents/agent-standard.md`.
 - [ ] `CLAUDE.md` imports `@AGENTS.md` and `@.claude/shared-git-flow.md`, as
-  the agent standard's "How a repository carries it" table says.
+  the agent standard's "How a repository carries it" table says (docs repos
+  too; main-only repos import only `@AGENTS.md` and carry no git flow copy).
 - [ ] Formatters skip `.agents/` (`.prettierignore` or equivalent).
 
 ### 1.2 Enforcement layers
 
-- [ ] Layer 1: `setup.sh` installs the git hooks; a commit with a bad message
+- [ ] Layer 1: `setup.sh` installs the git hooks (from `npm` in a repo with a
+  root `package.json`, from the dev container's
+  `.devcontainer/install-standards.sh` otherwise); a commit with a bad message
   is rejected locally, and a commit on `dev` is rejected locally.
 - [ ] Layer 2: `.claude/settings.json` registers the Claude Code hooks; a
   Claude session cannot commit on `dev` or merge into `stg`/`main`.
