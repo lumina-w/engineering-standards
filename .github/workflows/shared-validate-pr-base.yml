@@ -25,6 +25,8 @@ on:
       # so callers that still pass it do not fail.
       DEV_STANDARDS_DEPLOY_KEY:
         required: false
+      STANDARDS_READ_APP_PRIVATE_KEY:
+        required: false
 
 permissions: {}
 
@@ -35,6 +37,32 @@ jobs:
     permissions:
       contents: read
     steps:
+      # While this repo is public, these two steps are skipped and it is read
+      # anonymously. Once it is private, the caller's organization sets the
+      # variable STANDARDS_READ_APP_CLIENT_ID and the caller passes the secret
+      # STANDARDS_READ_APP_PRIVATE_KEY of a read-only GitHub App: the token
+      # reads this one repository, and git (clones and npm's git
+      # dependencies, git+ssh ones included) is pointed at it over HTTPS.
+      - name: Token to read engineering-standards
+        id: standards-token
+        if: vars.STANDARDS_READ_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.STANDARDS_READ_APP_CLIENT_ID }}
+          private-key: ${{ secrets.STANDARDS_READ_APP_PRIVATE_KEY }}
+          owner: lumina-w
+          repositories: engineering-standards
+          permission-contents: read
+      - name: Read engineering-standards with that token
+        if: steps.standards-token.outputs.token != ''
+        env:
+          TOKEN: ${{ steps.standards-token.outputs.token }}
+        run: |
+          repo=lumina-w/engineering-standards
+          to="https://x-access-token:${TOKEN}@github.com/$repo"
+          for from in "https://github.com/$repo" "ssh://git@github.com/$repo" "git@github.com:$repo"; do
+            git config --global --add "url.$to.insteadOf" "$from"
+          done
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0

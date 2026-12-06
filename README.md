@@ -307,8 +307,15 @@ disabled and no key on 2026-12-06).
   the deploy keys of this repo. On 2026-12-06 that secret stopped
   authenticating in every consumer at the moment the owner's personal GitHub
   SSH key was deleted, so it held that key, not a read-only deploy key.
-- **If this repo goes private again,** CI must read it with a GitHub App
-  installation token (read-only contents), never with a personal key.
+- **When this repo goes private** (the owner's plan), CI reads it with a
+  read-only GitHub App token, never with a personal key. Since 0.28.0
+  `shared-commitlint.yml`, `shared-pr-title.yml` and
+  `shared-validate-pr-base.yml` mint one when the organization variable
+  `STANDARDS_READ_APP_CLIENT_ID` is set and the caller passes the secret
+  `STANDARDS_READ_APP_PRIVATE_KEY`, scoped to this repository with
+  `contents: read`, and point every git URL of this repo at it (clones and
+  npm's `git+ssh` dependencies). What else must be ready before the switch is
+  in `ROADMAP.md`, "Make engineering-standards private".
 
 ## Installing it in a product repo
 

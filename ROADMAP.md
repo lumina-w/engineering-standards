@@ -248,6 +248,36 @@ it, never the standard to match the hosts. State on 2026-12-05:
   light slots only; the heavy slots of two products need the recommended
   8 vCPU and 32 GB host of the runner standard ("Capacity").
 
+### Make engineering-standards private
+
+The owner plans to make this repo private again. Today every consumer reads it
+anonymously, so the switch breaks them unless these are ready first:
+
+1. **A read-only App.** A GitHub App with `contents: read` only, installed on
+   this repository only (suggested name `lumina-w-standards-read`). The
+   organization gets the variable `STANDARDS_READ_APP_CLIENT_ID` and the
+   secret `STANDARDS_READ_APP_PRIVATE_KEY`, visible to every repo. A leaked
+   key can only read this repository.
+2. **Callers pass the secret** (0.28.0 Adoption) to `shared-commitlint.yml`,
+   `shared-pr-title.yml` and `shared-validate-pr-base.yml`.
+3. **Reusable workflows reachable.** Settings, Actions, General, Access:
+   "Accessible from repositories in the lumina-w organization". Without it no
+   repo can call `shared-*.yml`, `automerge-*.yml` or the promotion.
+4. **Renovate presets.** `renovate.json` in luminaw-os-back, luminaw-os-front,
+   mikairo-ui, okroot-back and w-ui extends
+   `github>lumina-w/engineering-standards//configs/renovate/default.json`;
+   the Renovate App needs access to this repo.
+5. **wavival-coding-config.** Its `ci.yml` ("Global instructions match
+   engineering-standards") and `sync-instructions.yml` download
+   `docs/claude-instructions.md` from `raw.githubusercontent.com` without a
+   token; they need the App token (`sync-instructions.yml` already mints
+   one for its PR).
+6. **Agents and developer machines.** The `luminaw-agents` App is installed
+   on all repositories, so agent sessions keep reading it; any other machine
+   needs its own access.
+7. **Then** delete the deploy key `dev-standards-ci-read-access` and switch
+   the visibility.
+
 ### Keep every merge with the owner and the auto-merge workflows
 
 Owner decisions: only the owner merges into `stg` and `main` of a flow repo,

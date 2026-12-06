@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.28.0 (2026-12-06)
+
+- `shared-commitlint.yml`, `shared-pr-title.yml` and `shared-validate-pr-base.yml` can read this repo once it is private. When the organization variable `STANDARDS_READ_APP_CLIENT_ID` is set, they mint a GitHub App token scoped to `lumina-w/engineering-standards` with `contents: read` (secret `STANDARDS_READ_APP_PRIVATE_KEY`, passed by the caller) and rewrite every git URL of this repo to HTTPS with that token, so the `dev-standards-ref` clones, the branch policy clone and `npm ci` of a `git+ssh` dependency all work. While the variable is unset, nothing changes: the repo is read anonymously.
+- `ROADMAP.md`: "Make engineering-standards private", what must be ready before the switch.
+
+### Adoption
+
+Pass the new secret to the shared commitlint, PR title and validate-base workflows: `STANDARDS_READ_APP_PRIVATE_KEY: ${{ secrets.STANDARDS_READ_APP_PRIVATE_KEY }}` under `secrets:` (and drop `DEV_STANDARDS_DEPLOY_KEY` there). It is harmless before the App exists.
+
 ## 0.27.0 (2026-12-06)
 
 - `shared-commitlint.yml` and `shared-pr-title.yml` with `install-dependencies: true` no longer load `DEV_STANDARDS_DEPLOY_KEY` into an SSH agent (`webfactory/ssh-agent`) before `npm ci`: npm fetches a `git+ssh` dependency on this public repo over HTTPS with no key (checked with SSH disabled). The secret is still declared (also in `shared-validate-pr-base.yml`) so callers that pass it keep working, but no workflow reads it. On 2026-12-06 it stopped authenticating in every consumer when the owner deleted their personal GitHub SSH key, so it held that key and not a read-only deploy key.
