@@ -22,7 +22,7 @@ covers versions.
 
 ## Single source of truth
 
-[`rules/environments.json`](../../rules/environments.json) is the registry of
+[`rules/environments.json`](/rules/environments.json) is the registry of
 every product, its repositories, their role, their local port and their hosted
 URLs. It is the only place where these values are decided.
 
@@ -33,7 +33,7 @@ URLs. It is the only place where these values are decided.
   product repository.
 - The registry version is the package version of this repository.
 - Each product also has its `runner_slug`, the name its GitHub Actions
-  runners use (see the [runner standard](../runner-standard.md)).
+  runners use (see the [runner standard](/docs/runner-standard.md)).
 
 ## Environments
 
@@ -231,7 +231,7 @@ missing value stops the application at start.
   with `docker compose down -v`.
 - `stg` holds test data only and can be reset from seeds at any time.
 - Production data never leaves `prod`, unless it is anonymized as the
-  [data governance](../internal-product-integration/data-governance.md)
+  [data governance](/docs/internal-product-integration/data-governance.md)
   requires.
 
 ### Backups
@@ -311,7 +311,7 @@ A repository complies when:
 ### `check-environment`
 
 `check-environment` is a shared CI job in this repo's shared workflows
-([Shared workflows](../shared-workflows.md)) that every product
+([Shared workflows](/docs/shared-workflows.md)) that every product
 repository calls on every pull request. It reads the registry at the version
 the repository pins and fails when:
 

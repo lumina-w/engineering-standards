@@ -8,7 +8,7 @@ here from `lumina-w/agents` on 2026-12-05; `agents` keeps only the AI agents
 
 Migration state: most callers already point here
 (`lumina-w/engineering-standards/...@vX.Y.Z`); the repos still on
-`lumina-w/agents/...@v4` are listed in [`ROADMAP.md`](../ROADMAP.md). The `v4`
+`lumina-w/agents/...@v4` are listed in [`ROADMAP.md`](/ROADMAP.md). The `v4`
 tag of `agents` stays frozen at `v4.21.0`, the last release that contains
 these workflows, so those callers keep working until they move. Until a caller moves, a fix to
 one of these workflows reaches it only if it is also released from `agents`
@@ -37,6 +37,7 @@ repo (see [Repo sync](#repo-sync)).
 | `shared-security-audit-python.yml` | `pip-audit` (blocking by default) and `bandit` (informational by default). | In use by 1 repo |
 | `shared-ci-django.yml` | Django backend CI: ruff/black lint, pytest against a throwaway PostgreSQL, migration check, Docker build. | New, not yet called by any repo |
 | `shared-gitleaks.yml` | Secret scan of the PR diff or the pushed commits. | In use by 2 repos |
+| `shared-no-parent-paths.yml` | Path standard check on every tracked file: no parent-relative path, no relative import in JavaScript-family and stylesheet files, no relative Python import; `allow-parent-path` marks a justified line. | In use by this repo (`ci.yml`) |
 | `shared-dast-zap.yml` | OWASP ZAP DAST of a deployed URL: `mode: baseline` (passive) or `mode: full` (active, refused unless `non-production: true`), optional Cloudflare bypass header, findings in an issue. | New, not yet called by any repo |
 | `shared-cd-docker-publish.yml` | Builds a Docker image, scans it with Trivy, pushes it to GHCR and optionally sends a `repository_dispatch`. | In use by 2 repos |
 | `shared-ci-astro.yml` | Astro/pnpm CI: format/lint/typecheck/unit tests, build with a dist size warning, Playwright E2E. | New, not yet called by any repo |
@@ -54,7 +55,7 @@ repo (see [Repo sync](#repo-sync)).
 
 Verified on 2026-09-25 in `lumina-w/agents`' README, when every caller
 referenced `lumina-w/agents/.github/workflows/<file>@v4`; which repos have
-moved to this repo since is in [`ROADMAP.md`](../ROADMAP.md). "The 8
+moved to this repo since is in [`ROADMAP.md`](/ROADMAP.md). "The 8
 product repos" are terracore-back, terracore-front, terracore-page,
 okroot-back, okroot-front, okroot-page, blog-w and luminaw-page.
 
@@ -200,6 +201,7 @@ takes the image runner through `runner-label`.
 | `shared-security-audit-node.yml` | none | | |
 | `shared-security-audit-python.yml` | none | | |
 | `shared-gitleaks.yml` | `GITLEAKS_LICENSE` | no in the schema, needed in practice | The action requires it for organization repos. It must also exist in the Dependabot secret store |
+| `shared-no-parent-paths.yml` | none | | Read-only checkout |
 | `shared-dast-zap.yml` | `DAST_BYPASS_HEADER` | no, but needed behind Cloudflare | Organization secret. Sent as `X-Lumina-Security-Scan`; each zone's WAF skip rule matches it, so rate limits and Bot Fight Mode let the scanner through |
 | `shared-cd-docker-publish.yml` | `BUILD_ARGS` | no | Secret build args, `KEY=value` per line |
 | | `DISPATCH_TOKEN` | no (yes when dispatching to another repo) | Token for the `repository_dispatch` |
@@ -806,6 +808,21 @@ interpolates `${PYTHON_VERSION:?...}` resolves.
 | `build-args` | string | `''` | Non-secret build arguments for `test-in-image` and `docker-build`, `KEY=value` per line |
 | `timeout-minutes-test` | number | `20` | Time limit of `lint-and-test` |
 | `timeout-minutes-docker` | number | `15` | Time limit of `docker-build` |
+
+### `shared-no-parent-paths.yml`
+
+Enforces the [Path Standard](/docs/engineering-standard/path-standard.md) on
+every tracked file of the caller. It fails on a parent-relative path in any
+text file (lockfiles and `CHANGELOG.md` excepted), on a relative import
+specifier in JavaScript, TypeScript, Astro, Vue, Svelte, MDX, CSS, SCSS and
+Less files, and on a relative Python import. A line that needs one carries
+`allow-parent-path` in a comment. Inputs: `exclude` (extended regular
+expression of extra paths to skip, `''`), `runner-label` (`''`). Caller job:
+
+```yaml
+  paths:
+    uses: lumina-w/engineering-standards/.github/workflows/shared-no-parent-paths.yml@vX.Y.Z
+```
 
 ### `shared-gitleaks.yml`
 

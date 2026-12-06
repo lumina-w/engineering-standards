@@ -15,4 +15,4 @@ appropriate to the product before use.
 
 The starter has no API route handlers. When a product adds one, it must also
 serve the admin-only OpenAPI reference and drift test defined in the
-[API Reference Standard](../../docs/engineering-standard/api-reference-standard.md).
+[API Reference Standard](https://github.com/lumina-w/engineering-standards/blob/main/docs/engineering-standard/api-reference-standard.md).

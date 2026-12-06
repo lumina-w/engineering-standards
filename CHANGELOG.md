@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.35.0 (2026-12-06)
+
+- New `docs/engineering-standard/path-standard.md`, for every repository including this one: code imports through the `@/` alias of `src/` (JavaScript, TypeScript, Astro, Vue, Svelte, MDX, CSS), Python imports are absolute, Markdown links start at the repository root, shell scripts compute their root; a parent-relative path (`../`) is never written. A line that cannot avoid one carries the `allow-parent-path` marker; the only one today is `setup.sh` building relative symlink targets.
+- New `shared-no-parent-paths.yml`, which enforces it on every tracked file; this repo's `ci.yml` calls it. `configs/eslint/base.cjs` and every starter's ESLint config forbid relative imports (`no-restricted-imports`).
+- This repo follows it: Markdown links rewritten from the repository root, the hooks and runner installers compute their root without `../`, the commitlint test requires from the package root, and the starters map `@/` (tsconfig plus Vite or Vitest; the design system runs `tsc-alias` after emitting declarations).
+- The agent standard tells agents never to write a parent-relative path.
+
+### Adoption
+
+1. Add a `paths` job calling `shared-no-parent-paths.yml` to the repo's PR checks (pass `exclude` for generated or vendored paths) and make it required.
+2. JavaScript and TypeScript: map `@/` to `src/` in `tsconfig.json` and in Vite or Vitest, rewrite relative imports to `@/`, and add the `no-restricted-imports` pattern `^\.{1,2}/` to the ESLint config (or extend `configs/eslint/base.cjs`). A library that emits declarations with `tsc` adds `tsc-alias`.
+3. Python with ruff: `[tool.ruff.lint.flake8-tidy-imports] ban-relative-imports = "all"` with `TID252` selected, and rewrite relative imports as absolute.
+4. Markdown: rewrite parent-relative links from the repository root (`/docs/x.md`), or as full URLs when they point at another repository.
+5. Recopy `.agents/agent-standard.md` from this release.
+
 ## 0.33.0 (2026-12-06)
 
 - New `merge-release-upgrades.yml`: every 20 minutes it merges, as `lumina-w-release`, the open `chore/engineering-standards-v*` upgrade PRs that `propagate-release.yml` opened, once every check is green (updating the branch first when it is behind). GitHub honours the code owner review bypass of `lumina-w-release` only when that app merges the PR itself, not through auto-merge, so the v0.32.0 upgrade PRs of luminaw-os-back and luminaw-os-front stayed blocked waiting for the owner. It skips breaking upgrades and any PR whose diff is more than engineering-standards refs changing version, so a commit pushed onto an upgrade branch never merges without review.

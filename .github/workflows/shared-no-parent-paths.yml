@@ -1,0 +1,77 @@
+# Reusable workflow: enforce the path standard
+# (docs/engineering-standard/path-standard.md) on every tracked file.
+#
+# Fails on:
+# - a parent-relative path (two dots and a slash) in any text file, except
+#   lockfiles and CHANGELOG.md (history, not paths). An ellipsis followed by a
+#   slash is not one;
+# - a relative import specifier (one or two dots and a slash) in JavaScript,
+#   TypeScript, Astro, Vue, Svelte, MDX, CSS, SCSS and Less files: they import
+#   through the `@/` alias;
+# - a relative import (`from .x` or `from ..x`) in Python: imports are absolute
+#   from the package root.
+#
+# A line that genuinely needs one (a computed relative symlink target, for
+# instance) carries the marker `allow-parent-path` in a comment on that line,
+# with the reason. Symlinks themselves are not read.
+
+name: No parent-relative paths (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      runner-label:
+        type: string
+        default: ''
+      exclude:
+        description: Extended regular expression of extra paths to skip (generated or vendored files).
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  paths:
+    runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check paths and imports
+        env:
+          EXCLUDE: ${{ inputs.exclude }}
+        run: |
+          set -euo pipefail
+          marker='allow-parent-path'
+          skip='(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|uv\.lock|poetry\.lock|Cargo\.lock|CHANGELOG\.md)$'
+          parent='(^|[^.])\.\./'
+          js_files='\.(js|jsx|mjs|cjs|ts|tsx|mts|cts|astro|vue|svelte|mdx|css|scss|less)$'
+          js_import="((from|import)[[:space:]]*['\"]|(require|import)\([[:space:]]*['\"]|@import[[:space:]]+(url\()?['\"]?)\.\.?/"
+          py_import='^[[:space:]]*from[[:space:]]+\.'
+
+          files=$(mktemp)
+          git -c core.quotepath=off ls-files -s | awk -F '\t' '$1 !~ /^120000 /{print $2}' |
+            grep -Ev "$skip" | { if [ -n "$EXCLUDE" ]; then grep -Ev -- "$EXCLUDE"; else cat; fi; } > "$files" || true
+
+          found=$(mktemp)
+          scan() { # $1 pattern, $2 file filter, $3 message
+            grep -E -- "$2" "$files" | tr '\n' '\0' |
+              xargs -0 -r grep -nIE -- "$1" 2>/dev/null | grep -v "$marker" |
+              while IFS=: read -r file line _; do
+                echo "::error file=$file,line=$line::$3"
+                echo "| \`$file\` | $line | $3 |" >> "$found"
+              done || true
+          }
+          scan "$parent" '.' 'Parent-relative path: use the @/ alias in code, a repository-root path (/docs/x.md) in Markdown, or a path computed without two dots'
+          scan "$js_import" "$js_files" 'Relative import: import through the @/ alias'
+          scan "$py_import" '\.py$' 'Relative Python import: import absolutely from the package root'
+
+          if [ -s "$found" ]; then
+            { echo "## Path standard violations"; echo; echo "| File | Line | Problem |"; echo "|---|---|---|"; cat "$found"; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+            echo "$(wc -l < "$found") violation(s) of docs/engineering-standard/path-standard.md"
+            exit 1
+          fi
+          echo "No parent-relative paths or relative imports."

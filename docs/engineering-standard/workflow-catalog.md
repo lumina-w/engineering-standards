@@ -3,11 +3,11 @@
 The reusable workflows of the organization live in this repository's
 `.github/workflows/` since 2026-12-05, when they moved here from
 `lumina-w/agents`. The full reference (inputs, secrets, callers, runner
-selection) is [Shared workflows](../shared-workflows.md). Callers pin an exact
+selection) is [Shared workflows](/docs/shared-workflows.md). Callers pin an exact
 release tag of this repository (`@vX.Y.Z`) and Renovate proposes upgrades.
 Existing consumers still call the copies in `lumina-w/agents` at the `v4`
 reference, frozen at `v4.21.0`, and keep those references and secret contracts
-until their migration PR is tested ([`ROADMAP.md`](../../ROADMAP.md)).
+until their migration PR is tested ([`ROADMAP.md`](/ROADMAP.md)).
 
 This catalog is an inventory: each row says whether the workflow exists and
 whether it already meets the standards it serves.
@@ -39,13 +39,14 @@ whether it already meets the standards it serves.
 | `shared-gitleaks.yml` | Secret scanning | released |
 | `shared-security-audit-node.yml`, `shared-security-audit-python.yml` | Dependency audits | released |
 | `shared-codeql.yml` | Code analysis | released |
+| `shared-no-parent-paths.yml` | Fails on a parent-relative path in any tracked file, a relative import in JavaScript-family and stylesheet files and a relative Python import ([Path Standard](path-standard.md)) | released: called by this repo's `ci.yml` |
 | `shared-dast-zap.yml` | DAST with OWASP ZAP: passive baseline or active full scan, refuses an active scan without `non-production: true` ([Security Testing Standard](security-testing-standard.md)) | released: not yet called by any repo |
 | `shared-cd-docker-publish.yml` | Builds the `runtime` image with the layer cache, scans it with Trivy (fails on fixable `CRITICAL` and `HIGH`, exceptions in `.trivyignore` with an expiry), pushes it to GHCR and returns its digest | released |
 | `shared-lighthouse.yml` | Performance budget | released |
 | `shared-release-main-only.yml` | Releases a main-only repo on every merge to `main`: computes the version from the merged PR titles, creates the tag and the GitHub release, optionally moves the major tag (`lumina-w/agents`), and opens the `chore(release)` pull request with the changelog and the version file through the `lumina-w-release` GitHub App, with auto-merge | released |
 | `shared-release.yml` | Creates the tag and the GitHub release of a version given by hand | legacy: replaced by the automatic release of the flow repos below |
-| Automatic release of the flow repos | Computes the version from Conventional Commits, writes the changelog, tags `vX.Y.Z-rc.N` on `stg` and `vX.Y.Z` on `main`, and opens the `versions.json` pull request in the product's documentation repository with a `lumina-w-release` GitHub App token ([release standard](../release-standard.md)) | planned |
-| `check-environment` | Validates a repository's hostnames, ports and env files against [`rules/environments.json`](../../rules/environments.json) ([environment standard](environment-standard.md)) | planned |
+| Automatic release of the flow repos | Computes the version from Conventional Commits, writes the changelog, tags `vX.Y.Z-rc.N` on `stg` and `vX.Y.Z` on `main`, and opens the `versions.json` pull request in the product's documentation repository with a `lumina-w-release` GitHub App token ([release standard](/docs/release-standard.md)) | planned |
+| `check-environment` | Validates a repository's hostnames, ports and env files against [`rules/environments.json`](/rules/environments.json) ([environment standard](environment-standard.md)) | planned |
 | OpenAPI contract check | Regenerates `openapi.yaml` and fails when it differs from the committed file, and runs `oasdiff` against `dev` to block a breaking change without a new major URL version ([API reference](api-reference-standard.md)) | planned |
 
 The composite action `.github/actions/start-postgres` starts a PostgreSQL
@@ -60,13 +61,13 @@ service for CI jobs. Node and Docker workflows accept an optional
 | `automerge.yml` | Arms auto-merge on ready pull requests into `main` | released |
 | `release.yml` | Releases this repository when CI passes on a push to `main` whose `package.json` version has no tag yet, then dispatches `repo-sync.yml` from the new tag | released |
 | `propagate-release.yml` | After each release, opens the upgrade PR in every repo that calls these workflows and, when the release has an `### Adoption` section, the `dev-ft-ready` issue the dev agent applies | released |
-| `repo-sync.yml` | Applies [`rules/flow.json`](../../rules/flow.json) to the managed repositories and reports drift; its triggers are in [Shared workflows](../shared-workflows.md) | released |
+| `repo-sync.yml` | Applies [`rules/flow.json`](/rules/flow.json) to the managed repositories and reports drift; its triggers are in [Shared workflows](/docs/shared-workflows.md) | released |
 
 ## Workflows outside this repository
 
 The AI workflows stay in `lumina-w/agents`: `dev-agent.yml`, `qa-agent.yml`,
 `shared-claude-code-review.yml` and `docs-sync.yml`. Dependency updates come
-from Renovate, configured from [`configs/renovate`](../../configs/renovate),
+from Renovate, configured from [`configs/renovate`](/configs/renovate),
 not from a workflow: patch and minor updates at least 3 days old merge
 themselves once the required checks pass.
 

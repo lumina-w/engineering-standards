@@ -57,7 +57,7 @@ requirement.
   PATCH: a clarification.
 - A MAJOR version keeps the previous MAJOR supported for at least 6 months.
   This is a deliberate exception to the 90-day deprecation period of the
-  [Versioning Standard](../engineering-standard/versioning-standard.md):
+  [Versioning Standard](/docs/engineering-standard/versioning-standard.md):
   Lúmina OS reads history and runs reconciliations that take longer to move
   to a new MAJOR than a frontend does.
 - Changes follow this repo's workflow (branch, PR to `main`, tag) and
@@ -302,7 +302,7 @@ There is no write scope in contract v1.
 | IPI-LOS-09 | MUST | Every sync run and every staff access to account-level data is logged; logs are kept at least 1 year. |
 | IPI-LOS-10 | MUST | Lúmina OS talks to producers only in the same environment: production Lúmina OS to production producers, staging Lúmina OS to staging producers with seeded data (ADR-013 as amended). Staging is where an integration change is rehearsed before production. |
 | IPI-LOS-11 | MUST | Every copy of the database that leaves the database process (backups, dumps, exports) is encrypted before it is written, to a key whose private part is not on the same host. The live volume SHOULD be encrypted at rest, and MUST be before `commercial.contacts:read` is granted to any product or a second consumer is added (ADR-013 amendment). |
-| IPI-LOS-12 | MUST | At least one encrypted backup copy is kept off the host, and a restore into an isolated database is tested after every change to the backup procedure and at least once a month, as the [Environment Standard](../engineering-standard/environment-standard.md) requires for every database. |
+| IPI-LOS-12 | MUST | At least one encrypted backup copy is kept off the host, and a restore into an isolated database is tested after every change to the backup procedure and at least once a month, as the [Environment Standard](/docs/engineering-standard/environment-standard.md) requires for every database. |
 
 ## 11. Derived indicators
 
