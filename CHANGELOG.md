@@ -2,7 +2,8 @@
 
 ## 0.21.1 (2026-12-06)
 
-- `propagate-release.yml` sends the `engineering-standards-release` `repository_dispatch` event to wavival-coding-config after every release, so its `sync-instructions.yml` copies `docs/claude-instructions.md` into `claude/CLAUDE.md` within minutes instead of at its next daily run. Needs wavival-coding-config's `sync-instructions.yml` to listen to that event.
+- `propagate-release.yml` sends the `engineering-standards-release` `repository_dispatch` event to wavival-coding-config after every release, so its `sync-instructions.yml` copies `docs/claude-instructions.md` into `claude/CLAUDE.md` within minutes instead of at its next daily run. Needs wavival-coding-config's `sync-instructions.yml` to listen to that event (wavival-coding-config #18).
+- `ROADMAP.md`: the owner's freeze on per-repo adoption until the standard is finished, the adoption audit of 2026-12-06 for every repo, and the decisions needed before rollout reopens.
 
 ## 0.21.0 (2026-12-06)
 
