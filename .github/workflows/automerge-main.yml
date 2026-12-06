@@ -23,6 +23,9 @@ on:
     secrets:
       PROMOTE_TOKEN:
         required: false
+      AUTOMERGE_APP_PRIVATE_KEY:
+        description: Private key of the lumina-w-automerge App (organization secret). With the AUTOMERGE_APP_CLIENT_ID variable it replaces PROMOTE_TOKEN.
+        required: false
 
 permissions: {}
 
@@ -33,7 +36,8 @@ jobs:
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'renovate[bot]' &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != 'lumina-w-release[bot]'
     runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
@@ -42,7 +46,7 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
-      PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
+      HAS_APP_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY != '' }}
     steps:
       - name: Check the repo is main-only and main requires checks
         env:
@@ -58,14 +62,28 @@ jobs:
             echo "::error::main has no required status checks, so auto-merge would merge without CI. Protect main with required checks first."
             exit 1
           fi
+      - name: Mint the lumina-w-automerge App token
+        id: app
+        if: env.HAS_APP_KEY == 'true' && vars.AUTOMERGE_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.AUTOMERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
       - name: Enable auto-merge
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.PROMOTE_TOKEN }}
         run: |
-          # main's push allowlist admits the owner's token, not the workflow
-          # token: a merge armed with github.token would be refused and leave
-          # the PR open with no error.
-          if [ -z "$PROMOTE_TOKEN" ]; then
-            echo "::error::PROMOTE_TOKEN is not set, auto-merge cannot be armed (main only accepts merges from the identities in rules/main-only.json push_allowlist)"
+          # main's push allowlist admits the lumina-w-automerge App and the
+          # owner's token, not the workflow token: a merge armed with
+          # github.token would be refused and leave the PR open with no error.
+          if [ -z "$APP_TOKEN" ]; then
+            echo "::warning::The lumina-w-automerge App is not configured for this caller (AUTOMERGE_APP_CLIENT_ID variable, AUTOMERGE_APP_PRIVATE_KEY secret); falling back to PROMOTE_TOKEN, the owner's token."
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Neither the lumina-w-automerge App nor PROMOTE_TOKEN is available, auto-merge cannot be armed (main only accepts merges from the identities in rules/main-only.json push_allowlist)"
             exit 1
           fi
-          export GH_TOKEN="$PROMOTE_TOKEN"
           gh pr merge "$PR_NUMBER" --auto --merge

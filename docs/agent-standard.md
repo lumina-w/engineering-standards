@@ -26,6 +26,14 @@ Every product repository has, committed:
 
 Templates for `AGENTS.md` and `CLAUDE.md` are in `templates/agents/`.
 
+This applies to every repository (owner decision of 2026-12-06). The
+`dev -> stg -> main` repositories, documentation repositories included, carry
+all four files and import both `@AGENTS.md` and `@.claude/shared-git-flow.md`.
+The main-only repositories (shared libraries, standards and configuration)
+carry `AGENTS.md`, `.agents/agent-standard.md` and `.claude/settings.json`,
+and their `CLAUDE.md` imports only `@AGENTS.md`: the shared git flow text
+describes `dev -> stg -> main`, which they do not use.
+
 Formatters and linters skip `.agents/` (for example a `.agents/` line in
 `.prettierignore`); otherwise they rewrap the copy and it stops being
 byte-for-byte.
@@ -43,6 +51,9 @@ make an agent stricter, never looser: it cannot lift a rule of this file.
 - Never use the em-dash (U+2014), anywhere. Use a comma, colon, period or
   parentheses.
 - Comment only what the code does not say by itself.
+- Never write a parent-relative path: imports go through the `@/` alias and
+  links start at the repository root
+  ([Path Standard](/docs/engineering-standard/path-standard.md)).
 
 ## Before the first change
 

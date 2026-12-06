@@ -31,9 +31,10 @@
         ],
         "teams": [],
         "apps": [
+          "lumina-w-automerge",
           "lumina-w-release"
         ],
-        "note": "Only these identities can push or merge into dev. automerge-dev.yml arms auto-merge with PROMOTE_TOKEN (the owner's token), so GitHub merges a green PR as the owner; lumina-w-release merges the engineering-standards upgrade PRs. AI agents (the luminaw-agents App) are left out: they only open PRs and never merge or arm auto-merge."
+        "note": "Only these identities can push or merge into dev. automerge-dev.yml arms auto-merge as the lumina-w-automerge App (PROMOTE_TOKEN, the owner's token, while a caller does not pass the App key), so GitHub merges a green PR as that App; lumina-w-release merges the engineering-standards upgrade PRs. AI agents (the luminaw-agents App) are left out: they only open PRs and never merge or arm auto-merge."
       },
       "receives_from": null,
       "merge_method_into_this_branch": "merge",
@@ -46,11 +47,17 @@
         "excludes_forks": true,
         "excludes_authors": [
           "renovate[bot]",
-          "dependabot[bot]"
+          "dependabot[bot]",
+          "lumina-w-release[bot]"
         ]
       },
       "require_pull_request": true,
-      "enforce_admins": true
+      "enforce_admins": true,
+      "require_code_owner_reviews": true,
+      "pull_request_bypass_apps": [
+        "lumina-w-release"
+      ],
+      "code_owner_reviews_note": "A PR that changes a path the branch's CODEOWNERS gives to the owner (templates/codeowners/CODEOWNERS: .github/workflows/, .github/actions/ and CODEOWNERS itself) waits for the owner's approval instead of auto-merging, so no workflow an agent writes reaches the integration branch unreviewed. repo-sync turns it on only on a branch whose CODEOWNERS covers /.github/workflows/. The apps in pull_request_bypass_apps skip that review when they merge: lumina-w-release arms auto-merge on its own engineering-standards upgrade PRs, which change only reviewed refs."
     },
     "stg": {
       "push_allowlist": {
@@ -58,8 +65,10 @@
           "wavival"
         ],
         "teams": [],
-        "apps": [],
-        "note": "Only these accounts can push or merge into this branch (GitHub branch protection restrictions, enforced for admins too). The owner merges by hand; the dev -> stg promotion runs with PROMOTE_TOKEN, the owner's token. AI agents, the Claude GitHub App and every other app or bot account are left out on purpose, so a merge attempted with their identity is refused by GitHub."
+        "apps": [
+          "lumina-w-automerge"
+        ],
+        "note": "Only these identities can push or merge into stg (GitHub branch protection restrictions, enforced for admins too). The owner merges by hand; the scheduled dev -> stg promotion merges as the lumina-w-automerge App (PROMOTE_TOKEN, the owner's token, while a caller does not pass the App key). AI agents, the Claude GitHub App and every other app or bot account are left out on purpose, so a merge attempted with their identity is refused by GitHub."
       },
       "receives_from": "dev",
       "merge_method_into_this_branch": "merge",
@@ -84,7 +93,7 @@
         ],
         "teams": [],
         "apps": [],
-        "note": "Only these accounts can push or merge into this branch (GitHub branch protection restrictions, enforced for admins too). The owner merges by hand; the dev -> stg promotion runs with PROMOTE_TOKEN, the owner's token. AI agents, the Claude GitHub App and every other app or bot account are left out on purpose, so a merge attempted with their identity is refused by GitHub."
+        "note": "Only these accounts can push or merge into this branch (GitHub branch protection restrictions, enforced for admins too). The owner merges by hand and is the only identity admitted: no promotion, App or token merges into main. AI agents, the Claude GitHub App and every other app or bot account are left out on purpose, so a merge attempted with their identity is refused by GitHub."
       },
       "receives_from": "stg",
       "merge_method_into_this_branch": "merge",

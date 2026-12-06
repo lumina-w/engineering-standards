@@ -4,6 +4,25 @@ Pending work for this repo.
 
 ## Next
 
+### Adopt the security testing standard in every repository
+
+`docs/engineering-standard/security-testing-standard.md` (0.32.0) defines
+SAST and DAST by repository type. Adopt it per repository against
+`docs/adoption-checklist.md`, with the other standards.
+
+- Owner, before any DAST run: create the organization secret
+  `DAST_BYPASS_HEADER` and a WAF custom rule in each Cloudflare zone
+  (`terracoreapp.co`, `okroot.co`, `mikairo.co`, `luminaw.co`) that skips
+  rate limiting and Bot Fight Mode for `X-Lumina-Security-Scan` with that
+  value.
+- SAST gaps on 2026-12-06 (from each backend's `dev`): okroot-back runs only
+  gitleaks; mikairo-back has no CodeQL; no repo schedules a weekly run of every
+  SAST check.
+- DAST: no repository runs it. Apps with staging (TerraCore, OKroot) get both
+  scans against staging; Mi Kairo and Lúmina OS have no staging, so only the
+  passive scan against production until they do.
+- Authenticated DAST (scanning behind the login) is not covered yet.
+
 ### Finish the standard before any more per-repo adoption
 
 Owner decision (2026-12-06): no more per-repo migrations until the standards
@@ -60,17 +79,22 @@ What the audit shows:
 4. Most repos cannot develop in a container, which the agent standard asks
    agents to do: only okroot-back has a devcontainer.
 
-Decisions needed before rollout reopens:
+Decisions taken by the owner on 2026-12-06:
 
-- Install path of layer 1 for repos without a root `package.json` (Python,
-  `backend/` subfolder); layer 2 depends on it.
-- Whether docs repos carry the git flow copy, and one import set for them
-  (today A M in luminaw-docs and okroot-docs, A G in terracore-docs).
-- Whether main-only repos carry the agent standard and `AGENTS.md`, and
-  whether w-ui, mikairo-ui and `.github` get `automerge.yml`.
-- A per-repo "definition of adopted" checklist: text copies, layer 1,
-  layer 2, workflows from this repo, container. Then one adoption PR per repo
-  against it.
+- **Layer 1 without a root `package.json`** (Python, `backend/` subfolder):
+  the dev container installs it with
+  `templates/devcontainer/install-standards.sh` from its `postCreateCommand`
+  (README, "Repos without a root `package.json`"). Layer 2 comes with it
+  (`setup.sh --claude`).
+- **Docs repos** carry the git flow copy and the same imports as every flow
+  repo (`@AGENTS.md`, `@.claude/shared-git-flow.md`).
+- **Main-only repos** carry the agent standard and `AGENTS.md` (`CLAUDE.md`
+  imports only `@AGENTS.md`), and w-ui, mikairo-ui and `.github` get
+  `automerge.yml` like the rest.
+
+Left before rollout reopens: close the per-repo "definition of adopted"
+checklist ([Adoption checklist](docs/adoption-checklist.md)), then one
+adoption PR per repo against it.
 
 ### Finish moving the callers off `lumina-w/agents`
 
@@ -270,9 +294,16 @@ with making every consumer private, and then work through this list in order.
    this repository only (suggested name `lumina-w-standards-read`). The
    organization gets the variable `STANDARDS_READ_APP_CLIENT_ID` and the
    secret `STANDARDS_READ_APP_PRIVATE_KEY`, visible to every repo. A leaked
-   key can only read this repository.
+   key can only read this repository. Done 2026-12-06: the owner created
+   `lumina-w-standards-read`, installed on this repository only, with the
+   organization secret and variable (all repositories). Unused until a
+   caller passes the secret; since 0.29.1 a caller that does not is
+   unaffected.
 2. **Callers pass the secret** (0.28.0 Adoption) to `shared-commitlint.yml`,
-   `shared-pr-title.yml` and `shared-validate-pr-base.yml`.
+   `shared-pr-title.yml` and `shared-validate-pr-base.yml`, replacing
+   `DEV_STANDARDS_DEPLOY_KEY` in their `secrets:`. Owner decision
+   (2026-12-06): no separate PR per repo; it goes into each repo's migration
+   when the per-repo rollout freeze lifts.
 3. **Reusable workflows reachable.** Settings, Actions, General, Access:
    "Accessible from repositories in the lumina-w organization". Without it no
    repo can call `shared-*.yml`, `automerge-*.yml` or the promotion.
@@ -334,13 +365,19 @@ Still open, in order:
 
 1. **An App for auto-merge and promotion.** `PROMOTE_TOKEN` is the owner's
    token and every workflow on `dev` can read it, so a workflow an agent
-   lands on `dev` could merge into `main` with it. Replace it with a
-   `lumina-w-automerge` App, minted with `actions/create-github-app-token`
-   from org secrets, admitted on `dev` and `stg` (and main-only `main`), never
-   on `main` of a flow repo.
-2. **Owner review on workflow changes.** CODEOWNERS plus required code owner
-   review on `.github/workflows/` in every repo, applied by repo-sync, so a
-   workflow change waits for the owner instead of auto-merging.
+   lands on `dev` could merge into `main` with it. Since 0.30.0 the auto-merge
+   and promotion workflows mint a repo-scoped `lumina-w-automerge` App token
+   (created by the owner on 2026-12-06), admitted on `dev`, `stg` and
+   main-only `main`, never on `main` of a flow repo. Left: every caller passes
+   `AUTOMERGE_APP_PRIVATE_KEY` (0.30.0 adoption issue), then `PROMOTE_TOKEN`
+   leaves these callers and the organization secret is deleted.
+2. **Owner review on workflow changes.** Since 0.29.0 repo-sync requires code
+   owner review on `dev` and main-only `main` wherever `.github/CODEOWNERS`
+   (from `templates/codeowners/CODEOWNERS`) covers `.github/workflows/`, with
+   `lumina-w-release` as the only bypass app for its upgrade PRs (owner
+   decision of 2026-12-06: no review on propagation and promotion PRs). Left:
+   each repo adopts the CODEOWNERS file (0.29.0 adoption issue), and the first
+   apply confirms that code owner review holds with 0 required approvals.
 3. **repo-sync on its App.** Since 0.26.0 repo-sync mints its token from the
    `lumina-w-repo-sync` App and falls back to `BRANCH_PROTECTION_TOKEN` only
    while the App credentials are missing. Left: the owner adds the

@@ -24,8 +24,8 @@ self_dir() {
 # Types, scopes and the header length come from rules/commit-format.env, the
 # single source commitlint/index.js also reads. Sourced directly (no jq, no
 # node): layer 1 must keep working with nothing beyond bash.
-# shellcheck source=../rules/commit-format.env
-. "$(self_dir)/../rules/commit-format.env"
+# shellcheck source=rules/commit-format.env
+. "$(dirname "$(self_dir)")/rules/commit-format.env"
 TYPES="${TYPES//,/|}"
 SCOPES="${SCOPES//,/|}"
 EM_DASH="$(printf '\342\200\224')"

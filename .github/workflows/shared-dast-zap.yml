@@ -1,0 +1,138 @@
+# Reusable workflow: DAST with OWASP ZAP (security testing standard).
+#
+# mode: baseline  Passive scan: spiders the target and reports what the
+#                  responses show (headers, cookies, exposed files, mixed
+#                  content). Sends no attack payloads. Pages, docs and apps.
+# mode: full      Active scan: also sends attack payloads (injection, XSS,
+#                  path traversal). Apps only, and never against production:
+#                  the caller must set non-production: true.
+#
+# Unauthenticated: it scans what an anonymous visitor reaches.
+#
+# Cloudflare rate limits and Bot Fight Mode would block the scanner. When the
+# caller passes DAST_BYPASS_HEADER, every request carries
+# `X-Lumina-Security-Scan: <value>` and the zone has a WAF skip rule for that
+# exact header and value (docs/engineering-standard/security-testing-standard.md).
+#
+# Informational by default: findings go to the job summary, the `zap_scan`
+# artifact and one issue per target in the caller repo, and the check stays
+# green unless `blocking` is true.
+
+name: DAST ZAP (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      runner-label:
+        type: string
+        default: ''
+      target:
+        description: https URL to scan
+        type: string
+        required: true
+      mode:
+        description: baseline (passive) or full (active)
+        type: string
+        default: baseline
+      non-production:
+        description: Must be true for mode full; confirms the target is not production
+        type: boolean
+        default: false
+      rules-file:
+        description: ZAP rules file in the caller repo (IGNORE, WARN or FAIL per rule id). Empty uses ZAP defaults
+        type: string
+        default: ''
+      blocking:
+        description: true fails the check when ZAP reports a FAIL rule
+        type: boolean
+        default: false
+      write-issue:
+        description: true opens or updates one issue per target with the findings
+        type: boolean
+        default: true
+      timeout-minutes:
+        type: number
+        default: 60
+    secrets:
+      DAST_BYPASS_HEADER:
+        description: Value of X-Lumina-Security-Scan, matched by the Cloudflare WAF skip rule
+        required: false
+
+permissions: {}
+
+jobs:
+  zap:
+    name: zap-${{ inputs.mode }}
+    runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    continue-on-error: ${{ !inputs.blocking }}
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Validate inputs
+        env:
+          TARGET: ${{ inputs.target }}
+          MODE: ${{ inputs.mode }}
+          NON_PRODUCTION: ${{ inputs.non-production }}
+          RULES_FILE: ${{ inputs.rules-file }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$TARGET" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$ ]] \
+            || fail "target must be an https URL"
+          case "$MODE" in
+            baseline) ;;
+            full) [[ "$NON_PRODUCTION" == "true" ]] \
+                    || fail "mode full sends attack payloads: set non-production: true, and only for a staging target" ;;
+            *) fail "mode must be baseline or full" ;;
+          esac
+          [[ -z "$RULES_FILE" || "$RULES_FILE" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "rules-file is not a plain path"
+
+      - uses: actions/checkout@v7
+        if: inputs.rules-file != ''
+        with:
+          persist-credentials: false
+
+      - name: Build ZAP options
+        id: options
+        env:
+          BYPASS: ${{ secrets.DAST_BYPASS_HEADER }}
+        run: |
+          # ZAP's replacer adds the header to every request it sends.
+          if [[ -n "$BYPASS" ]]; then
+            [[ "$BYPASS" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "::error::DAST_BYPASS_HEADER must be letters, digits, _ or -"; exit 1; }
+            z="-config replacer.full_list(0).description=lumina-scan"
+            z+=" -config replacer.full_list(0).enabled=true"
+            z+=" -config replacer.full_list(0).matchtype=REQ_HEADER"
+            z+=" -config replacer.full_list(0).matchstr=X-Lumina-Security-Scan"
+            z+=" -config replacer.full_list(0).regex=false"
+            z+=" -config replacer.full_list(0).replacement=$BYPASS"
+            echo "cmd=-z \"$z\"" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No DAST_BYPASS_HEADER: Cloudflare may rate limit or challenge the scanner"
+            echo "cmd=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: ZAP baseline scan
+        if: inputs.mode == 'baseline'
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: ${{ inputs.target }}
+          rules_file_name: ${{ inputs.rules-file }}
+          cmd_options: ${{ steps.options.outputs.cmd }}
+          fail_action: ${{ inputs.blocking }}
+          allow_issue_writing: ${{ inputs.write-issue }}
+          issue_title: "DAST baseline: ${{ inputs.target }}"
+          artifact_name: zap_baseline
+
+      - name: ZAP full scan
+        if: inputs.mode == 'full'
+        uses: zaproxy/action-full-scan@3c58388149901b9a03b7718852c5ba889646c27c # v0.13.0
+        with:
+          target: ${{ inputs.target }}
+          rules_file_name: ${{ inputs.rules-file }}
+          cmd_options: ${{ steps.options.outputs.cmd }}
+          fail_action: ${{ inputs.blocking }}
+          allow_issue_writing: ${{ inputs.write-issue }}
+          issue_title: "DAST full scan: ${{ inputs.target }}"
+          artifact_name: zap_full

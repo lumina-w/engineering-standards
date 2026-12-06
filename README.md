@@ -60,12 +60,14 @@ until the migration in [`ROADMAP.md`](ROADMAP.md) is done).
 | `husky-templates/` | Forwarding blocks for Husky and for native hooks that already exist in a repo. |
 | `rules/` | Machine-readable single source of the policy other files enforce: `commit-format.env` (types, scopes, header length), `flow.json` (branches, checks, branch protection) and `environments.json` (environments, service roles, local hostnames and ports, database port blocks and hosted domains of every product, defined by `docs/engineering-standard/environment-standard.md`). See [Rules data files](#rules-data-files). |
 | `setup.sh` | Installer: detects the repo's hook manager and wires layers 1 and 2. |
-| `.github/workflows/`, `.github/actions/` | The reusable workflows and actions the product repos call (`shared-*.yml`, `automerge-dev.yml`, `automerge-main.yml`, `shared-release-main-only.yml`, `delete-merged-branches.yml`, `start-postgres`), `repo-sync.yml` with `.github/repo-sync.config.yml`, `propagate-release.yml` (opens the upgrade PR and the adoption issue in every consumer after each release), and this repo's own `ci.yml` and `release.yml`. Reference: [`docs/shared-workflows.md`](docs/shared-workflows.md). |
+| `.github/workflows/`, `.github/actions/` | The reusable workflows and actions the product repos call (`shared-*.yml`, `automerge-dev.yml`, `automerge-main.yml`, `shared-release-main-only.yml`, `delete-merged-branches.yml`, `start-postgres`), `repo-sync.yml` with `.github/repo-sync.config.yml`, `propagate-release.yml` (opens the upgrade PR and the adoption issue in every consumer after each release), `merge-release-upgrades.yml` (merges those upgrade PRs as `lumina-w-release` once green), and this repo's own `ci.yml` and `release.yml`. Reference: [`docs/shared-workflows.md`](docs/shared-workflows.md). |
 | `ROADMAP.md` | Pending work, starting with the migration of the callers from `lumina-w/agents`. |
 | `docs/claude-instructions.md` | Canonical copy of the owner's global Claude Code instructions: how the owner works (language, branches, commits, PRs, tests, docs, merges). The `lumina-w/agents` dev and QA agents read it before every run. Below its marker line it is a byte-for-byte copy of `claude/CLAUDE.md` in `wavival-coding-config`, whose `check-instructions.sh` fails when they differ. Prose, not machine-readable. |
 | `docs/agent-standard.md` | Team-wide standard for any AI coding agent (Claude Code, Codex, Cursor, Copilot, Gemini) on any person's machine or in CI: branches, commits, verification, collision checks, PRs, merge limits, docs, enforcement layers and how a collaborator sets up a clone. Product repos carry a byte-for-byte copy as `.agents/agent-standard.md`, read through `AGENTS.md`. Holds team rules only; the owner's personal preferences stay in `docs/claude-instructions.md`. Prose, not machine-readable. |
 | `templates/agents/` | `AGENTS.md` and `CLAUDE.md` templates for product repos: `AGENTS.md` points every agent to `.agents/agent-standard.md` and holds the repo's own commands; `CLAUDE.md` imports both and the shared git flow. |
 | `docs/claude-git-flow.md` | Canonical text of the `CLAUDE.md` "Shared git flow" section, prose for a human or an agent, not machine-readable. See [Shared CLAUDE.md text](#shared-claudemd-text). |
+| `docs/engineering-standard/path-standard.md` | The path rule every repo follows, this one included: imports through the `@/` alias, Markdown links from the repository root, never a parent-relative path; enforced by `shared-no-parent-paths.yml` and the ESLint configs. |
+| `docs/adoption-checklist.md` | What to test in each repository to call it adopted: the end-to-end flows per area (PR flow, promotion, delivery, containers, agents, propagation, runners) and the known state and gaps of each repository already reviewed. Prose, not machine-readable. |
 | `docs/release-standard.md` | Canonical release standard of the product repos: automatic releases computed from the PR titles that reach each branch (`vX.Y.Z-rc.N` on `stg`, `vX.Y.Z` on `main`), tag and version format, the generated changelog and the workflow checks. Implemented by a reusable release workflow in this repo's `.github/workflows/`; repos that have not adopted it keep the manual `shared-release.yml@v4`. Prose, not machine-readable. |
 | `docs/runner-standard.md` | Canonical GitHub Actions runner standard: organization-level runner groups per product, build and deploy runner rules, public versus private repos, naming, registration and the adoption state. Applied through the `runner-label` input of the `lumina-w/agents` workflows. Prose, not machine-readable. |
 | `runners/register-deploy-runner.sh` | Registers or migrates a product deploy runner on the VPS at the organization level, as `docs/runner-standard.md` prescribes. Run by the owner as root; reads the registration token without echoing it. Not part of the installed hooks. |
@@ -215,9 +217,10 @@ The `dev -> stg -> main` chain, each branch's protection and merge method,
 the required checks, and the repo settings the flow depends on (auto-merge,
 delete-head-branches, allowed merge methods per branch). This repo's
 `repo-sync.yml` applies the released version of this file (and of
-`rules/main-only.json`) to every managed repo each time a release tag
-`vX.Y.Z` is pushed, so a policy change reaches the repos with the release
-that contains it. A daily dry run compares the latest release with every
+`rules/main-only.json`) to every managed repo with each release tag
+`vX.Y.Z` that changes the policy, so a policy change reaches the repos with
+the release that contains it (releases that change no policy skip the apply,
+since 0.30.1). A daily dry run compares the latest release with every
 managed repo and reports differences in an issue, without changing anything.
 
 Two things worth knowing before reading it:
@@ -229,10 +232,20 @@ Two things worth knowing before reading it:
   dry-run output has been reviewed.
 - **Who can merge (`push_allowlist`, since 0.22.0 and 0.25.0).** Every
   protected branch restricts pushes and merges, administrators included:
-  `stg` and `main` admit only the owner; `dev` and main-only `main` admit
-  the owner's token, which the auto-merge workflows use, and the
+  `main` of a flow repo admits only the owner; `stg` also admits the
+  `lumina-w-automerge` App, which runs the scheduled promotion; `dev` and
+  main-only `main` admit the owner, the `lumina-w-automerge` App, which arms
+  auto-merge (since 0.30.0; before, the owner's `PROMOTE_TOKEN`), and the
   `lumina-w-release` App. AI agents act as the `luminaw-agents` App, which no
   branch admits: they open PRs and never merge or arm auto-merge.
+- **Owner review of CI changes (`require_code_owner_reviews`, since
+  0.29.0).** On `dev` and main-only `main`, a PR that changes
+  `.github/workflows/`, `.github/actions/` or `CODEOWNERS` waits for the
+  owner's approval, so a workflow an agent writes never auto-merges. repo-sync
+  turns it on per branch only once that branch has the
+  `templates/codeowners/CODEOWNERS` copy as `.github/CODEOWNERS`. The
+  engineering-standards upgrade PRs are exempt: `lumina-w-release` opens them,
+  arms their auto-merge and is the one bypass app (`pull_request_bypass_apps`).
 - **`required_checks` is per branch, not one list for all three (since
   0.5.0).** `dev` is where fresh commits land and keeps the full gate: title,
   base direction, commit format, secret scan, the stack's CI, plus the
@@ -403,6 +416,28 @@ From the product repo root, on a branch created from `dev`:
 
    `shared-pr-title.yml` takes the same `install-dependencies` input and
    secret. Create the deploy key first (see [Access](#access-the-repo-is-private)).
+
+### Repos without a root `package.json` (devcontainer install)
+
+Owner decision of 2026-12-06: a repository with no root `package.json`
+(Python, or code under `backend/`) does not add one just for the hooks. Its
+dev container installs them:
+
+1. Copy `templates/devcontainer/install-standards.sh` to
+   `.devcontainer/install-standards.sh` and set `STANDARDS_REF` to the release
+   the repo uses.
+2. In `.devcontainer/devcontainer.json`:
+   `"postCreateCommand": "bash .devcontainer/install-standards.sh"`.
+3. Add `.lumina/` and the three `.claude/hooks/guard_*.sh` symlinks of step 4
+   to `.gitignore`, and commit `.claude/settings.json` (step 5).
+
+The script clones the pinned tag into `.lumina/engineering-standards`, inside
+the repository, and runs its `setup.sh --claude`, so the hook symlinks are
+relative and work both in the container and on the host. The `dev` image needs
+`git` and `bash`, and `jq` for the layer 2 registration. A developer without
+the dev container runs the same script by hand once per clone. The upgrade PRs
+of `propagate-release.yml` do not bump `STANDARDS_REF` yet (ROADMAP, "Make the
+release propagation complete").
 
 ### Updating a repo to a newer version
 

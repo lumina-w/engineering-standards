@@ -1,9 +1,79 @@
 # Changelog
 
-## 0.28.2 (2026-12-06)
+## 0.35.1 (2026-12-06)
 
 - `ROADMAP.md`, "Make engineering-standards private": the owner decided this repo stays public for now; going private is postponed until every consumer goes private too. No rule or workflow changes.
 
+## 0.35.0 (2026-12-06)
+
+- New `docs/engineering-standard/path-standard.md`, for every repository including this one: code imports through the `@/` alias of `src/` (JavaScript, TypeScript, Astro, Vue, Svelte, MDX, CSS), Python imports are absolute, Markdown links start at the repository root, shell scripts compute their root; a parent-relative path (`../`) is never written. A line that cannot avoid one carries the `allow-parent-path` marker; the only one today is `setup.sh` building relative symlink targets.
+- New `shared-no-parent-paths.yml`, which enforces it on every tracked file; this repo's `ci.yml` calls it. `configs/eslint/base.cjs` and every starter's ESLint config forbid relative imports (`no-restricted-imports`).
+- This repo follows it: Markdown links rewritten from the repository root, the hooks and runner installers compute their root without `../`, the commitlint test requires from the package root, and the starters map `@/` (tsconfig plus Vite or Vitest; the design system runs `tsc-alias` after emitting declarations).
+- The agent standard tells agents never to write a parent-relative path.
+
+### Adoption
+
+1. Add a `paths` job calling `shared-no-parent-paths.yml` to the repo's PR checks (pass `exclude` for generated or vendored paths) and make it required.
+2. JavaScript and TypeScript: map `@/` to `src/` in `tsconfig.json` and in Vite or Vitest, rewrite relative imports to `@/`, and add the `no-restricted-imports` pattern `^\.{1,2}/` to the ESLint config (or extend `configs/eslint/base.cjs`). A library that emits declarations with `tsc` adds `tsc-alias`.
+3. Python with ruff: `[tool.ruff.lint.flake8-tidy-imports] ban-relative-imports = "all"` with `TID252` selected, and rewrite relative imports as absolute.
+4. Markdown: rewrite parent-relative links from the repository root (`/docs/x.md`), or as full URLs when they point at another repository.
+5. Recopy `.agents/agent-standard.md` from this release.
+
+## 0.33.0 (2026-12-06)
+
+- New `merge-release-upgrades.yml`: every 20 minutes it merges, as `lumina-w-release`, the open `chore/engineering-standards-v*` upgrade PRs that `propagate-release.yml` opened, once every check is green (updating the branch first when it is behind). GitHub honours the code owner review bypass of `lumina-w-release` only when that app merges the PR itself, not through auto-merge, so the v0.32.0 upgrade PRs of luminaw-os-back and luminaw-os-front stayed blocked waiting for the owner. It skips breaking upgrades and any PR whose diff is more than engineering-standards refs changing version, so a commit pushed onto an upgrade branch never merges without review.
+
+## 0.32.0 (2026-12-06)
+
+- New `docs/engineering-standard/security-testing-standard.md`, approved by the owner: SAST and DAST by repository type (app, page, docs, library), the manual permission review before an app's `stg` to `main` promotion, and how findings are triaged and fixed. Section 6 of the Engineering Standard points to it.
+- New `shared-dast-zap.yml`: OWASP ZAP against a deployed https URL, `mode: baseline` (passive, pages, docs and apps) or `mode: full` (active, apps, staging only: refused unless `non-production: true`). With the optional `DAST_BYPASS_HEADER` secret every request carries `X-Lumina-Security-Scan`, which each Cloudflare zone's WAF skip rule matches. Third-party ZAP actions pinned by commit. Informational by default; findings go to the job summary, an artifact and one issue per target.
+
+### Adoption
+
+1. Call the SAST workflows the repository's type needs (security testing standard, section 2), with a weekly schedule besides the PR triggers.
+2. Apps: call `shared-dast-zap.yml` with `mode: baseline` after each staging deploy and `mode: full` plus `non-production: true` weekly against staging. Pages and docs: `mode: baseline` after each deploy and weekly against the published site. Pass `DAST_BYPASS_HEADER: ${{ secrets.DAST_BYPASS_HEADER }}`.
+3. Before the first DAST run, the owner creates the organization secret `DAST_BYPASS_HEADER` and, in every Cloudflare zone, a WAF custom rule that skips rate limiting and Bot Fight Mode when that header carries that value.
+
+## 0.31.0 (2026-12-06)
+
+Owner decisions of 2026-12-06 on how the standard applies before per-repo adoption reopens (ROADMAP, "Finish the standard before any more per-repo adoption"):
+
+- New `templates/devcontainer/install-standards.sh`: a repository with no root `package.json` installs layer 1 and layer 2 from its dev container's `postCreateCommand`. It clones the pinned release into the gitignored `.lumina/engineering-standards` and runs `setup.sh --claude`, so the hook symlinks are relative to the repo and work in the container and on the host. README "Repos without a root `package.json`", container dependencies standard and adoption checklist updated.
+- Documentation repos carry the shared git flow copy and the same `CLAUDE.md` imports as every flow repo; main-only repos carry `AGENTS.md`, the agent standard copy and `.claude/settings.json`, import only `@AGENTS.md`, and w-ui, mikairo-ui and `.github` get `automerge.yml` (agent standard, "How a repository carries it").
+
+## 0.30.2 (2026-12-06)
+
+- New `docs/adoption-checklist.md`: the end-to-end flows to run in a repository to call it adopted, and the state of `luminaw-os-back` and `luminaw-os-front` after their container adoption, with the gaps left (agent and git flow copies, automerge App key, `CODEOWNERS`, unprocessed adoption issues).
+
+## 0.30.1 (2026-12-06)
+
+- `release.yml` dispatches the repo-sync apply only when the release changes `rules/flow.json`, `rules/main-only.json`, `.github/repo-sync.config.yml` or `.github/workflows/repo-sync.yml` since the previous tag; a manual dispatch of `release.yml` always applies. Six releases in 30 minutes on 2026-12-06 each ran a full apply, spent the `lumina-w-repo-sync` App's hourly API quota, and the 0.30.0 apply failed with every call rate limited.
+
+## 0.30.0 (2026-12-06)
+
+- `automerge-dev.yml`, `automerge-main.yml` and `shared-promote-dev-to-stg.yml` mint a token of the `lumina-w-automerge` GitHub App (organization variable `AUTOMERGE_APP_CLIENT_ID`, secret `AUTOMERGE_APP_PRIVATE_KEY`, new optional `workflow_call` secret), scoped to the calling repository, and arm auto-merge, open and merge the promotion with it. `PROMOTE_TOKEN`, the owner's token that every workflow on `dev` can read, is now only the fallback, with a warning, while a caller does not pass the App key; it is no longer required. `rules/flow.json` admits `lumina-w-automerge` on `dev` and `stg`, `rules/main-only.json` on `main`; `main` of a flow repo still admits only the owner (agent identity plan, ROADMAP item 1).
+
+### Adoption
+
+1. Pass `AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}` in the `secrets:` of the caller of `automerge-dev.yml` or `automerge-main.yml`, and of `shared-promote-dev-to-stg.yml` in a flow repo. Keep `PROMOTE_TOKEN` there for now: it is the fallback until every repo passes the App key.
+2. In a flow repo, recopy `docs/claude-git-flow.md` of v0.30.0 to `.claude/shared-git-flow.md`.
+## 0.29.2 (2026-12-06)
+
+- `ROADMAP.md`, "Make engineering-standards private": the read-only App `lumina-w-standards-read` exists with its organization secret and variable; callers adopt the secret only with their migration, after the per-repo rollout freeze lifts. No rule or workflow changes.
+
+## 0.29.1 (2026-12-06)
+
+- `shared-commitlint.yml`, `shared-pr-title.yml` and `shared-validate-pr-base.yml` mint the read-only token only when both the organization variable `STANDARDS_READ_APP_CLIENT_ID` and the secret `STANDARDS_READ_APP_PRIVATE_KEY` reach the job. Before, setting the variable alone made every caller that does not pass the secret fail at the token step; now such a caller keeps reading this public repo anonymously.
+
+## 0.29.0 (2026-12-06)
+
+- Owner review of CI changes. `rules/flow.json` (`dev`) and `rules/main-only.json` (`main`) gain `require_code_owner_reviews` and `pull_request_bypass_apps: ["lumina-w-release"]`. repo-sync turns on code owner review, with that bypass app, on each branch whose `CODEOWNERS` covers `/.github/workflows/`, and leaves it off (saying so in the plan) until it does; the drift check compares both. A PR that changes `.github/workflows/`, `.github/actions/` or `CODEOWNERS` then waits for the owner's approval instead of auto-merging, so no workflow an agent writes lands unreviewed (agent identity plan, ROADMAP item 2). New canonical file `templates/codeowners/CODEOWNERS`; this repo carries it as `.github/CODEOWNERS`.
+- `automerge-dev.yml` and `automerge-main.yml` skip PRs opened by `lumina-w-release[bot]`: `propagate-release.yml` already arms the upgrade PRs with that App, and arming them again with `PROMOTE_TOKEN` would make the owner's token the merger, which the code owner review does not exempt.
+
+### Adoption
+
+1. Copy `templates/codeowners/CODEOWNERS` from engineering-standards v0.29.0 to `.github/CODEOWNERS`, unchanged. This PR itself is the last workflow change that merges without the owner's review: after the next repo-sync run, every PR that touches `.github/workflows/` waits for the owner.
+2. In a flow repo, recopy `docs/claude-git-flow.md` of v0.29.0 to `.claude/shared-git-flow.md`.
 ## 0.28.1 (2026-12-06)
 
 - `ROADMAP.md`, "Make engineering-standards private": public consumers cannot call reusable workflows from a private repo, so this repo can only go private with (or after) every consumer, and pnpm/Docker installs of `github:lumina-w/engineering-standards` need credentials. No rule or workflow changes.

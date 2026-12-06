@@ -63,7 +63,7 @@ chmod 0640 "$token_file"
 install -d -m 0755 /opt/build-runner
 install -m 0644 "$here/Dockerfile" /opt/build-runner/Dockerfile
 install -m 0755 "$here/entrypoint.sh" /opt/build-runner/entrypoint.sh
-install -m 0755 "$here/../listener.sh" /opt/build-runner/listener.sh
+install -m 0755 "${here%/*}/listener.sh" /opt/build-runner/listener.sh
 install -m 0755 "$here/rebuild.sh" /opt/build-runner/rebuild.sh
 as_user /opt/build-runner/rebuild.sh
 

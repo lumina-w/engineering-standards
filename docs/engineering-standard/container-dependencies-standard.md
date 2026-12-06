@@ -109,7 +109,10 @@ health checks and the server. They never run `pip install`, `npm install`,
 - Each repository has a `.devcontainer/devcontainer.json` that attaches the
   editor to the `dev` service of its Compose file, so the editor's language
   server, linters and debugger use the dependencies inside the image. Nothing
-  is installed on the workstation for the editor either.
+  is installed on the workstation for the editor either. In a repository with
+  no root `package.json`, its `postCreateCommand` also installs the
+  engineering-standards git and Claude Code hooks
+  (`templates/devcontainer/install-standards.sh`).
 - Running tests locally means running them in the `dev` image
   (`docker compose run --rm api pytest`), the same image CI uses.
 - Every work branch, created from `dev` with the branch naming convention, is
@@ -117,7 +120,7 @@ health checks and the server. They never run `pip install`, `npm install`,
   creating the branch and installs, tests and runs everything inside it.
   Missing Docker support in a repository is fixed in that repository, never
   worked around by installing on the workstation. The agent rules are in the
-  [Agent standard](../agent-standard.md#develop-inside-the-container).
+  [Agent standard](/docs/agent-standard.md#develop-inside-the-container).
 - Docker is mandatory in every environment, `local` and `dev` included, so
   that a repository behaves as it does in production. Nothing is installed on
   the workstation besides Docker and git. Hostnames, ports and env files
@@ -143,7 +146,7 @@ health checks and the server. They never run `pip install`, `npm install`,
   install dependencies on the runner, and it does not rerun the PR's test
   suite on the host.
 - Jobs that need a Docker daemon run on runners that have one (see the
-  [runner standard](../runner-standard.md)).
+  [runner standard](/docs/runner-standard.md)).
 
 ### 7. Sites deployed on Vercel and libraries
 
@@ -179,7 +182,7 @@ A repository complies when:
 
 Adoption is tracked per repository in a PR against each repository's `dev`
 branch, starting with the shared workflows (now in this repo, see
-[Shared workflows](../shared-workflows.md)). Their
+[Shared workflows](/docs/shared-workflows.md)). Their
 callers inherit the change: `shared-ci-django`, `shared-ci-vite-react`,
 `shared-ci-astro` and `shared-cd-docker-publish`. The audit of 2026-12-04
 found that no container reinstalls at start. The gaps are:

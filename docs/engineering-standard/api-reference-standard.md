@@ -5,7 +5,7 @@
   version, `info.version` from the release tag, `uv` dependencies, `dev`
   environment, never in the public documentation sites).
 - Scope: every repository in
-  [`rules/environments.json`](../../rules/environments.json) that exposes an
+  [`rules/environments.json`](/rules/environments.json) that exposes an
   HTTP API.
 
 ## 1. Purpose and scope

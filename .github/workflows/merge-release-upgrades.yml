@@ -1,0 +1,209 @@
+# Merges the engineering-standards upgrade PRs that propagate-release.yml
+# opens, as lumina-w-release.
+#
+# Every upgrade PR changes .github/workflows/, so a repo whose CODEOWNERS
+# covers that path requires the owner's review on it. lumina-w-release is the
+# bypass app of that review (rules/flow.json dev, rules/main-only.json main),
+# but GitHub only honours a bypass when the bypass actor merges the PR itself:
+# auto-merge armed by the app still waits for the review (luminaw-os-back#131
+# and luminaw-os-front#87, 2026-12-06).
+#
+# Every 20 minutes, for every repo in .github/repo-sync.config.yml, it looks at
+# the open `chore/engineering-standards-v*` PRs opened by lumina-w-release[bot]
+# and:
+#
+# - skips a breaking upgrade (its body has the `## Breaking` section);
+# - skips a PR whose diff is anything but engineering-standards refs moving
+#   from one version to another in .github/workflows/, so a commit pushed onto
+#   the upgrade branch by someone else never rides on the bypass;
+# - updates a branch that is behind its base;
+# - merges, with a merge commit, a PR whose checks are all green. Branch
+#   protection still enforces the required checks on the merge itself.
+#
+# Nothing is cloned and no PR code runs here; it only reads diffs and check
+# states through the GitHub API.
+
+name: Merge release upgrades
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: Comma-separated repos to limit the run to. Empty is every repo in .github/repo-sync.config.yml
+        type: string
+        default: ''
+      dry-run:
+        description: Report what would be merged without writing anything
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-release-upgrades
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Get a release app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+          permission-checks: read
+          permission-statuses: read
+
+      - name: Merge the green upgrade PRs
+        id: merge
+        shell: python
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPOS: ${{ inputs.repos }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          OWNER: ${{ github.repository_owner }}
+          SOURCE: ${{ github.repository }}
+        run: |
+          import json
+          import os
+          import re
+          import subprocess
+
+          REF = re.compile(
+              r"(?P<path>lumina-w/engineering-standards/\.github/(?:workflows|actions)/[A-Za-z0-9._/-]+)"
+              r"@(?P<ref>[A-Za-z0-9._-]+)")
+          BRANCH = "chore/engineering-standards-"
+          AUTHOR = "lumina-w-release[bot]"
+
+
+          def only_ref_changes(files):
+              """True when every change in the PR moves an engineering-standards ref and nothing else."""
+              if not files:
+                  return False
+              for entry in files:
+                  if not entry["filename"].startswith(".github/workflows/") or entry["status"] != "modified":
+                      return False
+                  patch = entry.get("patch")
+                  if not patch:
+                      return False
+                  removed, added = [], []
+                  for line in patch.splitlines():
+                      if line.startswith("-"):
+                          removed.append(line[1:])
+                      elif line.startswith("+"):
+                          added.append(line[1:])
+                  if not removed or len(removed) != len(added):
+                      return False
+                  for old, new in zip(removed, added):
+                      if old == new or not REF.search(new):
+                          return False
+                      if REF.sub(r"\g<path>@REF", old) != REF.sub(r"\g<path>@REF", new):
+                          return False
+              return True
+
+
+          def is_upgrade(pr):
+              return (pr["head"]["ref"].startswith(BRANCH)
+                      and pr["user"]["login"] == AUTHOR
+                      and not pr.get("draft")
+                      and "\n## Breaking" not in (pr.get("body") or ""))
+
+
+          def decide(state, rollup, mergeable):
+              """What to do with an upgrade PR given its merge state and check rollup."""
+              if state == "BEHIND":
+                  return "update"
+              if rollup == "SUCCESS" and mergeable == "MERGEABLE":
+                  return "merge"
+              return "wait"
+
+
+          def repo_list(config, override):
+              names, key = [], None
+              for line in config.splitlines():
+                  if re.match(r"^[a-z_]+:", line):
+                      key = line.split(":")[0]
+                  elif key in ("repos", "main_only_repos"):
+                      item = re.match(r"^\s+-\s+(\S+)", line)
+                      if item:
+                          names.append(item.group(1))
+              wanted = [r.strip() for r in override.split(",") if r.strip()]
+              return [n for n in names if not wanted or n in wanted]
+
+
+          def gh(*args, data=None, check=True):
+              cmd = ["gh", "api", *args]
+              if data is not None:
+                  cmd += ["--input", "-"]
+              run = subprocess.run(cmd, input=json.dumps(data) if data is not None else None,
+                                   capture_output=True, text=True)
+              if check and run.returncode != 0:
+                  raise RuntimeError(f"gh api {' '.join(args)}: {run.stderr.strip()}")
+              return json.loads(run.stdout) if run.returncode == 0 and run.stdout.strip() else None
+
+
+          STATE = """query($owner: String!, $name: String!, $number: Int!) {
+            repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+              mergeStateStatus mergeable headRefOid
+              commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } } } }"""
+
+
+          def merge_upgrades(repo, owner, dry_run):
+              full, rows = f"{owner}/{repo}", []
+              for pr in gh(f"repos/{full}/pulls?state=open&per_page=100", check=False) or []:
+                  if not is_upgrade(pr):
+                      continue
+                  row = {"repo": repo, "pr": pr["html_url"], "action": "skip: not only ref changes"}
+                  rows.append(row)
+                  if not only_ref_changes(gh(f"repos/{full}/pulls/{pr['number']}/files?per_page=100")):
+                      continue
+                  node = gh("graphql", "-f", f"query={STATE}", "-f", f"owner={owner}", "-f", f"name={repo}",
+                            "-F", f"number={pr['number']}")["data"]["repository"]["pullRequest"]
+                  rollup = ((node["commits"]["nodes"] or [{}])[0].get("commit", {})
+                            .get("statusCheckRollup") or {}).get("state")
+                  action = decide(node["mergeStateStatus"], rollup, node["mergeable"])
+                  row["action"] = f"{action} ({node['mergeStateStatus']}, checks {rollup})"
+                  if dry_run or action == "wait":
+                      continue
+                  if action == "update":
+                      gh(f"repos/{full}/pulls/{pr['number']}/update-branch", "-X", "PUT",
+                         data={"expected_head_sha": node["headRefOid"]})
+                  else:
+                      gh(f"repos/{full}/pulls/{pr['number']}/merge", "-X", "PUT",
+                         data={"merge_method": "merge", "sha": node["headRefOid"]})
+              return rows
+
+
+          if __name__ == "__main__":
+              repos = repo_list(open(".github/repo-sync.config.yml").read(), os.environ["REPOS"])
+              dry_run = os.environ["DRY_RUN"] == "true"
+              rows, failures = [], []
+              for repo in repos:
+                  if f"{os.environ['OWNER']}/{repo}" == os.environ["SOURCE"]:
+                      continue
+                  try:
+                      rows += merge_upgrades(repo, os.environ["OWNER"], dry_run)
+                  except Exception as error:  # one repo failing must not stop the others
+                      failures.append(repo)
+                      print(f"::error::{repo}: {error}")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                  summary.write(f"## Release upgrade PRs{' (dry run)' if dry_run else ''}\n\n")
+                  summary.write("| Repo | PR | Action |\n|---|---|---|\n")
+                  for r in rows:
+                      summary.write(f"| {r['repo']} | {r['pr']} | {r['action']} |\n")
+              if failures:
+                  raise SystemExit(f"Failed repos: {', '.join(failures)}")

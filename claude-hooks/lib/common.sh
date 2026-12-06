@@ -74,7 +74,7 @@ lw_mentions() {
 
 lw_hooks_dir() {
   local d
-  for d in "$LW_SELF_DIR/../hooks" "${CLAUDE_PROJECT_DIR:-}/node_modules/@lumina-w/dev-standards/hooks"; do
+  for d in "${LW_SELF_DIR%/*}/hooks" "${CLAUDE_PROJECT_DIR:-}/node_modules/@lumina-w/dev-standards/hooks"; do
     if [ -x "$d/guard_protected_commit.sh" ]; then
       (cd "$d" && pwd -P)
       return 0

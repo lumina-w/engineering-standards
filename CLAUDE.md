@@ -44,7 +44,7 @@ verification steps. Read both before changing a rule.
   `release.yml`, the reusable workflows the product repos call (`shared-*.yml`,
   `automerge-dev.yml`, `automerge-main.yml`, `shared-release-main-only.yml`,
   `delete-merged-branches.yml`),
-  `repo-sync.yml`, `propagate-release.yml` and
+  `repo-sync.yml`, `propagate-release.yml`, `merge-release-upgrades.yml` and
   `.github/actions/start-postgres`. They moved here from `lumina-w/agents` on
   2026-12-05; callers still pin `lumina-w/agents/...@v4` until the migration
   in `ROADMAP.md` is done. Reference: `docs/shared-workflows.md`.
@@ -79,6 +79,9 @@ verification steps. Read both before changing a rule.
 - `setup.sh` must stay idempotent and must not replace hooks it did not
   create.
 - Scripts target bash and must keep working standalone. Layer 2 needs `jq`.
+- No parent-relative paths, here or in the starters
+  (`docs/engineering-standard/path-standard.md`); CI runs
+  `shared-no-parent-paths.yml` on this repo too.
 - A rule, installer or adoption change updates `README.md` in the same PR.
 
 ## Verifying

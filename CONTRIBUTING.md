@@ -110,7 +110,11 @@ push to `main` and `package.json` carries a version with no tag yet,
 `release.yml` tags that commit `vX.Y.Z`, creates the GitHub release and
 dispatches `repo-sync.yml` from the new tag with `dry_run: false`, so the
 released `rules/flow.json` and `rules/main-only.json` reach every managed
-repo. Then it dispatches `propagate-release.yml`, which opens the upgrade PR in
+repo. Since 0.30.1 it only dispatches repo-sync when the release changes
+`rules/flow.json`, `rules/main-only.json`, `.github/repo-sync.config.yml` or
+`repo-sync.yml` since the previous tag, so docs-only releases do not spend the
+repo-sync App's hourly API quota; a manual dispatch of `release.yml` always
+applies. Then it dispatches `propagate-release.yml`, which opens the upgrade PR in
 every repo that calls these workflows and, when the release asks for it, the
 adoption issue for the dev agent ([Shared
 workflows](docs/shared-workflows.md#release-propagation-propagate-releaseyml)).

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, cn } from '../src';
+import { Button, cn } from '@/index';
 
 describe('Button', () => {
   it('renders cleanly on the server with a safe default type', () => {

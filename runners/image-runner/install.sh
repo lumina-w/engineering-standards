@@ -87,7 +87,7 @@ chmod 0640 "$token_file"
 install -d -m 0755 /opt/image-runner
 install -m 0644 "$here/Dockerfile" /opt/image-runner/Dockerfile
 install -m 0755 "$here/entrypoint.sh" /opt/image-runner/entrypoint.sh
-install -m 0755 "$here/../listener.sh" /opt/image-runner/listener.sh
+install -m 0755 "${here%/*}/listener.sh" /opt/image-runner/listener.sh
 install -m 0755 "$here/rebuild.sh" /opt/image-runner/rebuild.sh
 /opt/image-runner/rebuild.sh
 

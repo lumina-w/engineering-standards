@@ -9,7 +9,7 @@ Approved on 2026-12-01.
 | Commercial model | Normative, internal: commercial definitions, normalization rules and indicator formulas. Lives with Lúmina OS's internal documentation: `docs/ipi-program/commercial-model.md` in `lumina-w/luminaw-os-back`. |
 | [`data-governance.md`](data-governance.md) | Normative: four-tier data classification, purpose, governance rules, retention, legal requirements. |
 | [`threat-model.md`](threat-model.md) | STRIDE threat model of the architecture on the shared VPS. |
-| [`../../contracts/internal-commercial/v1/openapi.yaml`](../../contracts/internal-commercial/v1/openapi.yaml) | OpenAPI 3.1 contract v1.1.0. `SHA256SUMS` next to it holds its checksum. |
+| [`/contracts/internal-commercial/v1/openapi.yaml`](/contracts/internal-commercial/v1/openapi.yaml) | OpenAPI 3.1 contract v1.1.0. `SHA256SUMS` next to it holds its checksum. |
 | [`adr/`](adr/) | Architecture decision records ADR-001 to ADR-015, except ADR-014 (commercial model), which lives in `docs/ipi-program/` of `lumina-w/luminaw-os-back`. |
 | [`compliance-checklist.md`](compliance-checklist.md) | Per-product compliance status with the section of each requirement, edge mechanism and exceptions. |
 

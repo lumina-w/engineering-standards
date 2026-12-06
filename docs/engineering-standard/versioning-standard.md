@@ -5,13 +5,13 @@
   deprecation period, library channels, breaking configuration changes,
   minimal public health).
 - Scope: every Lúmina W product repository listed in
-  [`rules/environments.json`](../../rules/environments.json), its APIs, its
+  [`rules/environments.json`](/rules/environments.json), its APIs, its
   libraries and everything it deploys.
 
 Everything that is released or deployed carries a version, and every running
 environment can say which version it runs. The release mechanics (tag format,
 choosing the next version, the changelog and the `Release` workflow) are in
-the [release standard](../release-standard.md), which applies to every
+the [release standard](/docs/release-standard.md), which applies to every
 repository in this scope.
 
 ## Products: deployable repositories
@@ -38,7 +38,7 @@ Backends, frontends, pages and documentation sites.
   MAJOR of the product, otherwise the highest of MINOR and PATCH.
 - A product is `1.0.0` when it reaches production, and so is each of its
   repositories (see the release standard's
-  [First release](../release-standard.md#first-release)).
+  [First release](/docs/release-standard.md#first-release)).
 - A container image is tagged with the commit SHA and the version
   (`v1.4.0-rc.1` when it reaches `stg`; the release adds `v1.4.0` to the same
   digest), and is deployed by digest. Each hosted environment records the version and

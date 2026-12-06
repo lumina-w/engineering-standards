@@ -59,7 +59,7 @@ universal minimum for them.
   boundaries; document dependencies and ownership.
 - Services communicate through versioned API and event contracts
   ([Versioning Standard](versioning-standard.md), [internal product
-  integration](../internal-product-integration/README.md)).
+  integration](/docs/internal-product-integration/README.md)).
 - Configuration is per environment and never embeds credentials
   ([Environment Standard](environment-standard.md)). Services do not share a
   database unless the decision is documented and approved.
@@ -72,10 +72,13 @@ universal minimum for them.
 ## 4. Development
 
 - Conventional Commits, branch naming and the `dev -> stg -> main` flow follow
-  the [Git flow](../claude-git-flow.md); agents also follow the [agent
-  standard](../agent-standard.md).
+  the [Git flow](/docs/claude-git-flow.md); agents also follow the [agent
+  standard](/docs/agent-standard.md).
 - Work happens in scoped branches and reaches integration branches only
   through pull requests, with protected branches and least-privilege access.
+- Paths are written from a fixed root, never by climbing out of the current
+  directory: code imports through the `@/` alias and Markdown links from the
+  repository root, as the [Path Standard](path-standard.md) defines.
 - Each repository applies its formatter, linter, type checker and error
   handling. A pull request states purpose, impact, verification and what it
   did not verify.
@@ -136,7 +139,9 @@ or release until it is fixed or covered by an approved exception.
 - Least privilege everywhere; credentials are separate per environment and
   per automation, kept in a secret manager, and never appear in logs or
   documentation.
-- Dependencies, code, committed secrets and images are scanned; a finding is
+- Dependencies, code, committed secrets, images and deployed surfaces are
+  scanned as the [Security Testing Standard](security-testing-standard.md)
+  defines (SAST and DAST by repository type); a finding is
   assessed by exposure, exploitability and affected environment, not by the
   package's presence alone.
 - Vulnerability targets, measured from identification and confirmed
@@ -169,7 +174,7 @@ exception.
 ## 8. Releases and versions
 
 Versions, changelogs, tags, pre-releases and rollbacks follow the [release
-standard](../release-standard.md) and the [Versioning
+standard](/docs/release-standard.md) and the [Versioning
 Standard](versioning-standard.md). Each deployable service documents a
 rollback that is compatible with its database migrations; a previous
 application version is not assumed to work with a newer schema.
@@ -182,7 +187,7 @@ application version is not assumed to work with a newer schema.
   separate from development and staging.
 - Infrastructure definitions and deployment procedures are versioned;
   artifacts are immutable and traceable; deployment identities have least
-  privilege ([runner standard](../runner-standard.md)).
+  privilege ([runner standard](/docs/runner-standard.md)).
 - Each service defines monitoring, actionable alerts, log retention and
   incident contacts.
 - Services with persistent data meet these recovery targets:
@@ -240,13 +245,14 @@ consumer communication.
 ## Related standards
 
 - [Environment Standard](environment-standard.md) and its registry
-  [`rules/environments.json`](../../rules/environments.json)
+  [`rules/environments.json`](/rules/environments.json)
 - [Container Dependencies Standard](container-dependencies-standard.md)
 - [Versioning Standard](versioning-standard.md) and the [release
-  standard](../release-standard.md)
+  standard](/docs/release-standard.md)
 - [API Reference Standard](api-reference-standard.md)
+- [Path Standard](path-standard.md)
 - [React Design System Standard](react-design-system-standard.md)
-- [Internal product integration](../internal-product-integration/README.md)
-- [Runner standard](../runner-standard.md)
-- [Git flow](../claude-git-flow.md) and [agent standard](../agent-standard.md)
+- [Internal product integration](/docs/internal-product-integration/README.md)
+- [Runner standard](/docs/runner-standard.md)
+- [Git flow](/docs/claude-git-flow.md) and [agent standard](/docs/agent-standard.md)
 - [Workflow catalog](workflow-catalog.md)

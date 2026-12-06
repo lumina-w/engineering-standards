@@ -8,7 +8,7 @@ here from `lumina-w/agents` on 2026-12-05; `agents` keeps only the AI agents
 
 Migration state: most callers already point here
 (`lumina-w/engineering-standards/...@vX.Y.Z`); the repos still on
-`lumina-w/agents/...@v4` are listed in [`ROADMAP.md`](../ROADMAP.md). The `v4`
+`lumina-w/agents/...@v4` are listed in [`ROADMAP.md`](/ROADMAP.md). The `v4`
 tag of `agents` stays frozen at `v4.21.0`, the last release that contains
 these workflows, so those callers keep working until they move. Until a caller moves, a fix to
 one of these workflows reaches it only if it is also released from `agents`
@@ -37,6 +37,8 @@ repo (see [Repo sync](#repo-sync)).
 | `shared-security-audit-python.yml` | `pip-audit` (blocking by default) and `bandit` (informational by default). | In use by 1 repo |
 | `shared-ci-django.yml` | Django backend CI: ruff/black lint, pytest against a throwaway PostgreSQL, migration check, Docker build. | New, not yet called by any repo |
 | `shared-gitleaks.yml` | Secret scan of the PR diff or the pushed commits. | In use by 2 repos |
+| `shared-no-parent-paths.yml` | Path standard check on every tracked file: no parent-relative path, no relative import in JavaScript-family and stylesheet files, no relative Python import; `allow-parent-path` marks a justified line. | In use by this repo (`ci.yml`) |
+| `shared-dast-zap.yml` | OWASP ZAP DAST of a deployed URL: `mode: baseline` (passive) or `mode: full` (active, refused unless `non-production: true`), optional Cloudflare bypass header, findings in an issue. | New, not yet called by any repo |
 | `shared-cd-docker-publish.yml` | Builds a Docker image, scans it with Trivy, pushes it to GHCR and optionally sends a `repository_dispatch`. | In use by 2 repos |
 | `shared-ci-astro.yml` | Astro/pnpm CI: format/lint/typecheck/unit tests, build with a dist size warning, Playwright E2E. | New, not yet called by any repo |
 | `shared-lighthouse.yml` | Lighthouse CI (performance, accessibility, SEO) for pnpm projects. | New, not yet called by any repo |
@@ -53,7 +55,7 @@ repo (see [Repo sync](#repo-sync)).
 
 Verified on 2026-09-25 in `lumina-w/agents`' README, when every caller
 referenced `lumina-w/agents/.github/workflows/<file>@v4`; which repos have
-moved to this repo since is in [`ROADMAP.md`](../ROADMAP.md). "The 8
+moved to this repo since is in [`ROADMAP.md`](/ROADMAP.md). "The 8
 product repos" are terracore-back, terracore-front, terracore-page,
 okroot-back, okroot-front, okroot-page, blog-w and luminaw-page.
 
@@ -72,6 +74,7 @@ okroot-back, okroot-front, okroot-page, blog-w and luminaw-page.
 | `shared-security-audit-python.yml` | terracore-back (`security.yml`) |
 | `shared-gitleaks.yml` | terracore-back (`ci.yml`), terracore-front (`ci.yml`, on the self-hosted runner `["self-hosted", "build", "terracore-front"]`) |
 | `shared-cd-docker-publish.yml` | okroot-back (`cd-staging.yml`, `cd-production.yml`), okroot-front (`docker-build-push.yml`) |
+| `shared-dast-zap.yml` | none yet |
 | `shared-release.yml` | none yet (`release.yml`, `workflow_dispatch`; blog-w is the first to adopt it) |
 
 Exceptions to `@v4` and to `ubuntu-latest` in the table above:
@@ -184,17 +187,22 @@ takes the image runner through `runner-label`.
 
 | Workflow | Secret | Required | Use |
 |---|---|---|---|
-| `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows. |
-| `automerge-main.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge as the owner, whom `main`'s `push_allowlist` admits; the merge also triggers push workflows. Without it the job fails (since 0.25.0) |
+| `automerge-dev.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | no, but pass it (since 0.30.0) | Key of the `lumina-w-automerge` App (client id in the organization variable `AUTOMERGE_APP_CLIENT_ID`). Arms auto-merge as that App, which `dev`'s `push_allowlist` admits; the resulting push to `dev` triggers the repo's workflows |
+| | `PROMOTE_TOKEN` | fallback only (no since 0.30.0) | The owner's token, used only while the caller does not pass the App key; the run then warns. One of the two is needed |
+| `automerge-main.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | no, but pass it (since 0.30.0) | Same, for main-only `main` |
+| | `PROMOTE_TOKEN` | fallback only | Same. Without either the job fails |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
 | `shared-commitlint.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | With the organization variable `STANDARDS_READ_APP_CLIENT_ID`, mints a read-only token for this repository and reads it through that token (since 0.28.0). `DEV_STANDARDS_DEPLOY_KEY` is still declared but unused | `DEV_STANDARDS_DEPLOY_KEY` is still declared but unused since 0.27.0: npm fetches this public repo over HTTPS, a `git+ssh` lockfile entry included |
 | `shared-pr-title.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Same |
 | `shared-validate-pr-base.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Same, for the branch name policy clone (`enforce-branch-name`) |
-| `shared-promote-dev-to-stg.yml` | `PROMOTE_TOKEN` | yes | A PR opened with the workflow token would not trigger the required checks |
+| `shared-promote-dev-to-stg.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | no, but pass it (since 0.30.0) | Opens and merges the promotion PR as the `lumina-w-automerge` App, which `stg`'s `push_allowlist` admits. A PR opened with the workflow token would not trigger the required checks |
+| | `PROMOTE_TOKEN` | fallback only (no since 0.30.0) | The owner's token, used only while the caller does not pass the App key |
 | `shared-codeql.yml` | none | | |
 | `shared-security-audit-node.yml` | none | | |
 | `shared-security-audit-python.yml` | none | | |
 | `shared-gitleaks.yml` | `GITLEAKS_LICENSE` | no in the schema, needed in practice | The action requires it for organization repos. It must also exist in the Dependabot secret store |
+| `shared-no-parent-paths.yml` | none | | Read-only checkout |
+| `shared-dast-zap.yml` | `DAST_BYPASS_HEADER` | no, but needed behind Cloudflare | Organization secret. Sent as `X-Lumina-Security-Scan`; each zone's WAF skip rule matches it, so rate limits and Bot Fight Mode let the scanner through |
 | `shared-cd-docker-publish.yml` | `BUILD_ARGS` | no | Secret build args, `KEY=value` per line |
 | | `DISPATCH_TOKEN` | no (yes when dispatching to another repo) | Token for the `repository_dispatch` |
 | `shared-ci-astro.yml` | none | | |
@@ -205,7 +213,13 @@ takes the image runner through `runner-label`.
 | `repo-sync.yml` | `REPO_SYNC_APP_PRIVATE_KEY` | yes, or the fallback | Key of the `lumina-w-repo-sync` App (client id in the organization variable `REPO_SYNC_APP_CLIENT_ID`), which reads and writes branch protection and repo settings on every managed repo with its own API quota |
 | | `BRANCH_PROTECTION_TOKEN` | fallback only | The owner's token, used only while the App credentials are missing; the run then warns |
 
-`PROMOTE_TOKEN` is an organization secret. repo-sync mints its token from the
+`PROMOTE_TOKEN` is an organization secret holding the owner's token, and
+every workflow on `dev` can read it, which is why the auto-merge and promotion
+workflows moved to the `lumina-w-automerge` App (Contents, Pull requests and
+Workflows: write; Checks and Actions: read; installed on every repo) in 0.30.0.
+Its token is scoped to the calling repository. The App is admitted on `dev`,
+`stg` and main-only `main`, never on `main` of a flow repo. Remove
+`PROMOTE_TOKEN` from these callers once every repo passes the App key. repo-sync mints its token from the
 `lumina-w-repo-sync` App (Administration: write, Contents: read, installed on
 every repo of `.github/repo-sync.config.yml`), so it no longer spends the
 owner's API quota, which made it fail on 2026-12-05 and 2026-12-06.
@@ -222,10 +236,15 @@ repository access is all the organization's repos (verified on 2026-12-05), so
 ### `automerge-dev.yml`
 
 Arms merge-commit auto-merge on PRs into `dev` (until v4.16.0 it was a squash). Skips drafts, PRs from forks and
-PRs opened by `renovate[bot]` or `dependabot[bot]` (those wait for a person). It only arms the
+PRs opened by `renovate[bot]` or `dependabot[bot]` (those wait for a person) and by
+`lumina-w-release[bot]` (the engineering-standards upgrade PRs, whose auto-merge
+`propagate-release.yml` arms with that App, the bypass app of the code owner
+review). A PR that changes `.github/workflows/` still waits for the owner's
+approval once the repo has `.github/CODEOWNERS` (see `rules/flow.json`
+`require_code_owner_reviews`). It only arms the
 auto-merge: branch protection holds the merge until the required checks pass,
-so `dev` must be protected with required checks. Uses `PROMOTE_TOKEN`, not the
-workflow token, so the push to `dev` triggers the repo's workflows. The dev
+so `dev` must be protected with required checks. Uses the `lumina-w-automerge`
+App token (or `PROMOTE_TOKEN` as the fallback), not the workflow token, so the push to `dev` triggers the repo's workflows. The dev
 agent's PRs are drafts until the workflow marks them ready, so the caller must
 also trigger on `ready_for_review`. Input: `runner-label` (`''`).
 
@@ -234,8 +253,9 @@ also trigger on `ready_for_review`. Input: `runner-label` (`''`).
 The `automerge-dev.yml` counterpart for main-only repos: arms merge-commit
 auto-merge on every ready PR into `main` from a branch of the repo, so no PR
 depends on its author arming it. Like `automerge-dev.yml`, it skips fork PRs
-(the repos are public) and PRs opened by `renovate[bot]` or `dependabot[bot]`
-(Renovate merges its own patch and minor updates). Before arming it checks
+(the repos are public), PRs opened by `renovate[bot]` or `dependabot[bot]`
+(Renovate merges its own patch and minor updates) and PRs opened by
+`lumina-w-release[bot]`, which arms its own release and upgrade PRs. Before arming it checks
 two things and fails otherwise: the repo has no `dev` branch (in a flow repo
 `main` is merged by the owner, by hand), and `main` has required status checks,
 in classic branch protection or a ruleset (without them auto-merge would merge
@@ -312,7 +332,14 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    refs) and opens `ci(ci): use engineering-standards vX.Y.Z` on
    `chore/engineering-standards-vX-Y-Z`, with the release notes. Auto-merge is
    armed unless the release's changelog section says `BREAKING`; a breaking
-   upgrade waits for review. Open `chore/engineering-standards-v*` PRs of an
+   upgrade waits for review. In a repo whose `CODEOWNERS` requires the
+   owner's review on `.github/workflows/`, auto-merge waits for that review
+   even though `lumina-w-release` is its bypass app: GitHub honours the
+   bypass only when the app merges the PR itself. `merge-release-upgrades.yml`
+   does that every 20 minutes: it merges each non-breaking upgrade PR of
+   `lumina-w-release[bot]` once every check is green, after updating a branch
+   that is behind, and skips any PR whose diff is more than
+   engineering-standards refs changing version. Open `chore/engineering-standards-v*` PRs of an
    older release in the same repo are closed with a comment and their
    branches deleted; PRs of a newer release are left alone.
 2. **Adoption.** When the release's changelog section has an `### Adoption`
@@ -446,7 +473,12 @@ summary, since that policy is not released yet. Review it before releasing.
 policy to every managed repo, with no dry run (owner decision of
 2026-12-05). This repo's own `release.yml` creates its tags with the workflow
 token, which starts no tag workflow, so it dispatches repo-sync from the new
-tag itself; a tag pushed by a person or another token starts it through the
+tag itself, and since 0.30.1 only when the release changes `rules/`,
+`.github/repo-sync.config.yml` or `repo-sync.yml` (a full apply reads every
+branch of every repo, and six releases in 30 minutes spent the App's hourly
+quota). A consumer-side change the plan depends on, such as a new
+`.github/CODEOWNERS`, is applied by the next policy release or a manual
+dispatch, and the daily dry run reports it as drift until then; a tag pushed by a person or another token starts it through the
 tag push. A manual dispatch with `dry_run: false` still
 applies it on demand. A dry run never calls a write API:
 it only prints, per repo and branch, the exact protection payload it would
@@ -584,7 +616,7 @@ the next promotion PR, and GitHub runs no checks on a conflicting PR
 
 - Caller trigger: `schedule` (today `0 10 * * *`) and `workflow_dispatch`
 - Permissions: `contents: read`, `pull-requests: write`, `checks: read`, `statuses: read`, `actions: read`
-- Secrets: `PROMOTE_TOKEN` (required)
+- Secrets: `AUTOMERGE_APP_PRIVATE_KEY` (the `lumina-w-automerge` App), or `PROMOTE_TOKEN` as the fallback
 
 | Input | Type | Default | Use |
 |---|---|---|---|
@@ -776,6 +808,21 @@ interpolates `${PYTHON_VERSION:?...}` resolves.
 | `build-args` | string | `''` | Non-secret build arguments for `test-in-image` and `docker-build`, `KEY=value` per line |
 | `timeout-minutes-test` | number | `20` | Time limit of `lint-and-test` |
 | `timeout-minutes-docker` | number | `15` | Time limit of `docker-build` |
+
+### `shared-no-parent-paths.yml`
+
+Enforces the [Path Standard](/docs/engineering-standard/path-standard.md) on
+every tracked file of the caller. It fails on a parent-relative path in any
+text file (lockfiles and `CHANGELOG.md` excepted), on a relative import
+specifier in JavaScript, TypeScript, Astro, Vue, Svelte, MDX, CSS, SCSS and
+Less files, and on a relative Python import. A line that needs one carries
+`allow-parent-path` in a comment. Inputs: `exclude` (extended regular
+expression of extra paths to skip, `''`), `runner-label` (`''`). Caller job:
+
+```yaml
+  paths:
+    uses: lumina-w/engineering-standards/.github/workflows/shared-no-parent-paths.yml@vX.Y.Z
+```
 
 ### `shared-gitleaks.yml`
 

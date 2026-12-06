@@ -9,6 +9,9 @@ permissions:
   contents: read
 
 jobs:
+  paths:
+    uses: ./.github/workflows/shared-no-parent-paths.yml
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
