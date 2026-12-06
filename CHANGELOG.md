@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.2 (2026-12-06)
+
+- `ROADMAP.md`, "Make engineering-standards private": the read-only App `lumina-w-standards-read` exists with its organization secret and variable; callers adopt the secret only with their migration, after the per-repo rollout freeze lifts. No rule or workflow changes.
+
 ## 0.29.1 (2026-12-06)
 
 - `shared-commitlint.yml`, `shared-pr-title.yml` and `shared-validate-pr-base.yml` mint the read-only token only when both the organization variable `STANDARDS_READ_APP_CLIENT_ID` and the secret `STANDARDS_READ_APP_PRIVATE_KEY` reach the job. Before, setting the variable alone made every caller that does not pass the secret fail at the token step; now such a caller keeps reading this public repo anonymously.
