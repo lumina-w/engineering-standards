@@ -6,8 +6,11 @@
 #     [--memory 3g] [--cpus 1.5] \
 #     [--sysbox-deb ./sysbox-ce_<version>.linux_amd64.deb --sysbox-sha256 <sha256> --allow-docker-restart]
 #
-# Idempotent: rerun it to change limits or slots. The token file must already
-# exist (mode 600); this script never asks for or prints the token.
+# Idempotent: rerun it to change limits or slots, or to install a new version
+# of these files (then restart the slots, while they are idle). The token file
+# must already exist (mode 600); this script never asks for or prints the
+# token. It also installs image-runner-rebuild.timer, which rebuilds the image
+# weekly so the runner release never goes stale.
 # The sysbox package refuses to configure while any container exists, even a
 # stopped one: remove them first (docker compose down keeps named volumes).
 # Installing sysbox restarts the host's Docker daemon, which stops every
@@ -76,7 +79,37 @@ install -d -m 0755 /opt/image-runner
 install -m 0644 "$here/Dockerfile" /opt/image-runner/Dockerfile
 install -m 0755 "$here/entrypoint.sh" /opt/image-runner/entrypoint.sh
 install -m 0755 "$here/listener.sh" /opt/image-runner/listener.sh
-docker build --pull -t lumina-w/image-runner:local /opt/image-runner
+install -m 0755 "$here/rebuild.sh" /opt/image-runner/rebuild.sh
+/opt/image-runner/rebuild.sh
+
+# A frozen image keeps an old actions-runner release, which updates itself at
+# the start of every job and is eventually refused by GitHub: rebuild weekly.
+cat > /etc/systemd/system/image-runner-rebuild.service <<'UNIT'
+[Unit]
+Description=Rebuild the image runner image from the latest actions-runner release
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/image-runner/rebuild.sh
+Nice=19
+IOSchedulingClass=idle
+UNIT
+cat > /etc/systemd/system/image-runner-rebuild.timer <<'UNIT'
+[Unit]
+Description=Weekly rebuild of the image runner image
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now image-runner-rebuild.timer
 
 # 4. One systemd unit per slot
 for slot in $(seq 1 "$slots"); do

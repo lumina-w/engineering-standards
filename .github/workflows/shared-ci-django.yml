@@ -28,6 +28,12 @@
 # and runs test-commands inside it against a PostgreSQL service container.
 # Nothing is installed on the runner. Without it, lint-and-test keeps the
 # host install for repos that have not adopted the dev stage yet.
+#
+# The Dockerfile receives the language version as a build argument read from
+# .python-version, never as a second copy (container dependencies standard).
+# python-version-file names that file; test-in-image and docker-build pass its
+# content as PYTHON_VERSION, together with the build-args lines, to the image
+# build and to the compose services.
 
 name: CI Django (reusable)
 
@@ -103,6 +109,14 @@ on:
           python3 -m django check
           python3 -m django makemigrations --check --dry-run
           python3 -m pytest --tb=short -q
+      python-version-file:
+        description: File holding the Python version (`.python-version`), relative to the repo root. Set, test-in-image and docker-build pass its content as the PYTHON_VERSION build argument
+        type: string
+        default: ''
+      build-args:
+        description: Non-secret build arguments for test-in-image and docker-build, KEY=value per line
+        type: string
+        default: ''
       timeout-minutes-test:
         type: number
         default: 20
@@ -227,12 +241,45 @@ jobs:
 
       - uses: docker/setup-buildx-action@v4
 
+      # PYTHON_VERSION from python-version-file plus the build-args lines, as
+      # one KEY=value list for the image build and the compose services.
+      - name: Collect build arguments
+        id: build-args
+        env:
+          VERSION_FILE: ${{ inputs.python-version-file }}
+          BUILD_ARGS: ${{ inputs.build-args }}
+        run: |
+          set -euo pipefail
+          args=""
+          if [[ -n "$VERSION_FILE" ]]; then
+            version="$(tr -d '[:space:]' < "$VERSION_FILE")"
+            if [[ -z "$version" ]]; then
+              echo "::error::$VERSION_FILE is empty"
+              exit 1
+            fi
+            args="PYTHON_VERSION=$version"$'\n'
+          fi
+          while IFS= read -r line; do
+            [[ -z "${line// }" ]] && continue
+            if [[ "$line" != *=* ]]; then
+              echo "::error::build-args line is not KEY=value: $line"
+              exit 1
+            fi
+            args+="$line"$'\n'
+          done <<< "$BUILD_ARGS"
+          {
+            echo "args<<__BUILD_ARGS__"
+            printf '%s' "$args"
+            echo "__BUILD_ARGS__"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build test image
         uses: docker/build-push-action@v7
         with:
           context: ${{ inputs.working-directory }}
           file: ${{ inputs.dockerfile }}
           target: ${{ inputs.test-image-target }}
+          build-args: ${{ steps.build-args.outputs.args }}
           load: true
           push: false
           tags: ci-test-image:${{ github.sha }}
@@ -270,19 +317,61 @@ jobs:
       # Exposes the Actions cache runtime to the buildx CLI below (type=gha).
       - uses: crazy-max/ghaction-github-runtime@v4
 
+      # PYTHON_VERSION from python-version-file plus the build-args lines, as
+      # one KEY=value list for the image build and the compose services.
+      - name: Collect build arguments
+        id: build-args
+        env:
+          VERSION_FILE: ${{ inputs.python-version-file }}
+          BUILD_ARGS: ${{ inputs.build-args }}
+        run: |
+          set -euo pipefail
+          args=""
+          if [[ -n "$VERSION_FILE" ]]; then
+            version="$(tr -d '[:space:]' < "$VERSION_FILE")"
+            if [[ -z "$version" ]]; then
+              echo "::error::$VERSION_FILE is empty"
+              exit 1
+            fi
+            args="PYTHON_VERSION=$version"$'\n'
+          fi
+          while IFS= read -r line; do
+            [[ -z "${line// }" ]] && continue
+            if [[ "$line" != *=* ]]; then
+              echo "::error::build-args line is not KEY=value: $line"
+              exit 1
+            fi
+            args+="$line"$'\n'
+          done <<< "$BUILD_ARGS"
+          {
+            echo "args<<__BUILD_ARGS__"
+            printf '%s' "$args"
+            echo "__BUILD_ARGS__"
+          } >> "$GITHUB_OUTPUT"
+
       # No push: this only proves the images still build. compose-file is
       # relative to working-directory; bake runs from the compose file's own
       # directory because that is where Compose resolves build contexts. One
       # cache scope per service, so services never overwrite each other's
-      # layers.
+      # layers. Each build argument is exported too, so a compose file that
+      # interpolates it (`PYTHON_VERSION: ${PYTHON_VERSION:?...}`) resolves,
+      # and set on every service.
       - name: Build backend images
         working-directory: ${{ inputs.working-directory }}
         env:
           COMPOSE_FILE: ${{ inputs.compose-file }}
           COMPOSE_SERVICES: ${{ inputs.compose-services }}
+          BUILD_ARGS: ${{ steps.build-args.outputs.args }}
         run: |
           read -ra services <<< "$COMPOSE_SERVICES"
           set_args=()
+          while IFS= read -r arg; do
+            [[ -z "$arg" ]] && continue
+            export "${arg%%=*}=${arg#*=}"
+            for svc in "${services[@]}"; do
+              set_args+=(--set "$svc.args.$arg")
+            done
+          done <<< "$BUILD_ARGS"
           for svc in "${services[@]}"; do
             set_args+=(--set "$svc.cache-from=type=gha,scope=compose-$svc")
             set_args+=(--set "$svc.cache-to=type=gha,mode=max,scope=compose-$svc")

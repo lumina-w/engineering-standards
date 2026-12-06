@@ -214,6 +214,49 @@ class StandardsTests(unittest.TestCase):
                     gate = text.split('\n  gate:\n', 1)[1]
                     self.assertIn('test-in-image]', gate.split('\n    steps:', 1)[0])
 
+    def test_django_ci_passes_the_python_version_build_argument(self):
+        # Container dependencies standard: the Dockerfile receives
+        # PYTHON_VERSION from .python-version, passed by CI. Both Docker jobs
+        # collect it and hand it to their builds.
+        text = (ROOT / '.github/workflows/shared-ci-django.yml').read_text()
+        self.assertIn('      python-version-file:\n', text)
+        self.assertIn('      build-args:\n', text)
+        for job in ('test-in-image', 'docker-build'):
+            block = text.split(f'\n  {job}:\n', 1)[1].split('\n  gate:\n', 1)[0]
+            if job == 'test-in-image':
+                block = block.split('\n  docker-build:\n', 1)[0]
+            with self.subTest(job=job):
+                self.assertLess(block.index('name: Collect build arguments'), block.index('name: Build '))
+                self.assertIn('steps.build-args.outputs.args', block)
+        self.assertIn('set_args+=(--set "$svc.args.$arg")', text)
+
+        step = text.split('name: Collect build arguments', 1)[1].split('        run: |\n', 1)[1]
+        script = '\n'.join(line[10:] for line in step.split('\n\n', 1)[0].splitlines())
+        with tempfile.TemporaryDirectory() as tmp:
+            version_file = Path(tmp) / '.python-version'
+            output = Path(tmp) / 'output'
+
+            def collect(version, build_args):
+                if version is not None:
+                    version_file.write_text(version)
+                output.write_text('')
+                return subprocess.run(
+                    ['bash', '-c', script],
+                    env={'PATH': '/usr/bin:/bin', 'GITHUB_OUTPUT': str(output),
+                         'VERSION_FILE': str(version_file) if version is not None else '',
+                         'BUILD_ARGS': build_args},
+                    capture_output=True, text=True,
+                )
+
+            result = collect('3.14\n', 'FOO=bar\n\n')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(output.read_text(), 'args<<__BUILD_ARGS__\nPYTHON_VERSION=3.14\nFOO=bar\n__BUILD_ARGS__\n')
+            result = collect(None, '')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(output.read_text(), 'args<<__BUILD_ARGS__\n__BUILD_ARGS__\n')
+            self.assertNotEqual(collect('\n', '').returncode, 0)
+            self.assertNotEqual(collect('3.14', 'not-a-pair').returncode, 0)
+
     def test_docker_publish_always_scans_the_image(self):
         # Container dependencies standard, rule 6: CD scans every runtime
         # image and fails on fixable CRITICAL and HIGH findings.
@@ -287,6 +330,12 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('start-postgres@v0.20.0', result)
         self.assertIn('dev-agent.yml@v4', result)
         self.assertEqual(upgrade(result, 'v0.18.0'), result)
+
+    def test_propagate_release_asks_wavival_coding_config_to_sync(self):
+        workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()
+        self.assertIn('repos/$OWNER/wavival-coding-config/dispatches', workflow)
+        self.assertIn('event_type=engineering-standards-release', workflow)
+        self.assertIn("!inputs.dry-run", workflow)
 
     def test_propagate_release_supersedes_only_older_upgrade_branches(self):
         functions = self._propagate_functions()
@@ -473,6 +522,54 @@ printf '%s|%s' "${{ACTIONS_RUNNER_INPUT_JITCONFIG-unset}}" "${{RUNNER_JITCONFIG-
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('RUNNER_JITCONFIG', result.stderr)
+
+    def run_image_rebuild(self, build_status):
+        """Runs rebuild.sh with a stubbed docker; returns its exit code and
+        the docker commands it ran, one per line."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            bin_dir = tmp_path / 'bin'
+            bin_dir.mkdir()
+            log = tmp_path / 'docker.log'
+            stub = bin_dir / 'docker'
+            stub.write_text(
+                '#!/usr/bin/env bash\n'
+                f'echo "$*" >>{log}\n'
+                f'[ "$1" = build ] && exit {build_status}\n'
+                'exit 0\n'
+            )
+            stub.chmod(0o755)
+            result = subprocess.run(
+                ['bash', str(ROOT / 'runners/image-runner/rebuild.sh')],
+                env={'PATH': f'{bin_dir}:/usr/bin:/bin'},
+                capture_output=True, text=True, timeout=30,
+            )
+            lines = log.read_text().splitlines() if log.exists() else []
+            return result.returncode, lines
+
+    def test_image_rebuild_pulls_the_base_and_prunes_only_its_own_images(self):
+        status, lines = self.run_image_rebuild(0)
+        self.assertEqual(status, 0)
+        self.assertEqual(lines, [
+            'build --pull -q -t lumina-w/image-runner:local /opt/image-runner',
+            'image prune -f --filter label=org.lumina-w.image-runner=1',
+        ])
+
+    def test_image_rebuild_keeps_the_old_image_when_the_build_fails(self):
+        status, lines = self.run_image_rebuild(1)
+        self.assertNotEqual(status, 0)
+        self.assertEqual(len(lines), 1)
+
+    def test_image_runner_image_carries_the_label_rebuild_prunes(self):
+        dockerfile = (ROOT / 'runners/image-runner/Dockerfile').read_text()
+        self.assertIn('LABEL org.lumina-w.image-runner=1', dockerfile)
+
+    def test_image_runner_install_enables_the_weekly_rebuild(self):
+        install = (ROOT / 'runners/image-runner/install.sh').read_text()
+        self.assertIn('install -m 0755 "$here/rebuild.sh" /opt/image-runner/rebuild.sh', install)
+        self.assertIn('OnCalendar=weekly', install)
+        self.assertIn('ExecStart=/opt/image-runner/rebuild.sh', install)
+        self.assertIn('systemctl enable --now image-runner-rebuild.timer', install)
 
 if __name__ == '__main__':
     unittest.main()

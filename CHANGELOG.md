@@ -1,9 +1,27 @@
 # Changelog
 
-## 0.20.0 (2026-12-06)
+## 0.22.0 (2026-12-06)
 
 - `rules/flow.json`: `stg` and `main` gain `push_allowlist` (users `wavival`, no teams, no apps). `repo-sync.yml` applies it as the branch protection's `restrictions`, enforced for admins too, and the daily drift check compares it. Only the owner's account can push or merge into `stg` and `main` of a flow repo; the dev -> stg promotion keeps working because `PROMOTE_TOKEN` is the owner's token. The Claude GitHub App and every other app or bot account is refused by GitHub. `dev` and the main-only repos are unchanged.
 - `ROADMAP.md`: what is left for a separate agent identity (machine user, its token for every agent, the owner's token off agent machines, `PROMOTE_TOKEN` exposure to workflows on `dev`, repo-sync on its App).
+
+## 0.21.1 (2026-12-06)
+
+- `propagate-release.yml` sends the `engineering-standards-release` `repository_dispatch` event to wavival-coding-config after every release, so its `sync-instructions.yml` copies `docs/claude-instructions.md` into `claude/CLAUDE.md` within minutes instead of at its next daily run. Needs wavival-coding-config's `sync-instructions.yml` to listen to that event (wavival-coding-config #18).
+- `ROADMAP.md`: the owner's freeze on per-repo adoption until the standard is finished, the adoption audit of 2026-12-06 for every repo, and the decisions needed before rollout reopens.
+
+## 0.21.0 (2026-12-06)
+
+- `shared-ci-django.yml`: new inputs `python-version-file` and `build-args`. With `python-version-file: .python-version`, `test-in-image` and `docker-build` pass the file's content as the `PYTHON_VERSION` build argument to the image build and to every compose service, and export it so compose interpolation resolves. A Dockerfile that follows the container dependencies standard (`ARG PYTHON_VERSION` with no default) could not build in this workflow before. Both inputs default to empty, so existing callers are unchanged.
+
+## 0.20.0 (2026-12-06)
+
+- Image runner: `install.sh` installs `rebuild.sh` and enables `image-runner-rebuild.timer`, which rebuilds the runner image weekly from the latest `ghcr.io/actions/actions-runner` release and prunes the old images (label `org.lumina-w.image-runner=1`). The image was only built at install time, so the runner release went stale: it updated itself at the start of every job and would eventually be refused by GitHub.
+- `CONTRIBUTING.md`: a change that must be installed on the build host says so in a `### Build host` subsection of its changelog section; `docs/runner-standard.md` says how the owner applies it. The runner standard's adoption table is brought up to date (2026-12-06).
+
+### Build host
+
+Copy `runners/image-runner/` of this tag to the build host and, for each product with image runners, rerun `install.sh` with its current arguments; then restart its slots while they are idle. This also installs 0.19.5 (JIT config off the command line). For Mi Kairo: `--product mikairo --group-id 10 --token-file /etc/image-runner/lumina-w.token --slots 2 --memory 2g --cpus 1`.
 
 ## 0.19.6 (2026-12-06)
 
