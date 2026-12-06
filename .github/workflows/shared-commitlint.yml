@@ -80,21 +80,24 @@ jobs:
     permissions:
       contents: read
     env:
+      # A step `if` cannot read secrets; the job env can.
+      STANDARDS_READ_KEY_SET: ${{ secrets.STANDARDS_READ_APP_PRIVATE_KEY != '' }}
       CONFIG_FILE: ${{ inputs.config-file }}
       COMMITLINT_VERSION: ${{ inputs.commitlint-version }}
       BEFORE: ${{ github.event.before }}
       AFTER: ${{ github.sha }}
       BRANCH: ${{ github.ref_name }}
     steps:
-      # While this repo is public, these two steps are skipped and it is read
-      # anonymously. Once it is private, the caller's organization sets the
-      # variable STANDARDS_READ_APP_CLIENT_ID and the caller passes the secret
-      # STANDARDS_READ_APP_PRIVATE_KEY of a read-only GitHub App: the token
-      # reads this one repository, and git (clones and npm's git
-      # dependencies, git+ssh ones included) is pointed at it over HTTPS.
+      # These two steps run only when the organization variable
+      # STANDARDS_READ_APP_CLIENT_ID is set and the caller passes the secret
+      # STANDARDS_READ_APP_PRIVATE_KEY of a read-only GitHub App; otherwise
+      # this repo is read anonymously (it is public), so a caller that does
+      # not pass the secret never fails. The token reads this one repository,
+      # and git (clones and npm's git dependencies, git+ssh ones included) is
+      # pointed at it over HTTPS.
       - name: Token to read engineering-standards
         id: standards-token
-        if: vars.STANDARDS_READ_APP_CLIENT_ID != ''
+        if: vars.STANDARDS_READ_APP_CLIENT_ID != '' && env.STANDARDS_READ_KEY_SET == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.STANDARDS_READ_APP_CLIENT_ID }}
