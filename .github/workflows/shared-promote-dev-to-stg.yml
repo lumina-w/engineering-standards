@@ -5,9 +5,8 @@
 #
 # Callers schedule it (daily) and pass AUTOMERGE_APP_PRIVATE_KEY (the
 # lumina-w-automerge App, with the AUTOMERGE_APP_CLIENT_ID organization
-# variable) or PROMOTE_TOKEN, the owner's token, as the fallback: PRs opened
-# with the default GITHUB_TOKEN do not trigger pull_request workflows, so the
-# required checks would never start. Only one promotion runs at a time per repo.
+# variable): PRs opened with the default GITHUB_TOKEN do not trigger
+# pull_request workflows, so the required checks would never start. Only one promotion runs at a time per repo.
 #
 # merge-method defaults to merge: a merge commit keeps the source branch's
 # history on the target. A squash dropped it, so every later edit to lines a
@@ -42,11 +41,9 @@ on:
         type: number
         default: 60
     secrets:
-      PROMOTE_TOKEN:
-        required: false
       AUTOMERGE_APP_PRIVATE_KEY:
-        description: Private key of the lumina-w-automerge App (organization secret). With the AUTOMERGE_APP_CLIENT_ID variable it replaces PROMOTE_TOKEN.
-        required: false
+        description: Private key of the lumina-w-automerge App (organization secret; its client id is the AUTOMERGE_APP_CLIENT_ID organization variable).
+        required: true
 
 permissions: {}
 
@@ -60,25 +57,25 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-      # Read by the check wait below, which uses the workflow token: a
-      # fine-grained PAT cannot be granted access to checks, so PROMOTE_TOKEN
-      # gets "Resource not accessible by personal access token" from
-      # `gh pr checks`.
+      # Read by the check wait below, which uses the workflow token.
       checks: read
       statuses: read
       # `gh pr checks` also resolves each check's workflow run, which fails with
       # "Resource not accessible by integration" without this scope.
       actions: read
     env:
-      HAS_APP_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY != '' }}
       GH_REPO: ${{ github.repository }}
       SOURCE_BRANCH: ${{ inputs.source-branch }}
       TARGET_BRANCH: ${{ inputs.target-branch }}
       MERGE_METHOD: ${{ inputs.merge-method }}
     steps:
+      - name: Check the lumina-w-automerge App configuration
+        if: vars.AUTOMERGE_APP_CLIENT_ID == ''
+        run: |
+          echo "::error::The AUTOMERGE_APP_CLIENT_ID organization variable is missing: the lumina-w-automerge App cannot mint its token."
+          exit 1
       - name: Mint the lumina-w-automerge App token
         id: app
-        if: env.HAS_APP_KEY == 'true' && vars.AUTOMERGE_APP_CLIENT_ID != ''
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.AUTOMERGE_APP_CLIENT_ID }}
@@ -87,20 +84,12 @@ jobs:
           repositories: ${{ github.event.repository.name }}
       - name: Validate inputs
         env:
-          APP_TOKEN: ${{ steps.app.outputs.token }}
-          GH_TOKEN: ${{ steps.app.outputs.token || secrets.PROMOTE_TOKEN }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           # The only automatic promotion is dev -> stg: main is merged by the
           # owner, by hand (rules/flow.json branches.main.promotion).
           if [ "$SOURCE_BRANCH" != dev ] || [ "$TARGET_BRANCH" != stg ]; then
             echo "::error::This workflow only promotes dev into stg, not $SOURCE_BRANCH into $TARGET_BRANCH. Only the owner merges into main."
-            exit 1
-          fi
-          if [ -z "$APP_TOKEN" ]; then
-            echo "::warning::The lumina-w-automerge App is not configured for this caller (AUTOMERGE_APP_CLIENT_ID variable, AUTOMERGE_APP_PRIVATE_KEY secret); falling back to PROMOTE_TOKEN, the owner's token."
-          fi
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Neither the lumina-w-automerge App nor PROMOTE_TOKEN is available, PR checks would never start"
             exit 1
           fi
           case "$MERGE_METHOD" in
@@ -131,7 +120,7 @@ jobs:
         id: pr
         if: steps.diff.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token || secrets.PROMOTE_TOKEN }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           number=$(gh pr list --base "$TARGET_BRANCH" --head "$SOURCE_BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -z "$number" ]; then
@@ -191,7 +180,7 @@ jobs:
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           HEAD_SHA: ${{ steps.checks.outputs.head }}
-          GH_TOKEN: ${{ steps.app.outputs.token || secrets.PROMOTE_TOKEN }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           # Never pass --delete-branch: the source branch is dev. No --auto
           # fallback: auto-merge would only wait for the required checks.

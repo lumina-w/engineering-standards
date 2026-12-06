@@ -6,104 +6,48 @@ here from `lumina-w/agents` on 2026-12-05; `agents` keeps only the AI agents
 (`dev-agent.yml`, `qa-agent.yml`, `shared-claude-code-review.yml`,
 `docs-sync.yml`).
 
-Migration state: most callers already point here
-(`lumina-w/engineering-standards/...@vX.Y.Z`); the repos still on
-`lumina-w/agents/...@v4` are listed in [`ROADMAP.md`](/ROADMAP.md). The `v4`
-tag of `agents` stays frozen at `v4.21.0`, the last release that contains
-these workflows, so those callers keep working until they move. Until a caller moves, a fix to
-one of these workflows reaches it only if it is also released from `agents`
-on a `v4.21.Z` tag; avoid that unless the fix is urgent.
+Callers pin a release tag (`lumina-w/engineering-standards/...@vX.Y.Z`). The
+`v4` tag of `lumina-w/agents` stays frozen at `v4.21.0`, the last release that
+contains these workflows: a caller still on it keeps working, gets no fix from
+here, and moves when its own repository adopts this one.
 
 `repo-sync.yml` is the exception: it is not `on: workflow_call` and it runs
 in this repo, so it works from here as soon as the `lumina-w-repo-sync` App
-credentials (or the fallback `BRANCH_PROTECTION_TOKEN`) are available to this
+credentials are available to this
 repo (see [Repo sync](#repo-sync)).
 
 ## Catalog
 
-| Workflow | Purpose | Status |
-|---|---|---|
-| `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). | In use by the 17 flow repos |
-| `automerge-main.yml` | Arms merge-commit auto-merge on every ready PR into `main` of a main-only repo (no `dev` branch), not forks, not dependency bots; refuses to arm in a flow repo or when `main` has no required checks. | In use by this repo (`automerge.yml`) |
-| `shared-release-main-only.yml` | Releases a main-only repo on every push to `main`: computes the next version from the titles of the PRs merged since the last `vX.Y.Z` tag, creates the tag and the GitHub release, and optionally moves the major tag. | In use by `lumina-w/agents` (`release.yml`, moves its major tag) |
-| `shared-update-behind-prs.yml` | Updates every open PR that is behind its base after each push to it, and a PR when it is opened, as `lumina-w-automerge`; skips drafts, forks and `no-auto-update`. | In use by this repo (`update-behind-prs.yml`) |
-| `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. | In use by the 17 flow repos |
-| `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. | In use by the 17 flow repos |
-| `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). | In use by the 17 flow repos |
-| `shared-validate-pr-base.yml` | Enforces the PR direction `dev -> stg -> main`, and fails while auto-merge is armed on a PR into `stg` or `main`. | In use by the 17 flow repos |
-| `shared-promote-dev-to-stg.yml` | Opens or reuses the `dev -> stg` promotion PR and merges it only when every check on it is green, required or not. | In use by the 17 flow repos |
-| `shared-ci-vite-react.yml` | Lint, format check, tests and production build for a Vite + React frontend, plus a build-only Docker check. | New, replaces terracore-front's ci.yml `lint-build-test` and `docker-build` jobs (not yet adopted) |
-| `shared-codeql.yml` | CodeQL analysis for one language, informational by default. | In use by 3 repos |
-| `shared-security-audit-node.yml` | `npm audit` or `pnpm audit`, informational by default. | In use by 3 repos |
-| `shared-security-audit-python.yml` | `pip-audit` (blocking by default) and `bandit` (informational by default). | In use by 1 repo |
-| `shared-ci-django.yml` | Django backend CI: ruff/black lint, pytest against a throwaway PostgreSQL, migration check, Docker build. | New, not yet called by any repo |
-| `shared-gitleaks.yml` | Secret scan of the PR diff or the pushed commits. | In use by 2 repos |
-| `shared-no-parent-paths.yml` | Path standard check on every tracked file: no parent-relative path, no relative import in JavaScript-family and stylesheet files, no relative Python import; `allow-parent-path` marks a justified line. | In use by this repo (`ci.yml`) |
-| `shared-dast-zap.yml` | OWASP ZAP DAST of a deployed URL: `mode: baseline` (passive) or `mode: full` (active, refused unless `non-production: true`), optional Cloudflare bypass header, findings in an issue. | New, not yet called by any repo |
-| `shared-cd-docker-publish.yml` | Builds a Docker image, scans it with Trivy, pushes it to GHCR and optionally sends a `repository_dispatch`. | In use by 2 repos |
-| `shared-ci-astro.yml` | Astro/pnpm CI: format/lint/typecheck/unit tests, build with a dist size warning, Playwright E2E. | New, not yet called by any repo |
-| `shared-lighthouse.yml` | Lighthouse CI (performance, accessibility, SEO) for pnpm projects. | New, not yet called by any repo |
-| `shared-release.yml` | Creates the tag and the GitHub release of one version, after checking the version, the version file and the changelog section. Implements the release standard of dev-standards. | New, not yet called by any repo |
-| `shared-ci-design-system.yml` | Format, lint, typecheck, unit + SSR coverage, Vite library build, Storybook build, tarball dry-run and Playwright + axe WCAG 2.2 AA audit for `@lumina-w/*-ui` packages. | New, for React design system repos (`mikairo-ui`) |
-| `shared-release-design-system.yml` | Semantic Release and GitHub Packages publication for `@lumina-w/*-ui` packages: `rc` on `next` from `stg`, `latest` from `main`. | New, for React design system repos (`mikairo-ui`) |
-
-| Action | Purpose | Status |
-|---|---|---|
-| `.github/actions/start-postgres` | Starts a throwaway PostgreSQL server inside the job, replacing `services: postgres` on runners without a Docker daemon. | New, for terracore-back's test jobs |
-
-
-## Callers today
-
-Verified on 2026-09-25 in `lumina-w/agents`' README, when every caller
-referenced `lumina-w/agents/.github/workflows/<file>@v4`; which repos have
-moved to this repo since is in [`ROADMAP.md`](/ROADMAP.md). "The 8
-product repos" are terracore-back, terracore-front, terracore-page,
-okroot-back, okroot-front, okroot-page, blog-w and luminaw-page.
-
-| Workflow | Callers (on `dev` and `stg`) |
+| Workflow | Purpose |
 |---|---|
-| `automerge-dev.yml` | the 17 flow repos (`automerge-dev.yml`) |
-| `automerge-main.yml` | engineering-standards (`automerge.yml`), agents (`automerge.yml`). wavival-coding-config keeps its own equivalent `automerge.yml` |
-| `shared-release-main-only.yml` | agents (`release.yml`, `move-major-tag: true`) |
-| `delete-merged-branches.yml` | the 17 flow repos (`delete-merged-branches.yml`, `30 4,16 * * *`) |
-| `shared-commitlint.yml` | the 17 flow repos (`commit-lint.yml`); terracore-back with `install-dependencies: true` |
-| `shared-pr-title.yml` | the 17 flow repos (`pr-title.yml`); terracore-back with `install-dependencies: true` |
-| `shared-validate-pr-base.yml` | the 17 flow repos (`validate-pr-base.yml`) |
-| `shared-promote-dev-to-stg.yml` | the 17 flow repos (`promote-dev-to-stg.yml`, `0 10 * * *`) |
-| `shared-codeql.yml` | terracore-back, terracore-front (`codeql.yml`, Mondays 06:00 UTC plus push/PR), terracore-page (`codeql.yml`, `workflow_dispatch` only) |
-| `shared-security-audit-node.yml` | terracore-front (`security.yml`), terracore-page (`ci.yml`), okroot-page (`ci.yml`) |
-| `shared-security-audit-python.yml` | terracore-back (`security.yml`) |
-| `shared-gitleaks.yml` | terracore-back (`ci.yml`), terracore-front (`ci.yml`, on the self-hosted runner `["self-hosted", "build", "terracore-front"]`) |
-| `shared-cd-docker-publish.yml` | okroot-back (`cd-staging.yml`, `cd-production.yml`), okroot-front (`docker-build-push.yml`) |
-| `shared-dast-zap.yml` | none yet |
-| `shared-release.yml` | none yet (`release.yml`, `workflow_dispatch`; blog-w is the first to adopt it) |
+| `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). |
+| `automerge-main.yml` | Arms merge-commit auto-merge on every ready PR into `main` of a main-only repo (no `dev` branch), not forks, not dependency bots; refuses to arm in a flow repo or when `main` has no required checks. |
+| `shared-release-main-only.yml` | Releases a main-only repo on every push to `main`: computes the next version from the titles of the PRs merged since the last `vX.Y.Z` tag, creates the tag and the GitHub release, and optionally moves the major tag. |
+| `shared-update-behind-prs.yml` | Updates every open PR that is behind its base after each push to it, and a PR when it is opened, as `lumina-w-automerge`; skips drafts, forks and `no-auto-update`. |
+| `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. |
+| `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. |
+| `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). |
+| `shared-validate-pr-base.yml` | Enforces the PR direction `dev -> stg -> main`, and fails while auto-merge is armed on a PR into `stg` or `main`. |
+| `shared-promote-dev-to-stg.yml` | Opens or reuses the `dev -> stg` promotion PR and merges it only when every check on it is green, required or not. |
+| `shared-ci-vite-react.yml` | Lint, format check, tests and production build for a Vite + React frontend, plus a build-only Docker check. |
+| `shared-codeql.yml` | CodeQL analysis for one language, informational by default. |
+| `shared-security-audit-node.yml` | `npm audit` or `pnpm audit`, informational by default. |
+| `shared-security-audit-python.yml` | `pip-audit` (blocking by default) and `bandit` (informational by default). |
+| `shared-ci-django.yml` | Django backend CI: ruff/black lint, pytest against a throwaway PostgreSQL, migration check, Docker build. |
+| `shared-gitleaks.yml` | Secret scan of the PR diff or the pushed commits. |
+| `shared-no-parent-paths.yml` | Path standard check on every tracked file: no parent-relative path, no relative import in JavaScript-family and stylesheet files, no relative Python import; `allow-parent-path` marks a justified line. |
+| `shared-dast-zap.yml` | OWASP ZAP DAST of a deployed URL: `mode: baseline` (passive) or `mode: full` (active, refused unless `non-production: true`), optional Cloudflare bypass header, findings in an issue. |
+| `shared-cd-docker-publish.yml` | Builds a Docker image, scans it with Trivy, pushes it to GHCR and optionally sends a `repository_dispatch`. |
+| `shared-ci-node.yml` | pnpm install, lint, type check, tests and build for a Node project that provides those scripts, on the runner or inside its `dev` image (`test-image-target`). |
+| `shared-ci-astro.yml` | Astro/pnpm CI: format/lint/typecheck/unit tests, build with a dist size warning, Playwright E2E. |
+| `shared-lighthouse.yml` | Lighthouse CI (performance, accessibility, SEO) for pnpm projects. |
+| `shared-release.yml` | Creates the tag and the GitHub release of one version, after checking the version, the version file and the changelog section. Implements the release standard of dev-standards. |
+| `shared-ci-design-system.yml` | Format, lint, typecheck, unit + SSR coverage, Vite library build, Storybook build, tarball dry-run and Playwright + axe WCAG 2.2 AA audit for `@lumina-w/*-ui` packages. |
+| `shared-release-design-system.yml` | Semantic Release and GitHub Packages publication for `@lumina-w/*-ui` packages: `rc` on `next` from `stg`, `latest` from `main`. |
 
-Exceptions to `@v4` and to `ubuntu-latest` in the table above:
-
-- terracore-page's `commit-lint.yml` calls
-  `shared-commitlint.yml@feat/self-hosted-runner-support` with
-  `runner-label: '["self-hosted", "build", "lumina-w"]'` on `dev`, `stg` and
-  `main`. It is the test caller of agents#17, merged as `dffd129`. It breaks
-  if that branch is deleted before the caller goes back to `@v4`.
-- terracore-back passes `runner-label: '["self-hosted", "build", "lumina-w"]'`
-  in `ci.yml` (gitleaks), `codeql.yml`, `pr-title.yml`, `security.yml` and
-  `validate-pr-base.yml`, on `dev` only (terracore-back#189).
-
-State of `main` in the product repos (it only changes with each
-`stg -> main` promotion):
-
-- terracore-back, terracore-front, terracore-page: same callers as `dev`
-  (10, 10 and 9). terracore-back's `main` caught up with the
-  `stg -> main` promotion of 2026-09-25.
-- okroot-back, okroot-front, okroot-page, blog-w, luminaw-page: no callers
-  yet; `main` still has the per-repo workflows from before the migration.
-
-Logic that still lives as a per-repo copy although a shared workflow exists:
-the Docker publish job of terracore-front (`cd-staging.yml`,
-`cd-production.yml`).
-
-`wavival/wavival.dev` is in the personal account, not in the organization,
-and does not call any of these workflows.
+| Action | Purpose |
+|---|---|
+| `.github/actions/start-postgres` | Starts a throwaway PostgreSQL server inside the job, replacing `services: postgres` on runners without a Docker daemon. |
 
 ## Calling a workflow
 
@@ -188,17 +132,14 @@ takes the image runner through `runner-label`.
 
 | Workflow | Secret | Required | Use |
 |---|---|---|---|
-| `automerge-dev.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | no, but pass it (since 0.30.0) | Key of the `lumina-w-automerge` App (client id in the organization variable `AUTOMERGE_APP_CLIENT_ID`). Arms auto-merge as that App, which `dev`'s `push_allowlist` admits; the resulting push to `dev` triggers the repo's workflows |
-| | `PROMOTE_TOKEN` | fallback only (no since 0.30.0) | The owner's token, used only while the caller does not pass the App key; the run then warns. One of the two is needed |
-| `automerge-main.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | no, but pass it (since 0.30.0) | Same, for main-only `main` |
-| | `PROMOTE_TOKEN` | fallback only | Same. Without either the job fails |
-| `shared-update-behind-prs.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | yes | Updates the PR branches as the `lumina-w-automerge` App, so the new commit triggers the PR's checks (a workflow token push would not) |
+| `automerge-dev.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | yes (since 1.0.0) | Key of the `lumina-w-automerge` App (client id in the organization variable `AUTOMERGE_APP_CLIENT_ID`). Arms auto-merge as that App, which `dev`'s `push_allowlist` admits; the resulting push to `dev` triggers the repo's workflows |
+| `automerge-main.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | yes (since 1.0.0) | Same, for main-only `main` |
+| `shared-update-behind-prs.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | yes (since 0.36.0) | Updates the PR branches as the `lumina-w-automerge` App, so the new commit triggers the PR's checks (a workflow token push would not) |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
-| `shared-commitlint.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | With the organization variable `STANDARDS_READ_APP_CLIENT_ID`, mints a read-only token for this repository and reads it through that token (since 0.28.0). `DEV_STANDARDS_DEPLOY_KEY` is still declared but unused | `DEV_STANDARDS_DEPLOY_KEY` is still declared but unused since 0.27.0: npm fetches this public repo over HTTPS, a `git+ssh` lockfile entry included |
+| `shared-commitlint.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | With the organization variable `STANDARDS_READ_APP_CLIENT_ID`, mints a read-only token for this repository and reads it through that token (since 0.28.0) |
 | `shared-pr-title.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Same |
 | `shared-validate-pr-base.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Same, for the branch name policy clone (`enforce-branch-name`) |
-| `shared-promote-dev-to-stg.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | no, but pass it (since 0.30.0) | Opens and merges the promotion PR as the `lumina-w-automerge` App, which `stg`'s `push_allowlist` admits. A PR opened with the workflow token would not trigger the required checks |
-| | `PROMOTE_TOKEN` | fallback only (no since 0.30.0) | The owner's token, used only while the caller does not pass the App key |
+| `shared-promote-dev-to-stg.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | yes (since 1.0.0) | Opens and merges the promotion PR as the `lumina-w-automerge` App, which `stg`'s `push_allowlist` admits. A PR opened with the workflow token would not trigger the required checks |
 | `shared-codeql.yml` | none | | |
 | `shared-security-audit-node.yml` | none | | |
 | `shared-security-audit-python.yml` | none | | |
@@ -210,28 +151,21 @@ takes the image runner through `runner-label`.
 | `shared-ci-astro.yml` | none | | |
 | `shared-lighthouse.yml` | none | | |
 | `shared-release.yml` | none | | Uses the workflow token (`contents: write`) to create the tag and the release |
-| `shared-release-main-only.yml` | `PROMOTE_TOKEN` | no | Creates the tag so tag workflows run; without it the workflow token is used |
-| | `RELEASE_APP_PRIVATE_KEY` | no (yes for the release PR) | Key of the `lumina-w-release` App that opens the `chore(release)` PR |
-| `repo-sync.yml` | `REPO_SYNC_APP_PRIVATE_KEY` | yes, or the fallback | Key of the `lumina-w-repo-sync` App (client id in the organization variable `REPO_SYNC_APP_CLIENT_ID`), which reads and writes branch protection and repo settings on every managed repo with its own API quota |
-| | `BRANCH_PROTECTION_TOKEN` | fallback only | The owner's token, used only while the App credentials are missing; the run then warns |
+| `shared-release-main-only.yml` | `RELEASE_APP_PRIVATE_KEY` | yes (since 1.0.0) | Key of the `lumina-w-release` App (client id in the organization variable `RELEASE_APP_CLIENT_ID`), which creates the tag and the release, so tag workflows run, and opens the `chore(release)` PR |
+| `repo-sync.yml` | `REPO_SYNC_APP_PRIVATE_KEY` | yes | Key of the `lumina-w-repo-sync` App (client id in the organization variable `REPO_SYNC_APP_CLIENT_ID`), which reads and writes branch protection and repo settings on every managed repo with its own API quota |
 
-`PROMOTE_TOKEN` is an organization secret holding the owner's token, and
-every workflow on `dev` can read it, which is why the auto-merge and promotion
-workflows moved to the `lumina-w-automerge` App (Contents, Pull requests and
-Workflows: write; Checks and Actions: read; installed on every repo) in 0.30.0.
-Its token is scoped to the calling repository. The App is admitted on `dev`,
-`stg` and main-only `main`, never on `main` of a flow repo. Remove
-`PROMOTE_TOKEN` from these callers once every repo passes the App key. repo-sync mints its token from the
-`lumina-w-repo-sync` App (Administration: write, Contents: read, installed on
-every repo of `.github/repo-sync.config.yml`), so it no longer spends the
-owner's API quota, which made it fail on 2026-12-05 and 2026-12-06.
-`BRANCH_PROTECTION_TOKEN`, an organization secret holding a fine-grained PAT
-with Administration: write and Contents: read on every repo of
-`.github/repo-sync.config.yml`, is only the fallback until the App credentials
-exist; remove it once a run shows no fallback warning. Its
-repository access is all the organization's repos (verified on 2026-12-05), so
-`repo-sync.yml` can run from here. It no longer needs to read another repo:
-`rules/flow.json` comes from the checkout.
+No workflow here uses a personal token. Each automation has its own GitHub
+App, whose token is minted per run and scoped to what it does:
+`lumina-w-automerge` (Contents, Pull requests and Workflows: write; Checks and
+Actions: read; installed on every repo, token scoped to the calling repo) arms
+auto-merge and runs the promotion, and is admitted on `dev`, `stg` and
+main-only `main`, never on `main` of a flow repo; `lumina-w-release` creates
+release tags and opens the release and upgrade PRs; `lumina-w-repo-sync`
+(Administration: write, Contents: read, installed on every repo of
+`.github/repo-sync.config.yml`) applies branch protection with its own API
+quota. A workflow whose App credentials are missing fails with an explicit
+error instead of falling back to another identity. `rules/flow.json` comes
+from the checkout, so repo-sync reads no other repo.
 
 ## Flow workflows
 
@@ -246,7 +180,7 @@ approval once the repo has `.github/CODEOWNERS` (see `rules/flow.json`
 `require_code_owner_reviews`). It only arms the
 auto-merge: branch protection holds the merge until the required checks pass,
 so `dev` must be protected with required checks. Uses the `lumina-w-automerge`
-App token (or `PROMOTE_TOKEN` as the fallback), not the workflow token, so the push to `dev` triggers the repo's workflows. The dev
+App token, not the workflow token, so the push to `dev` triggers the repo's workflows. The dev
 agent's PRs are drafts until the workflow marks them ready, so the caller must
 also trigger on `ready_for_review`. Input: `runner-label` (`''`).
 
@@ -263,19 +197,18 @@ two things and fails otherwise: the repo has no `dev` branch (in a flow repo
 in classic branch protection or a ruleset (without them auto-merge would merge
 at once, without CI). The caller uses `pull_request` on `main` (types
 `opened`, `reopened`, `ready_for_review`, `synchronize`) and grants
-`contents: write` and `pull-requests: write`. `PROMOTE_TOKEN` is required
-(since 0.25.0): `main`'s `push_allowlist` admits the owner's token and the
-`lumina-w-release` App, not the workflow token, so a merge armed with the
-workflow token would be refused and leave the PR open. Without it the job
-fails with an error.
+`contents: write` and `pull-requests: write`, and passes
+`AUTOMERGE_APP_PRIVATE_KEY`: `main`'s `push_allowlist` admits the
+`lumina-w-automerge` App, not the workflow token, so a merge armed with the
+workflow token would be refused and leave the PR open.
 Input: `runner-label` (`''`).
 
 ### `shared-release-main-only.yml`
 
 Implements "Main-only repositories" of the
 [release standard](release-standard.md) for the tag and the release. The
-caller runs it on `push` to `main` and grants `contents: write` and
-`pull-requests: read`. It fails in a repo with a `dev` branch. On each push it
+caller runs it on `push` to `main`, grants `contents: read` and
+`pull-requests: read`, and passes `RELEASE_APP_PRIVATE_KEY`. It fails in a repo with a `dev` branch. On each push it
 takes the highest `vX.Y.Z` tag reachable from the pushed commit, lists the PRs
 whose merge commits are on the first-parent history since that tag (merged
 into `main`), and applies the increment table to their titles and bodies: a
@@ -285,9 +218,9 @@ GitHub release on the pushed commit, with notes grouped as Breaking, Added,
 Fixed and Other. With `move-major-tag: true` it also points `vX` at the new
 version (only `lumina-w/agents` does this; its callers pin `v5`). It creates
 nothing when no PR is versionable, when the commit already has a version tag,
-or when the tag exists; it never moves a version tag. `PROMOTE_TOKEN` is
-optional: with it, the tag push triggers the repo's tag workflows; without it
-the workflow token is used and a warning says they will not run. Inputs:
+or when the tag exists; it never moves a version tag. The tag and the
+release are created with a `lumina-w-release` App token, so the tag push
+triggers the repo's tag workflows. Inputs:
 `move-major-tag` (`false`), `dry-run` (`false`), `runner-label` (`''`).
 Output: `tag`.
 
@@ -296,10 +229,7 @@ After the release it opens the `chore(release): vX.Y.Z` PR on the branch
 section to `changelog-file` (a hand-written `## Unreleased` section becomes the
 new version's heading, followed by the generated notes) and sets `"version"`
 in `version-file` (and in `package-lock.json` next to a `package.json`). It is
-opened with a `lumina-w-release` GitHub App token: the client id comes from
-the organization variable `RELEASE_APP_CLIENT_ID` and the caller passes the
-`RELEASE_APP_PRIVATE_KEY` secret; without either the release still happens and
-a warning says no PR was opened. The PR's title is a `chore`, so its merge
+opened with the same `lumina-w-release` App token. The PR's title is a `chore`, so its merge
 releases nothing. Inputs: `changelog-file` (`'CHANGELOG.md'`, empty skips),
 `version-file` (`'package.json'`, empty skips). Output: `release-pr`.
 
@@ -566,14 +496,14 @@ rule it relaxes: it never skips type, scope or any other rule.
 |---|---|---|---|
 | `runner-label` | string | `''` | Runner label |
 | `config-file` | string | `.commitlintrc.json` | commitlint config of the repo. The job fails if the file is missing |
-| `install-dependencies` | boolean | `false` | `true` runs `npm ci` first, for an `extends` that names a package from the repo's `package.json` (`@lumina-w/dev-standards`). Ties every job in the repo that runs `npm ci` to `DEV_STANDARDS_DEPLOY_KEY`, so it only fits a repo that already has a `package.json` for other reasons (terracore-back) |
+| `install-dependencies` | boolean | `false` | `true` runs `npm ci` first, for an `extends` that names a package from the repo's `package.json` (`@lumina-w/dev-standards`). Fits a repo that already has a `package.json` for other reasons |
 | `dev-standards-ref` | string | `''` | A `dev-standards` tag (`v0.3.0`). Clones it straight into the scratch install so `extends: ["@lumina-w/dev-standards/commitlint"]` resolves with no change to the consumer's own `package.json`. Prefer this for a new consumer; ignored when `install-dependencies` is `true` |
 | `node-version` | string | `'22'` | Node used to install and run commitlint |
 | `commitlint-version` | string | `'21'` | Major version of `@commitlint/cli` (and `@commitlint/config-conventional` without `install-dependencies`) |
 
 | Secret | Required | Use |
 |---|---|---|
-| `DEV_STANDARDS_DEPLOY_KEY` | no | Unused since 0.27.0, kept so callers that pass it keep working. npm fetches a `git+ssh` dependency on this public repo over HTTPS with no key |
+| `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Key of the read-only `lumina-w-standards-read` App; with the `STANDARDS_READ_APP_CLIENT_ID` organization variable it reads this repository through an App token |
 
 ### `shared-pr-title.yml`
 
@@ -600,12 +530,12 @@ the rest still apply. PRs opened by anyone else are linted as is.
 | `config-file` | string | `.commitlintrc.json` | commitlint config of the repo |
 | `node-version` | string | `'22'` | Node used to install commitlint |
 | `commitlint-version` | string | `'21'` | Major version of `@commitlint/cli` and `@commitlint/config-conventional` |
-| `install-dependencies` | boolean | `false` | `true` runs `npm ci` and lints from the repo root, for an `extends` that names a package of the repo. Only adds `@commitlint/cli`, without touching `package.json`. Ties every job in the repo that runs `npm ci` to `DEV_STANDARDS_DEPLOY_KEY` |
+| `install-dependencies` | boolean | `false` | `true` runs `npm ci` and lints from the repo root, for an `extends` that names a package of the repo. Only adds `@commitlint/cli`, without touching `package.json` |
 | `dev-standards-ref` | string | `''` | A `dev-standards` tag (`v0.3.0`). Clones it straight into the scratch install so `extends: ["@lumina-w/dev-standards/commitlint"]` resolves with no change to the consumer's own `package.json`. Prefer this for a new consumer; ignored when `install-dependencies` is `true` |
 
 | Secret | Required | Use |
 |---|---|---|
-| `DEV_STANDARDS_DEPLOY_KEY` | no | Same as in `shared-commitlint.yml` |
+| `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Key of the read-only `lumina-w-standards-read` App; with the `STANDARDS_READ_APP_CLIENT_ID` organization variable it reads this repository through an App token |
 
 ### `shared-validate-pr-base.yml`
 
@@ -654,7 +584,7 @@ the next promotion PR, and GitHub runs no checks on a conflicting PR
 
 - Caller trigger: `schedule` (today `0 10 * * *`) and `workflow_dispatch`
 - Permissions: `contents: read`, `pull-requests: write`, `checks: read`, `statuses: read`, `actions: read`
-- Secrets: `AUTOMERGE_APP_PRIVATE_KEY` (the `lumina-w-automerge` App), or `PROMOTE_TOKEN` as the fallback
+- Secrets: `AUTOMERGE_APP_PRIVATE_KEY` (the `lumina-w-automerge` App), required
 
 | Input | Type | Default | Use |
 |---|---|---|---|

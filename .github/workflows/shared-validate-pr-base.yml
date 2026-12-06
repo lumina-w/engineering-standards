@@ -23,8 +23,6 @@ on:
     secrets:
       # Unused since 0.27.0 (this repo is fetched over anonymous HTTPS); kept
       # so callers that still pass it do not fail.
-      DEV_STANDARDS_DEPLOY_KEY:
-        required: false
       STANDARDS_READ_APP_PRIVATE_KEY:
         required: false
 

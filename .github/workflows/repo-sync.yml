@@ -125,29 +125,21 @@ jobs:
     timeout-minutes: 20
     steps:
       # repo-sync acts as the lumina-w-repo-sync App (administration write,
-      # contents read), with its own API quota. BRANCH_PROTECTION_TOKEN (the
-      # owner's token) is only the fallback until the organization holds the
-      # App's client id and key; it goes away in a later release.
-      - name: Check for the repo-sync App
-        id: app-config
+      # contents read), with its own API quota: REPO_SYNC_APP_CLIENT_ID
+      # (organization variable) and REPO_SYNC_APP_PRIVATE_KEY (organization
+      # secret).
+      - name: Check the repo-sync App configuration
         env:
           CLIENT_ID: ${{ vars.REPO_SYNC_APP_CLIENT_ID }}
           KEY: ${{ secrets.REPO_SYNC_APP_PRIVATE_KEY }}
-          FALLBACK: ${{ secrets.BRANCH_PROTECTION_TOKEN }}
         run: |
-          if [ -n "$CLIENT_ID" ] && [ -n "$KEY" ]; then
-            echo "use-app=true" >> "$GITHUB_OUTPUT"
-          elif [ -n "$FALLBACK" ]; then
-            echo "::warning::REPO_SYNC_APP_CLIENT_ID or REPO_SYNC_APP_PRIVATE_KEY is missing; falling back to BRANCH_PROTECTION_TOKEN, which shares the owner's API quota."
-            echo "use-app=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::Neither the repo-sync App (REPO_SYNC_APP_CLIENT_ID, REPO_SYNC_APP_PRIVATE_KEY) nor BRANCH_PROTECTION_TOKEN is set. See docs/shared-workflows.md, 'Repo sync'."
+          if [ -z "$CLIENT_ID" ] || [ -z "$KEY" ]; then
+            echo "::error::REPO_SYNC_APP_CLIENT_ID or REPO_SYNC_APP_PRIVATE_KEY is missing. See docs/shared-workflows.md, 'Repo sync'."
             exit 1
           fi
 
       - name: Mint the repo-sync App token
         id: app
-        if: steps.app-config.outputs.use-app == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.REPO_SYNC_APP_CLIENT_ID }}
@@ -219,7 +211,7 @@ jobs:
       - name: Plan and apply
         id: plan
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token || secrets.BRANCH_PROTECTION_TOKEN }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           # Writes only on a release tag push or a manual dispatch with
           # dry_run false; the schedule and pushes to main are dry runs.
           DRY_RUN: ${{ (github.event_name == 'schedule' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'workflow_dispatch' && inputs.dry_run)) && 'true' || 'false' }}
@@ -258,7 +250,7 @@ jobs:
               "audit / pip-audit": (("shared-security-audit-python.yml",),),
               "audit / bandit": (("shared-security-audit-python.yml",),),
               # AND, not just filename: the job name is
-              # ${{ inputs.package-manager }}-audit, so the filename alone
+              # <package-manager>-audit, so the filename alone
               # also matches the other package manager's caller (see the
               # header comment).
               "audit / npm-audit": (("shared-security-audit-node.yml", "package-manager: npm"),),

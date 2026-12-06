@@ -34,7 +34,7 @@
           "lumina-w-automerge",
           "lumina-w-release"
         ],
-        "note": "Only these identities can push or merge into dev. automerge-dev.yml arms auto-merge as the lumina-w-automerge App (PROMOTE_TOKEN, the owner's token, while a caller does not pass the App key), so GitHub merges a green PR as that App; lumina-w-release merges the engineering-standards upgrade PRs. AI agents (the luminaw-agents App) are left out: they only open PRs and never merge or arm auto-merge."
+        "note": "Only these identities can push or merge into dev. automerge-dev.yml arms auto-merge as the lumina-w-automerge App, so GitHub merges a green PR as that App; lumina-w-release merges the engineering-standards upgrade PRs. AI agents (the luminaw-agents App) are left out: they only open PRs and never merge or arm auto-merge."
       },
       "receives_from": null,
       "merge_method_into_this_branch": "merge",
@@ -68,7 +68,7 @@
         "apps": [
           "lumina-w-automerge"
         ],
-        "note": "Only these identities can push or merge into stg (GitHub branch protection restrictions, enforced for admins too). The owner merges by hand; the scheduled dev -> stg promotion merges as the lumina-w-automerge App (PROMOTE_TOKEN, the owner's token, while a caller does not pass the App key). AI agents, the Claude GitHub App and every other app or bot account are left out on purpose, so a merge attempted with their identity is refused by GitHub."
+        "note": "Only these identities can push or merge into stg (GitHub branch protection restrictions, enforced for admins too). The owner merges by hand; the scheduled dev -> stg promotion merges as the lumina-w-automerge App. AI agents, the Claude GitHub App and every other app or bot account are left out on purpose, so a merge attempted with their identity is refused by GitHub."
       },
       "receives_from": "dev",
       "merge_method_into_this_branch": "merge",

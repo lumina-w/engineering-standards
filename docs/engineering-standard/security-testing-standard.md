@@ -95,4 +95,4 @@ A repository adopts this standard by calling every workflow its type needs
 (sections 2 and 3), with the triggers above, and by adding its ZAP rules file
 (`.zap/rules.tsv`) when it needs to ignore a reviewed rule. Adoption is per
 repository, against [`docs/adoption-checklist.md`](/docs/adoption-checklist.md),
-and its state is tracked in `ROADMAP.md`.
+and its state is recorded in that repository.
