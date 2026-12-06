@@ -7,9 +7,11 @@
 # 1. Upgrade: rewrites every `lumina-w/engineering-standards/.github/...@<ref>`
 #    in .github/workflows to the new tag and opens the PR
 #    `ci(ci): use engineering-standards vX.Y.Z` on the branch
-#    `chore/engineering-standards-vX-Y-Z`. Auto-merge is armed unless the
-#    release is breaking (its changelog section says BREAKING): a breaking
-#    upgrade waits for review. A ref already at a newer version is left alone.
+#    `chore/engineering-standards-vX-Y-Z`. From 1.0.0 on it also adapts the
+#    `secrets:` of the jobs that call this repo to the 1.0.0 contract
+#    (migrate_v1). Auto-merge is armed unless the upgrade is breaking (the
+#    changelog section says BREAKING, or the repo's refs cross a major
+#    version): a breaking upgrade waits for review. A ref already at a newer version is left alone.
 #    Where CODEOWNERS requires the owner's review, auto-merge waits for it;
 #    merge-release-upgrades.yml merges those PRs as lumina-w-release instead.
 # 2. Adoption: when the release's changelog section has an `### Adoption`
@@ -117,6 +119,78 @@ jobs:
               return REF.sub(replace, text)
 
 
+          def lowest_major(text):
+              """Return the lowest major version of the stable refs in text, or None."""
+              majors = [v[0] for v in (version(m.group("ref")) for m in REF.finditer(text)) if v]
+              return min(majors) if majors else None
+
+
+          # Secrets 1.0.0 stopped declaring (a caller that passes one fails to start) and
+          # the App key it requires, by called workflow.
+          DROPPED_SECRETS = ("PROMOTE_TOKEN", "DEV_STANDARDS_DEPLOY_KEY", "BRANCH_PROTECTION_TOKEN")
+          REQUIRED_SECRETS = {
+              "automerge-dev.yml": "AUTOMERGE_APP_PRIVATE_KEY",
+              "automerge-main.yml": "AUTOMERGE_APP_PRIVATE_KEY",
+              "shared-promote-dev-to-stg.yml": "AUTOMERGE_APP_PRIVATE_KEY",
+              "shared-update-behind-prs.yml": "AUTOMERGE_APP_PRIVATE_KEY",
+              "shared-release-main-only.yml": "RELEASE_APP_PRIVATE_KEY",
+          }
+          USES = re.compile(r"^(?P<indent>\s*)uses:\s*lumina-w/engineering-standards/\.github/workflows/"
+                            r"(?P<name>[A-Za-z0-9._-]+)@")
+
+
+          def secret_ref(name):
+              # Built in two parts: Actions would expand a literal expression in this script.
+              return "$" + "{{ secrets." + name + " }}"
+
+
+          def indent_of(line):
+              return len(line) - len(line.lstrip())
+
+
+          def migrate_v1(text):
+              """Adapt the `secrets:` of every job that calls this repo to the 1.0.0 contract."""
+              lines = text.split("\n")
+              out, i = [], 0
+              while i < len(lines):
+                  match = USES.match(lines[i])
+                  if not match:
+                      out.append(lines[i])
+                      i += 1
+                      continue
+                  indent = match.group("indent")
+                  # The job's keys share the `uses:` indentation; it ends at the first
+                  # non-blank line indented less.
+                  end = i + 1
+                  while end < len(lines) and (not lines[end].strip() or indent_of(lines[end]) >= len(indent)):
+                      end += 1
+                  while end > i + 1 and not lines[end - 1].strip():
+                      end -= 1
+                  job = lines[i:end]
+                  needed = REQUIRED_SECRETS.get(match.group("name"))
+                  key = re.compile(rf"^{indent}secrets:\s*(?P<value>[^#]*?)\s*(#.*)?$")
+                  at = next((n for n, line in enumerate(job) if key.match(line)), None)
+                  if at is None:
+                      if needed:
+                          job[1:1] = [f"{indent}secrets:", f"{indent}  {needed}: {secret_ref(needed)}"]
+                  elif key.match(job[at]).group("value") != "inherit":
+                      stop = at + 1
+                      while stop < len(job) and (not job[stop].strip() or indent_of(job[stop]) > len(indent)):
+                          stop += 1
+                      entries = job[at + 1:stop]
+                      kept = [e for e in entries if not re.match(rf"^\s+({'|'.join(DROPPED_SECRETS)})\s*:", e)]
+                      child = next((e[:indent_of(e)] for e in kept if e.strip()), indent + "  ")
+                      if needed and not any(re.match(rf"^\s+{needed}\s*:", e) for e in kept):
+                          kept.append(f"{child}{needed}: {secret_ref(needed)}")
+                      if any(e.strip() for e in kept):
+                          job[at + 1:stop] = kept
+                      else:
+                          job[at:stop] = []
+                  out.extend(job)
+                  i = end
+              return "\n".join(out)
+
+
           def branch_name(tag):
               return BRANCH + tag.replace(".", "-")
 
@@ -174,7 +248,7 @@ jobs:
               full = f"{owner}/{repo}"
               base = "dev" if gh(f"repos/{full}/branches/dev", check=False) else "main"
               files = gh(f"repos/{full}/contents/.github/workflows?ref={base}", check=False) or []
-              changes, consumer = {}, False
+              changes, consumer, crosses_major = {}, False, False
               for entry in files:
                   if not entry["name"].endswith((".yml", ".yaml")):
                       continue
@@ -182,9 +256,17 @@ jobs:
                   text = base64.b64decode(blob["content"]).decode()
                   if REF.search(text):
                       consumer = True
+                  low = lowest_major(text)
+                  if low is not None and low < version(tag)[0]:
+                      crosses_major = True
                   new = upgrade(text, tag)
+                  if version(tag)[0] >= 1 and new != text:
+                      new = migrate_v1(new)
                   if new != text:
                       changes[entry["path"]] = (new, blob["sha"])
+              # Crossing a major version is breaking whatever the tag's own
+              # changelog section says: the PR waits for review.
+              breaking = breaking or crosses_major
               result = {"repo": repo, "base": base, "consumer": consumer, "files": len(changes),
                         "pr": "", "issue": "", "closed": []}
               if not consumer or dry_run:
