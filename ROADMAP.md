@@ -4,6 +4,74 @@ Pending work for this repo.
 
 ## Next
 
+### Finish the standard before any more per-repo adoption
+
+Owner decision (2026-12-06): no more per-repo migrations until the standards
+work is finished and can be implemented repo by repo against one checklist.
+The open adoption PRs (terracore-page #190, terracore-front #290,
+mikairo-page #37) and the pushed `docs/recopy-git-flow-v0-19-4` branches
+(blog-w, luminaw-page, luminaw-os-back, luminaw-os-front, okroot-back,
+okroot-front, okroot-page, terracore-docs) stay parked until then.
+
+Adoption audit of 2026-12-06 (about 16:45 UTC, from each repo's `dev`, or
+`main` for main-only repos; engineering-standards at 0.21.0, agent standard
+text of v0.19.4). Columns: agent standard copy byte-identical; `AGENTS.md`
+points to it; `CLAUDE.md` imports (A `@.agents/agent-standard.md`,
+M `@AGENTS.md`, G `@.claude/shared-git-flow.md`); version in the
+`.claude/shared-git-flow.md` header (`nover`: old copy without header);
+layer 1 (`@lumina-w/dev-standards` in `package.json`); layer 2 (claude-hooks
+in `.claude/settings.json`); workflow files still calling
+`lumina-w/agents/...@v4`; Dockerfile, compose and devcontainer.
+
+| Repo | Agent std | AGENTS ptr | Imports | Git flow | L1 | L2 | `@v4` | Container |
+|---|---|---|---|---|---|---|---|---|
+| blog-w | yes | yes | A G | v0.18.1 | no | no | 0 | no/no/no |
+| luminaw-page | yes | yes | A G | v0.18.1 | no | no | 0 | no/no/no |
+| luminaw-os-back | yes | yes | A G | v0.18.1 | no | no | 0 | yes/deploy only/no |
+| luminaw-os-front | yes | yes | A G | v0.18.1 | no | no | 0 | no/no/no |
+| luminaw-docs | yes | yes | A M | missing | no | no | 0 | no/no/no |
+| okroot-back | yes | yes | A G | v0.18.1 | no | no | 0 | yes/yes/yes |
+| okroot-front | yes | yes | A G | v0.18.1 | no | no | 0 | yes/no/no |
+| okroot-page | yes | yes | A G | v0.18.1 | no | no | 0 | no/no/no |
+| okroot-docs | yes | yes | A M | missing | no | no | 0 | no/no/no |
+| terracore-docs | yes | yes | A G | v0.18.1 | no | no | 0 | no/no/no |
+| terracore-page | no (#190) | no `AGENTS.md` | G | nover | no | no | 0 | no/no/no |
+| terracore-front | no (#290) | no `AGENTS.md` | G | nover | no | no | 0 | yes/no/no |
+| mikairo-page | no (#37) | no pointer | G | nover | no | no | 0 | no/no/no |
+| terracore-back | no | no `AGENTS.md` | G | nover | yes | no | 11 | in `backend/`, no devcontainer |
+| mikairo-back | no | no pointer | G | v0.6.2 | no | no | 11 | in `backend/`, no devcontainer |
+| mikairo-front | no | no pointer | G | v0.6.2 | no | no | 11 | yes/yes/no |
+| mikairo-docs | no | no pointer | G | nover | no | no | 7 | no/no/no |
+| agents, wavival-coding-config, w-ui, mikairo-ui, `.github` | n/a | none (agents: no pointer) | none | none | no | no | 0 | no |
+
+Every flow repo has `automerge-dev.yml` and `validate-pr-base.yml`. Of the
+main-only repos, w-ui, mikairo-ui and `.github` have no `automerge.yml`.
+
+What the audit shows:
+
+1. No repo is fully on the standard. The 10 "adopted" repos carry only the
+   prose layer (agent standard and git flow text); none has layer 1 or
+   layer 2, and only okroot-back meets the container standard.
+2. Git flow copies drift: the 8 repos on v0.18.1 miss the v0.19.x
+   stg/main merge-by-any-path paragraph; terracore-back/front/page and
+   mikairo-docs/page have header-less copies, mikairo-back/front are on
+   v0.6.2, and luminaw-docs and okroot-docs have none.
+3. Layer 1 is only in terracore-back; layer 2 is in no repo.
+4. Most repos cannot develop in a container, which the agent standard asks
+   agents to do: only okroot-back has a devcontainer.
+
+Decisions needed before rollout reopens:
+
+- Install path of layer 1 for repos without a root `package.json` (Python,
+  `backend/` subfolder); layer 2 depends on it.
+- Whether docs repos carry the git flow copy, and one import set for them
+  (today A M in luminaw-docs and okroot-docs, A G in terracore-docs).
+- Whether main-only repos carry the agent standard and `AGENTS.md`, and
+  whether w-ui, mikairo-ui and `.github` get `automerge.yml`.
+- A per-repo "definition of adopted" checklist: text copies, layer 1,
+  layer 2, workflows from this repo, container. Then one adoption PR per repo
+  against it.
+
 ### Finish moving the callers off `lumina-w/agents`
 
 The shared CI/CD and flow workflows, `repo-sync.yml` and the `start-postgres`

@@ -16,6 +16,10 @@
 #    workflows. The dev agent of lumina-w/agents picks it up and applies the
 #    new features as they fit that repo, in a PR to dev. A repo without the dev
 #    agent caller (.github/workflows/claude.yml) keeps the issue for a person.
+# 3. Global instructions: it sends the `engineering-standards-release`
+#    repository_dispatch event to wavival-coding-config, whose
+#    sync-instructions.yml copies docs/claude-instructions.md into its
+#    claude/CLAUDE.md right away instead of at its next daily run.
 #
 # Everything is done through the GitHub API with a lumina-w-release GitHub App
 # token (contents, pull requests, issues and workflows: write); nothing is
@@ -278,3 +282,13 @@ jobs:
                                     f"| {r['files']} | {r['pr']} | {r['issue']} | {' '.join(r['closed'])} |\n")
               if failures:
                   raise SystemExit(f"Failed repos: {', '.join(failures)}")
+
+      - name: Ask wavival-coding-config to sync the global instructions
+        if: ${{ !cancelled() && !inputs.dry-run }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          OWNER: ${{ github.repository_owner }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh api "repos/$OWNER/wavival-coding-config/dispatches" -X POST \
+            -f event_type=engineering-standards-release -f "client_payload[tag]=$TAG"

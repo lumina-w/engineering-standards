@@ -322,6 +322,12 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('dev-agent.yml@v4', result)
         self.assertEqual(upgrade(result, 'v0.18.0'), result)
 
+    def test_propagate_release_asks_wavival_coding_config_to_sync(self):
+        workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()
+        self.assertIn('repos/$OWNER/wavival-coding-config/dispatches', workflow)
+        self.assertIn('event_type=engineering-standards-release', workflow)
+        self.assertIn("!inputs.dry-run", workflow)
+
     def test_propagate_release_supersedes_only_older_upgrade_branches(self):
         functions = self._propagate_functions()
         superseded, branch_name = functions['superseded'], functions['branch_name']
