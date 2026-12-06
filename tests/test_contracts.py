@@ -352,6 +352,19 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('--no-deps --disable-pip --strict', workflow)
         self.assertIn('pip-audit --requirement "$REQUIREMENTS_FILE" --strict --progress-spinner off', workflow)
 
+    def test_dast_refuses_active_scan_without_non_production(self):
+        workflow = (ROOT / '.github/workflows/shared-dast-zap.yml').read_text()
+        self.assertIn('non-production:', workflow)
+        self.assertIn('[[ "$NON_PRODUCTION" == "true" ]]', workflow)
+        self.assertIn("if: inputs.mode == 'full'", workflow)
+        # Third-party actions are pinned by commit, not by a movable tag.
+        for action in ('zaproxy/action-baseline@', 'zaproxy/action-full-scan@'):
+            ref = workflow.split(action, 1)[1].split()[0]
+            self.assertRegex(ref, r'^[0-9a-f]{40}$', action)
+        # The bypass secret reaches the scan only through env and validation.
+        self.assertNotIn('${{ secrets.DAST_BYPASS_HEADER }}\n          run', workflow)
+        self.assertIn('BYPASS: ${{ secrets.DAST_BYPASS_HEADER }}', workflow)
+
     def test_standards_clones_need_no_ssh_key(self):
         for name in ('shared-commitlint.yml', 'shared-pr-title.yml', 'shared-validate-pr-base.yml'):
             workflow = (ROOT / '.github/workflows' / name).read_text()

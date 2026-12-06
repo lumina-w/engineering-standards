@@ -37,6 +37,7 @@ repo (see [Repo sync](#repo-sync)).
 | `shared-security-audit-python.yml` | `pip-audit` (blocking by default) and `bandit` (informational by default). | In use by 1 repo |
 | `shared-ci-django.yml` | Django backend CI: ruff/black lint, pytest against a throwaway PostgreSQL, migration check, Docker build. | New, not yet called by any repo |
 | `shared-gitleaks.yml` | Secret scan of the PR diff or the pushed commits. | In use by 2 repos |
+| `shared-dast-zap.yml` | OWASP ZAP DAST of a deployed URL: `mode: baseline` (passive) or `mode: full` (active, refused unless `non-production: true`), optional Cloudflare bypass header, findings in an issue. | New, not yet called by any repo |
 | `shared-cd-docker-publish.yml` | Builds a Docker image, scans it with Trivy, pushes it to GHCR and optionally sends a `repository_dispatch`. | In use by 2 repos |
 | `shared-ci-astro.yml` | Astro/pnpm CI: format/lint/typecheck/unit tests, build with a dist size warning, Playwright E2E. | New, not yet called by any repo |
 | `shared-lighthouse.yml` | Lighthouse CI (performance, accessibility, SEO) for pnpm projects. | New, not yet called by any repo |
@@ -72,6 +73,7 @@ okroot-back, okroot-front, okroot-page, blog-w and luminaw-page.
 | `shared-security-audit-python.yml` | terracore-back (`security.yml`) |
 | `shared-gitleaks.yml` | terracore-back (`ci.yml`), terracore-front (`ci.yml`, on the self-hosted runner `["self-hosted", "build", "terracore-front"]`) |
 | `shared-cd-docker-publish.yml` | okroot-back (`cd-staging.yml`, `cd-production.yml`), okroot-front (`docker-build-push.yml`) |
+| `shared-dast-zap.yml` | none yet |
 | `shared-release.yml` | none yet (`release.yml`, `workflow_dispatch`; blog-w is the first to adopt it) |
 
 Exceptions to `@v4` and to `ubuntu-latest` in the table above:
@@ -198,6 +200,7 @@ takes the image runner through `runner-label`.
 | `shared-security-audit-node.yml` | none | | |
 | `shared-security-audit-python.yml` | none | | |
 | `shared-gitleaks.yml` | `GITLEAKS_LICENSE` | no in the schema, needed in practice | The action requires it for organization repos. It must also exist in the Dependabot secret store |
+| `shared-dast-zap.yml` | `DAST_BYPASS_HEADER` | no, but needed behind Cloudflare | Organization secret. Sent as `X-Lumina-Security-Scan`; each zone's WAF skip rule matches it, so rate limits and Bot Fight Mode let the scanner through |
 | `shared-cd-docker-publish.yml` | `BUILD_ARGS` | no | Secret build args, `KEY=value` per line |
 | | `DISPATCH_TOKEN` | no (yes when dispatching to another repo) | Token for the `repository_dispatch` |
 | `shared-ci-astro.yml` | none | | |

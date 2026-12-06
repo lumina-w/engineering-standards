@@ -136,7 +136,9 @@ or release until it is fixed or covered by an approved exception.
 - Least privilege everywhere; credentials are separate per environment and
   per automation, kept in a secret manager, and never appear in logs or
   documentation.
-- Dependencies, code, committed secrets and images are scanned; a finding is
+- Dependencies, code, committed secrets, images and deployed surfaces are
+  scanned as the [Security Testing Standard](security-testing-standard.md)
+  defines (SAST and DAST by repository type); a finding is
   assessed by exposure, exploitability and affected environment, not by the
   package's presence alone.
 - Vulnerability targets, measured from identification and confirmed

@@ -21,6 +21,9 @@ approves exceptions. These standards define their subjects in detail:
   its OpenAPI reference.
 - [React Design System Standard](react-design-system-standard.md): the
   `@lumina-w/*-ui` libraries, their version matrix and publication.
+- [Security Testing Standard](security-testing-standard.md): SAST and DAST
+  by repository type, the manual permission review before a release, and how
+  findings are handled.
 - [Workflow catalog](workflow-catalog.md): the reusable workflows, with the
   status of each against these standards.
 

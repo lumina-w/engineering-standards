@@ -39,6 +39,7 @@ whether it already meets the standards it serves.
 | `shared-gitleaks.yml` | Secret scanning | released |
 | `shared-security-audit-node.yml`, `shared-security-audit-python.yml` | Dependency audits | released |
 | `shared-codeql.yml` | Code analysis | released |
+| `shared-dast-zap.yml` | DAST with OWASP ZAP: passive baseline or active full scan, refuses an active scan without `non-production: true` ([Security Testing Standard](security-testing-standard.md)) | released: not yet called by any repo |
 | `shared-cd-docker-publish.yml` | Builds the `runtime` image with the layer cache, scans it with Trivy (fails on fixable `CRITICAL` and `HIGH`, exceptions in `.trivyignore` with an expiry), pushes it to GHCR and returns its digest | released |
 | `shared-lighthouse.yml` | Performance budget | released |
 | `shared-release-main-only.yml` | Releases a main-only repo on every merge to `main`: computes the version from the merged PR titles, creates the tag and the GitHub release, optionally moves the major tag (`lumina-w/agents`), and opens the `chore(release)` pull request with the changelog and the version file through the `lumina-w-release` GitHub App, with auto-merge | released |

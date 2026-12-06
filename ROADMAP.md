@@ -4,6 +4,25 @@ Pending work for this repo.
 
 ## Next
 
+### Adopt the security testing standard in every repository
+
+`docs/engineering-standard/security-testing-standard.md` (0.32.0) defines
+SAST and DAST by repository type. Adopt it per repository against
+`docs/adoption-checklist.md`, with the other standards.
+
+- Owner, before any DAST run: create the organization secret
+  `DAST_BYPASS_HEADER` and a WAF custom rule in each Cloudflare zone
+  (`terracoreapp.co`, `okroot.co`, `mikairo.co`, `luminaw.co`) that skips
+  rate limiting and Bot Fight Mode for `X-Lumina-Security-Scan` with that
+  value.
+- SAST gaps on 2026-12-06 (from each backend's `dev`): okroot-back runs only
+  gitleaks; mikairo-back has no CodeQL; no repo schedules a weekly run of every
+  SAST check.
+- DAST: no repository runs it. Apps with staging (TerraCore, OKroot) get both
+  scans against staging; Mi Kairo and Lúmina OS have no staging, so only the
+  passive scan against production until they do.
+- Authenticated DAST (scanning behind the login) is not covered yet.
+
 ### Finish the standard before any more per-repo adoption
 
 Owner decision (2026-12-06): no more per-repo migrations until the standards

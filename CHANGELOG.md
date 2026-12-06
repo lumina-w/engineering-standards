@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.32.0 (2026-12-06)
+
+- New `docs/engineering-standard/security-testing-standard.md`, approved by the owner: SAST and DAST by repository type (app, page, docs, library), the manual permission review before an app's `stg` to `main` promotion, and how findings are triaged and fixed. Section 6 of the Engineering Standard points to it.
+- New `shared-dast-zap.yml`: OWASP ZAP against a deployed https URL, `mode: baseline` (passive, pages, docs and apps) or `mode: full` (active, apps, staging only: refused unless `non-production: true`). With the optional `DAST_BYPASS_HEADER` secret every request carries `X-Lumina-Security-Scan`, which each Cloudflare zone's WAF skip rule matches. Third-party ZAP actions pinned by commit. Informational by default; findings go to the job summary, an artifact and one issue per target.
+
+### Adoption
+
+1. Call the SAST workflows the repository's type needs (security testing standard, section 2), with a weekly schedule besides the PR triggers.
+2. Apps: call `shared-dast-zap.yml` with `mode: baseline` after each staging deploy and `mode: full` plus `non-production: true` weekly against staging. Pages and docs: `mode: baseline` after each deploy and weekly against the published site. Pass `DAST_BYPASS_HEADER: ${{ secrets.DAST_BYPASS_HEADER }}`.
+3. Before the first DAST run, the owner creates the organization secret `DAST_BYPASS_HEADER` and, in every Cloudflare zone, a WAF custom rule that skips rate limiting and Bot Fight Mode when that header carries that value.
+
 ## 0.31.0 (2026-12-06)
 
 Owner decisions of 2026-12-06 on how the standard applies before per-repo adoption reopens (ROADMAP, "Finish the standard before any more per-repo adoption"):
