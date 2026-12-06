@@ -531,6 +531,51 @@ class StandardsTests(unittest.TestCase):
         self.assertEqual(decide('BLOCKED', 'FAILURE', 'MERGEABLE'), 'wait')
         self.assertEqual(decide('DIRTY', 'SUCCESS', 'CONFLICTING'), 'wait')
 
+    def test_no_parent_paths_flags_paths_and_relative_imports(self):
+        workflow = (ROOT / '.github/workflows/shared-no-parent-paths.yml').read_text()
+        script = '\n'.join(line[10:] for line in workflow.split('run: |\n', 1)[1].splitlines())
+        up = '..' + '/'
+        files = {
+            'docs/a.md': f'See [x]({up}b.md).\n',
+            'docs/ok.md': 'See [x](/docs/b.md) and gh api .../pulls/N/merge.\n',
+            'src/a.ts': "import { b } from './b';\n",
+            'src/ok.ts': "import { b } from '@/b';\nconst u = new URL('./x', import.meta.url);\n",
+            'src/s.css': "@import './tokens.css';\n",
+            'app/m.py': 'from .models import X\n',
+            'app/ok.py': 'from app.models import X\n',
+            'setup.sh': f'up="{up}$up" # allow-parent-path\n',
+            'CHANGELOG.md': f'- moved from {up}x\n',
+            'package-lock.json': f'"{up}x"\n',
+            'gen/out.js': f"import x from '{up}x';\n",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name, text in files.items():
+                (tmp / name).parent.mkdir(parents=True, exist_ok=True)
+                (tmp / name).write_text(text)
+            (tmp / 'link').symlink_to('/etc/hostname')
+            subprocess.run(['git', 'init', '-q'], cwd=tmp, check=True)
+            subprocess.run(['git', 'add', '-A'], cwd=tmp, check=True)
+            env = dict(os.environ, EXCLUDE='^gen/', GITHUB_STEP_SUMMARY=str(tmp / 'summary'))
+            run = subprocess.run(['bash', '-c', script], cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+            flagged = {line.split('file=')[1].split(',')[0] for line in run.stdout.splitlines()
+                       if line.startswith('::error')}
+            self.assertEqual(flagged, {'docs/a.md', 'src/a.ts', 'src/s.css', 'app/m.py'})
+            self.assertIn('4 violation(s)', run.stdout)
+            for name in ('docs/a.md', 'src/a.ts', 'src/s.css', 'app/m.py'):
+                os.remove(tmp / name)
+            subprocess.run(['git', 'add', '-A'], cwd=tmp, check=True)
+            clean = subprocess.run(['bash', '-c', script], cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+
+    def test_this_repo_follows_the_path_standard(self):
+        workflow = (ROOT / '.github/workflows/shared-no-parent-paths.yml').read_text()
+        script = '\n'.join(line[10:] for line in workflow.split('run: |\n', 1)[1].splitlines())
+        run = subprocess.run(['bash', '-c', script], cwd=ROOT, capture_output=True, text=True,
+                             env=dict(os.environ, EXCLUDE='', GITHUB_STEP_SUMMARY=os.devnull))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
     def test_main_only_release_computes_the_version(self):
         workflow = (ROOT / '.github/workflows/shared-release-main-only.yml').read_text()
         block = workflow.split('id: compute', 1)[1].split('run: |\n', 1)[1]
@@ -804,7 +849,7 @@ printf '%s|%s' "${{ACTIONS_RUNNER_INPUT_JITCONFIG-unset}}" "${{RUNNER_JITCONFIG-
         self.assertIn('Environment=KIND=build', install)
         self.assertIn('slots=4 memory=512m cpus=0.5', install)
         image = (ROOT / 'runners/image-runner/install.sh').read_text()
-        self.assertIn('install -m 0755 "$here/../listener.sh" /opt/image-runner/listener.sh', image)
+        self.assertIn('install -m 0755 "${here%/*}/listener.sh" /opt/image-runner/listener.sh', image)
         self.assertIn('Environment=KIND=image', image)
         self.assertIn('slots=2 memory=4g cpus=2', image)
 

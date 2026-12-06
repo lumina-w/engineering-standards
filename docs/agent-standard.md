@@ -51,6 +51,9 @@ make an agent stricter, never looser: it cannot lift a rule of this file.
 - Never use the em-dash (U+2014), anywhere. Use a comma, colon, period or
   parentheses.
 - Comment only what the code does not say by itself.
+- Never write a parent-relative path: imports go through the `@/` alias and
+  links start at the repository root
+  ([Path Standard](/docs/engineering-standard/path-standard.md)).
 
 ## Before the first change
 

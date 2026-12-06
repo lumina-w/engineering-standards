@@ -79,6 +79,9 @@ verification steps. Read both before changing a rule.
 - `setup.sh` must stay idempotent and must not replace hooks it did not
   create.
 - Scripts target bash and must keep working standalone. Layer 2 needs `jq`.
+- No parent-relative paths, here or in the starters
+  (`docs/engineering-standard/path-standard.md`); CI runs
+  `shared-no-parent-paths.yml` on this repo too.
 - A rule, installer or adoption change updates `README.md` in the same PR.
 
 ## Verifying

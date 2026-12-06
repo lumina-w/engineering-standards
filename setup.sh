@@ -92,7 +92,9 @@ link_target() {
   esac
   local IFS=/
   for part in $dir; do
-    if [ -n "$part" ] && [ "$part" != . ]; then up="../$up"; fi
+    # A relative symlink target climbs out of the link's directory: the one
+    # place the path standard allows two dots (allow-parent-path).
+    if [ -n "$part" ] && [ "$part" != . ]; then up="../$up"; fi # allow-parent-path
   done
   printf '%s%s' "$up" "$target"
 }

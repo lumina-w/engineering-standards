@@ -9,7 +9,7 @@ this standard sets how findings are produced.
 Every scan is a reusable workflow of this repository. A repository never
 writes its own scanner job: it calls the shared workflow, pinned to a release
 of engineering-standards, like every other shared workflow
-([`docs/shared-workflows.md`](../shared-workflows.md)).
+([`docs/shared-workflows.md`](/docs/shared-workflows.md)).
 
 ## 1. Repository types
 
@@ -94,5 +94,5 @@ reviewed). A finding is filed like any other.
 A repository adopts this standard by calling every workflow its type needs
 (sections 2 and 3), with the triggers above, and by adding its ZAP rules file
 (`.zap/rules.tsv`) when it needs to ignore a reviewed rule. Adoption is per
-repository, against [`docs/adoption-checklist.md`](../adoption-checklist.md),
+repository, against [`docs/adoption-checklist.md`](/docs/adoption-checklist.md),
 and its state is tracked in `ROADMAP.md`.
