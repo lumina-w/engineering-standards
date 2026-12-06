@@ -163,7 +163,6 @@ The first tag is `v0.2.0`; `0.1.0` was never tagged.
 
 ## Access
 
-The repo is private. CI in each consumer installs it with a read-only deploy
-key (`DEV_STANDARDS_DEPLOY_KEY`), one per consumer repo. Adding a consumer
-means adding its public key as a deploy key here, without write access. See
-the README section "Access: the repo is private".
+The repo is public: consumers install it with no credential, and CI reads it
+over anonymous HTTPS. No deploy key is needed for a new consumer. See the
+README section "Access: the repo is public".

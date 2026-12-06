@@ -293,23 +293,22 @@ and applies to the reusable workflows in `.github/workflows/`; its
 licensing and per-repo governance-file sections were never flow policy and
 belong wherever each repo keeps its own docs.
 
-## Access: the repo is private
+## Access: the repo is public
 
-Installing the package means cloning this private repo over SSH: the
-consumer's `package-lock.json` resolves it as
-`git+ssh://git@github.com/lumina-w/engineering-standards.git#<commit>`.
+The repo has been public since 2026-12-04, so installing the package needs no
+credential. A consumer's `package-lock.json` may still resolve it as
+`git+ssh://git@github.com/lumina-w/engineering-standards.git#<commit>`; npm
+fetches a public GitHub dependency over HTTPS anyway (checked with SSH
+disabled and no key on 2026-12-06).
 
-- **On a developer machine:** an SSH key on a GitHub account that can read
-  `lumina-w/engineering-standards`.
-- **In CI:** a read-only deploy key per consumer repo. The public key is added
-  to `lumina-w/engineering-standards` as a deploy key without write access; the
-  private key is stored in the consumer repo as the `DEV_STANDARDS_DEPLOY_KEY`
-  secret. The shared workflows load it with `webfactory/ssh-agent` before
-  `npm ci`.
-- **Dependency bots:** Renovate PRs run with the normal Actions secrets. While
-  a repo still has Dependabot, its runs only see the Dependabot secret store,
-  so `DEV_STANDARDS_DEPLOY_KEY` has to exist there too, or Dependabot PRs fail
-  to install the package.
+- **No deploy key.** Since 0.27.0 no shared workflow reads
+  `DEV_STANDARDS_DEPLOY_KEY`; the secret is still declared so callers that
+  pass it keep working, and it can be deleted from every repo, together with
+  the deploy keys of this repo. On 2026-12-06 that secret stopped
+  authenticating in every consumer at the moment the owner's personal GitHub
+  SSH key was deleted, so it held that key, not a read-only deploy key.
+- **If this repo goes private again,** CI must read it with a GitHub App
+  installation token (read-only contents), never with a personal key.
 
 ## Installing it in a product repo
 
@@ -390,11 +389,9 @@ From the product repo root, on a branch created from `dev`:
    ```yaml
    jobs:
      commitlint:
-       uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@v0.12.0
+       uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@v0.27.0
        with:
          install-dependencies: true
-       secrets:
-         DEV_STANDARDS_DEPLOY_KEY: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}
    ```
 
    `shared-pr-title.yml` takes the same `install-dependencies` input and
@@ -509,8 +506,8 @@ layer 2 Claude Code hooks yet: that needs this package installed first.
   ([`ROADMAP.md`](ROADMAP.md)).
 - **How CI gets the rules.** The shared commitlint workflows read the
   consumer repo's own `.commitlintrc.json`. With `install-dependencies: true`
-  they first run `npm ci` in the consumer repo, loading
-  `DEV_STANDARDS_DEPLOY_KEY`, so that a config extending
+  they first run `npm ci` in the consumer repo (no key: the repo is public),
+  so that a config extending
   `@lumina-w/dev-standards/commitlint` resolves; only terracore-back does
   this. With `dev-standards-ref: vX.Y.Z` they clone this repo at that tag
   into a scratch install instead, over anonymous HTTPS (no key), so the consumer needs only the one-line

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.0 (2026-12-06)
+
+- `shared-commitlint.yml` and `shared-pr-title.yml` with `install-dependencies: true` no longer load `DEV_STANDARDS_DEPLOY_KEY` into an SSH agent (`webfactory/ssh-agent`) before `npm ci`: npm fetches a `git+ssh` dependency on this public repo over HTTPS with no key (checked with SSH disabled). The secret is still declared (also in `shared-validate-pr-base.yml`) so callers that pass it keep working, but no workflow reads it. On 2026-12-06 it stopped authenticating in every consumer when the owner deleted their personal GitHub SSH key, so it held that key and not a read-only deploy key.
+- Docs: README "Access" now says the repo is public and needs no key, and that a private repo would need a GitHub App token, never a personal key. `CONTRIBUTING.md` and `docs/shared-workflows.md` match.
+
+### Adoption
+
+Remove `DEV_STANDARDS_DEPLOY_KEY` from the caller's `secrets:` of the shared commitlint, PR title and validate-base workflows. The owner then deletes the `DEV_STANDARDS_DEPLOY_KEY` secret from the repo (and from its Dependabot secrets, if any).
+
 ## 0.26.0 (2026-12-06)
 
 - `repo-sync.yml` mints its token from the `lumina-w-repo-sync` GitHub App (organization variable `REPO_SYNC_APP_CLIENT_ID`, secret `REPO_SYNC_APP_PRIVATE_KEY`) instead of `BRANCH_PROTECTION_TOKEN`, the owner's token, whose shared API quota made repo-sync fail on 2026-12-05 and 2026-12-06. Until both App credentials exist it falls back to `BRANCH_PROTECTION_TOKEN` with a warning, so nothing breaks while the owner adds them.
