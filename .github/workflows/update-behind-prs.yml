@@ -1,0 +1,21 @@
+# Keeps the open PRs into main up to date with it (shared-update-behind-prs.yml).
+name: Update behind PRs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: update-behind-prs-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    uses: ./.github/workflows/shared-update-behind-prs.yml
+    secrets:
+      AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}

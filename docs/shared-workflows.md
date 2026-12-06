@@ -23,6 +23,7 @@ repo (see [Repo sync](#repo-sync)).
 | `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). |
 | `automerge-main.yml` | Arms merge-commit auto-merge on every ready PR into `main` of a main-only repo (no `dev` branch), not forks, not dependency bots; refuses to arm in a flow repo or when `main` has no required checks. |
 | `shared-release-main-only.yml` | Releases a main-only repo on every push to `main`: computes the next version from the titles of the PRs merged since the last `vX.Y.Z` tag, creates the tag and the GitHub release, and optionally moves the major tag. |
+| `shared-update-behind-prs.yml` | Updates every open PR that is behind its base after each push to it, and a PR when it is opened, as `lumina-w-automerge`; skips drafts, forks and `no-auto-update`. |
 | `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. |
 | `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. |
 | `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). |
@@ -133,6 +134,7 @@ takes the image runner through `runner-label`.
 |---|---|---|---|
 | `automerge-dev.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | yes (since 1.0.0) | Key of the `lumina-w-automerge` App (client id in the organization variable `AUTOMERGE_APP_CLIENT_ID`). Arms auto-merge as that App, which `dev`'s `push_allowlist` admits; the resulting push to `dev` triggers the repo's workflows |
 | `automerge-main.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | yes (since 1.0.0) | Same, for main-only `main` |
+| `shared-update-behind-prs.yml` | `AUTOMERGE_APP_PRIVATE_KEY` | yes (since 0.36.0) | Updates the PR branches as the `lumina-w-automerge` App, so the new commit triggers the PR's checks (a workflow token push would not) |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
 | `shared-commitlint.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | With the organization variable `STANDARDS_READ_APP_CLIENT_ID`, mints a read-only token for this repository and reads it through that token (since 0.28.0) |
 | `shared-pr-title.yml` | `STANDARDS_READ_APP_PRIVATE_KEY` | no, until this repo is private | Same |
@@ -230,6 +232,42 @@ in `version-file` (and in `package-lock.json` next to a `package.json`). It is
 opened with the same `lumina-w-release` App token. The PR's title is a `chore`, so its merge
 releases nothing. Inputs: `changelog-file` (`'CHANGELOG.md'`, empty skips),
 `version-file` (`'package.json'`, empty skips). Output: `release-pr`.
+
+### `shared-update-behind-prs.yml`
+
+Branch protection requires a PR to be up to date with its base before it
+merges, so every merge leaves the other open PRs `BEHIND` and their auto-merge
+waits. This workflow presses "Update branch" for them: on `push` to the base
+it updates every open PR into it that is behind, and on `pull_request`
+(`opened`, `reopened`, `ready_for_review`) it updates that PR. It merges the
+base into the PR branch as the `lumina-w-automerge` App, so the new commit
+triggers the PR's checks and the armed auto-merge carries on. Drafts, fork
+PRs and PRs labelled `no-auto-update` are skipped; a conflict is left for a
+person, with a warning and a row in the run summary. Input: `runner-label`
+(`''`). Caller (`main` instead of `dev` in a main-only repo):
+
+```yaml
+name: Update behind PRs
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+    types: [opened, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: update-behind-prs-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    uses: lumina-w/engineering-standards/.github/workflows/shared-update-behind-prs.yml@vX.Y.Z
+    secrets:
+      AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+```
 
 ### `delete-merged-branches.yml`
 

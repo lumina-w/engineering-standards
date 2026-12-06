@@ -544,6 +544,50 @@ class StandardsTests(unittest.TestCase):
         self.assertEqual(decide('BLOCKED', 'PENDING', 'MERGEABLE'), 'wait')
         self.assertEqual(decide('BLOCKED', 'FAILURE', 'MERGEABLE'), 'wait')
         self.assertEqual(decide('DIRTY', 'SUCCESS', 'CONFLICTING'), 'wait')
+    def test_update_behind_prs_updates_only_eligible_behind_prs(self):
+        workflow = (ROOT / '.github/workflows/shared-update-behind-prs.yml').read_text()
+        script = workflow.split('run: |\n', 1)[1]
+        script = '\n'.join(line[10:] for line in script.splitlines())
+        prs = [
+            {'number': 1, 'isDraft': False, 'isCrossRepository': False, 'headRefName': 'feature/a', 'labels': []},
+            {'number': 2, 'isDraft': False, 'isCrossRepository': False, 'headRefName': 'feature/b', 'labels': []},
+            {'number': 3, 'isDraft': True, 'isCrossRepository': False, 'headRefName': 'feature/c', 'labels': []},
+            {'number': 4, 'isDraft': False, 'isCrossRepository': True, 'headRefName': 'feature/d', 'labels': []},
+            {'number': 5, 'isDraft': False, 'isCrossRepository': False, 'headRefName': 'feature/e',
+             'labels': [{'name': 'no-auto-update'}]},
+            {'number': 6, 'isDraft': False, 'isCrossRepository': False, 'headRefName': 'fix/x y', 'labels': []},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / 'prs.json').write_text(json.dumps(prs))
+            gh = tmp / 'gh'
+            gh.write_text(
+                '#!/usr/bin/env bash\n'
+                'echo "$*" >> "$LOG"\n'
+                'case "$*" in\n'
+                '  "pr list"*) cat "$PRS" ;;\n'
+                '  *compare/dev...feature%2Fa*) echo 3 ;;\n'
+                '  *compare/dev...fix%2Fx%20y*) echo 1 ;;\n'
+                '  *compare/*) echo 0 ;;\n'
+                '  *pulls/6/update-branch*) echo "merge conflict" >&2; exit 1 ;;\n'
+                'esac\n')
+            gh.chmod(0o755)
+            env = dict(os.environ, PATH=f'{tmp}:{os.environ["PATH"]}', LOG=str(tmp / 'log'),
+                       PRS=str(tmp / 'prs.json'), GITHUB_STEP_SUMMARY=str(tmp / 'summary'),
+                       GH_REPO='lumina-w/x', EVENT='push', PUSHED_BRANCH='dev', PR_NUMBER='', PR_BASE='')
+            run = subprocess.run(['bash', '-c', script], env=env, capture_output=True, text=True, cwd=tmp)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            log = (tmp / 'log').read_text()
+            self.assertIn('-X PUT repos/lumina-w/x/pulls/1/update-branch', log)
+            self.assertNotIn('pulls/2/update-branch', log)
+            for skipped in ('feature%2Fc', 'feature%2Fd', 'feature%2Fe'):
+                self.assertNotIn(skipped, log)
+            self.assertIn('pulls/6/update-branch', log)
+            summary = (tmp / 'summary').read_text()
+            self.assertIn('| #1 | updated (3 behind) |', summary)
+            self.assertIn('| #2 | up to date |', summary)
+            self.assertIn('| #6 | not updated: merge conflict', summary)
+            self.assertIn('could not be updated', run.stdout)
 
     def test_no_parent_paths_flags_paths_and_relative_imports(self):
         workflow = (ROOT / '.github/workflows/shared-no-parent-paths.yml').read_text()
