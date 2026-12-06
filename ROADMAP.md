@@ -251,7 +251,15 @@ it, never the standard to match the hosts. State on 2026-12-05:
 ### Make engineering-standards private
 
 The owner plans to make this repo private again. Today every consumer reads it
-anonymously, so the switch breaks them unless these are ready first:
+anonymously, so the switch breaks them unless these are ready first.
+
+**Blocker: public consumers.** GitHub does not let a public repository call a
+reusable workflow stored in a private one, and every consumer has been public
+since 2026-12-04 (`uses: lumina-w/engineering-standards/.github/workflows/...`).
+This repo can only go private after, or together with, every consumer; private
+consumers spend paid Actions minutes, so their jobs need the self-hosted
+runners first. Owner decision pending: all repositories private, or this one
+stays public.
 
 1. **A read-only App.** A GitHub App with `contents: read` only, installed on
    this repository only (suggested name `lumina-w-standards-read`). The
@@ -272,10 +280,17 @@ anonymously, so the switch breaks them unless these are ready first:
    `docs/claude-instructions.md` from `raw.githubusercontent.com` without a
    token; they need the App token (`sync-instructions.yml` already mints
    one for its PR).
-6. **Agents and developer machines.** The `luminaw-agents` App is installed
+6. **pnpm and Docker installs.** luminaw-os-front (and any pnpm consumer)
+   depends on `"@lumina-w/dev-standards": "github:lumina-w/engineering-standards#<tag>"`,
+   which pnpm downloads as a public codeload tarball, in CI and in the
+   Docker build's dependency stage, with no credential; luminaw-os-back's
+   local install does the same. The `insteadOf` rewrite does not cover a
+   tarball download: these need an authenticated registry or tarball URL
+   (CI token, a Docker build secret) or to drop the dependency.
+7. **Agents and developer machines.** The `luminaw-agents` App is installed
    on all repositories, so agent sessions keep reading it; any other machine
    needs its own access.
-7. **Then** delete the deploy key `dev-standards-ci-read-access` and switch
+8. **Then** delete the deploy key `dev-standards-ci-read-access` and switch
    the visibility.
 
 ### Keep every merge with the owner and the auto-merge workflows
