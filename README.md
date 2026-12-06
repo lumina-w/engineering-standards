@@ -416,6 +416,28 @@ From the product repo root, on a branch created from `dev`:
    `shared-pr-title.yml` takes the same `install-dependencies` input and
    secret. Create the deploy key first (see [Access](#access-the-repo-is-private)).
 
+### Repos without a root `package.json` (devcontainer install)
+
+Owner decision of 2026-12-06: a repository with no root `package.json`
+(Python, or code under `backend/`) does not add one just for the hooks. Its
+dev container installs them:
+
+1. Copy `templates/devcontainer/install-standards.sh` to
+   `.devcontainer/install-standards.sh` and set `STANDARDS_REF` to the release
+   the repo uses.
+2. In `.devcontainer/devcontainer.json`:
+   `"postCreateCommand": "bash .devcontainer/install-standards.sh"`.
+3. Add `.lumina/` and the three `.claude/hooks/guard_*.sh` symlinks of step 4
+   to `.gitignore`, and commit `.claude/settings.json` (step 5).
+
+The script clones the pinned tag into `.lumina/engineering-standards`, inside
+the repository, and runs its `setup.sh --claude`, so the hook symlinks are
+relative and work both in the container and on the host. The `dev` image needs
+`git` and `bash`, and `jq` for the layer 2 registration. A developer without
+the dev container runs the same script by hand once per clone. The upgrade PRs
+of `propagate-release.yml` do not bump `STANDARDS_REF` yet (ROADMAP, "Make the
+release propagation complete").
+
 ### Updating a repo to a newer version
 
 ```sh

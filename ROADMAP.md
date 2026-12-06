@@ -60,18 +60,22 @@ What the audit shows:
 4. Most repos cannot develop in a container, which the agent standard asks
    agents to do: only okroot-back has a devcontainer.
 
-Decisions needed before rollout reopens:
+Decisions taken by the owner on 2026-12-06:
 
-- Install path of layer 1 for repos without a root `package.json` (Python,
-  `backend/` subfolder); layer 2 depends on it.
-- Whether docs repos carry the git flow copy, and one import set for them
-  (today A M in luminaw-docs and okroot-docs, A G in terracore-docs).
-- Whether main-only repos carry the agent standard and `AGENTS.md`, and
-  whether w-ui, mikairo-ui and `.github` get `automerge.yml`.
-- A per-repo "definition of adopted" checklist: text copies, layer 1,
-  layer 2, workflows from this repo, container. Then one adoption PR per repo
-  against it. Draft in [Adoption checklist](docs/adoption-checklist.md),
-  starting with luminaw-os-back and luminaw-os-front.
+- **Layer 1 without a root `package.json`** (Python, `backend/` subfolder):
+  the dev container installs it with
+  `templates/devcontainer/install-standards.sh` from its `postCreateCommand`
+  (README, "Repos without a root `package.json`"). Layer 2 comes with it
+  (`setup.sh --claude`).
+- **Docs repos** carry the git flow copy and the same imports as every flow
+  repo (`@AGENTS.md`, `@.claude/shared-git-flow.md`).
+- **Main-only repos** carry the agent standard and `AGENTS.md` (`CLAUDE.md`
+  imports only `@AGENTS.md`), and w-ui, mikairo-ui and `.github` get
+  `automerge.yml` like the rest.
+
+Left before rollout reopens: close the per-repo "definition of adopted"
+checklist ([Adoption checklist](docs/adoption-checklist.md)), then one
+adoption PR per repo against it.
 
 ### Finish moving the callers off `lumina-w/agents`
 
