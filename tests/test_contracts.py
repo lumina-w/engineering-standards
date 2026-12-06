@@ -367,6 +367,25 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('GH_TOKEN: ${{ steps.app.outputs.token || secrets.BRANCH_PROTECTION_TOKEN }}', workflow)
         self.assertNotIn('GH_TOKEN: ${{ secrets.BRANCH_PROTECTION_TOKEN }}', workflow)
 
+    def test_owner_reviews_workflow_changes(self):
+        flow = json.loads((ROOT / 'rules/flow.json').read_text())
+        main_only = json.loads((ROOT / 'rules/main-only.json').read_text())
+        for cfg in (flow['branches']['dev'], main_only):
+            self.assertTrue(cfg['require_code_owner_reviews'])
+            self.assertEqual(cfg['pull_request_bypass_apps'], ['lumina-w-release'])
+        for branch in ('stg', 'main'):
+            self.assertNotIn('pull_request_bypass_apps', flow['branches'][branch])
+        template = (ROOT / 'templates/codeowners/CODEOWNERS').read_text()
+        self.assertIn('/.github/workflows/ @wavival', template)
+        self.assertEqual((ROOT / '.github/CODEOWNERS').read_text(), template)
+        sync = (ROOT / '.github/workflows/repo-sync.yml').read_text()
+        self.assertIn('def owns_workflows(repo, branch):', sync)
+        self.assertIn('"require_code_owner_reviews"] = True', sync)
+        self.assertIn('bypass_pull_request_allowances', sync)
+        for name in ('automerge-dev.yml', 'automerge-main.yml'):
+            workflow = (ROOT / '.github/workflows' / name).read_text()
+            self.assertIn("github.event.pull_request.user.login != 'lumina-w-release[bot]'", workflow)
+
     def test_propagate_release_asks_wavival_coding_config_to_sync(self):
         workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()
         self.assertIn('repos/$OWNER/wavival-coding-config/dispatches', workflow)

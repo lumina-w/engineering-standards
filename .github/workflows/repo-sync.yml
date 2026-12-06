@@ -313,6 +313,31 @@ jobs:
                   "apps": sorted(a["slug"] for a in live.get("apps") or []),
               }
 
+          CODEOWNERS_PATHS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
+
+          def owns_workflows(repo, branch):
+              # Code owner review only means something when the branch's own
+              # CODEOWNERS gives .github/workflows/ to someone; GitHub reads the
+              # first of these paths that exists.
+              for path in CODEOWNERS_PATHS:
+                  blob = gh_api(f"repos/{ORG}/{repo}/contents/{path}?ref={branch}", ok404=True)
+                  if blob:
+                      text = base64.b64decode(blob.get("content", "")).decode("utf-8", "replace")
+                      return any(
+                          line.split()[0].rstrip("*").rstrip("/") in ("/.github/workflows", ".github/workflows")
+                          for line in text.splitlines()
+                          if line.strip() and not line.lstrip().startswith("#") and len(line.split()) > 1
+                      )
+              return False
+
+          def live_review_rule(current):
+              pr = (current or {}).get("required_pull_request_reviews") or {}
+              bypass = pr.get("bypass_pull_request_allowances") or {}
+              return (
+                  bool(pr.get("require_code_owner_reviews", False)),
+                  sorted(a["slug"] for a in bypass.get("apps") or []),
+              )
+
           def protection_drift(current, payload):
               if not current:
                   return ["no branch protection"]
@@ -335,6 +360,13 @@ jobs:
                   out.append(f"pull request required: {have_pr is not None} (want {want_pr is not None})")
               elif want_pr and have_pr.get("required_approving_review_count", 0) != want_pr["required_approving_review_count"]:
                   out.append(f"approvals: {have_pr.get('required_approving_review_count', 0)} (want {want_pr['required_approving_review_count']})")
+              if want_pr is not None and have_pr is not None:
+                  want_rule = (
+                      bool(want_pr.get("require_code_owner_reviews", False)),
+                      sorted((want_pr.get("bypass_pull_request_allowances") or {}).get("apps") or []),
+                  )
+                  if live_review_rule(current) != want_rule:
+                      out.append(f"code owner review, bypass apps: {live_review_rule(current)} (want {want_rule})")
               if live_restrictions(current) != payload["restrictions"]:
                   out.append(f"push allowlist: {live_restrictions(current)} (want {payload['restrictions']})")
               for key in ("allow_deletions", "allow_force_pushes"):
@@ -479,6 +511,26 @@ jobs:
                   kept = kept + [{"context": c} for c in extras]
 
                   all_checks = kept + [{"context": c} for c in matched]
+                  review_rule = (
+                      {"required_approving_review_count": cfg["required_approving_review_count"]}
+                      if cfg.get("require_pull_request", False) or cfg["required_approving_review_count"] > 0
+                      else None
+                  )
+                  code_owners = "not required by the policy"
+                  if review_rule is not None and cfg.get("require_code_owner_reviews"):
+                      try:
+                          owned = owns_workflows(repo, branch)
+                      except RuntimeError as e:
+                          errors.append(f"{repo}@{branch}: read CODEOWNERS: {e}")
+                          owned = False
+                      if owned:
+                          review_rule["require_code_owner_reviews"] = True
+                          review_rule["bypass_pull_request_allowances"] = {
+                              "users": [], "teams": [], "apps": sorted(cfg.get("pull_request_bypass_apps") or []),
+                          }
+                          code_owners = "required"
+                      else:
+                          code_owners = "waiting for a CODEOWNERS that covers /.github/workflows/"
                   payload = {
                       "required_status_checks": (
                           {"strict": cfg["require_branch_up_to_date"], "checks": all_checks}
@@ -488,11 +540,7 @@ jobs:
                           "enforce_admins",
                           ((current or {}).get("enforce_admins") or {}).get("enabled", False),
                       ),
-                      "required_pull_request_reviews": (
-                          {"required_approving_review_count": cfg["required_approving_review_count"]}
-                          if cfg.get("require_pull_request", False) or cfg["required_approving_review_count"] > 0
-                          else None
-                      ),
+                      "required_pull_request_reviews": review_rule,
                       "restrictions": push_restrictions(cfg),
                       "allow_deletions": not cfg["restrict_deletion"],
                       "allow_force_pushes": not cfg["restrict_force_push"],
@@ -510,6 +558,7 @@ jobs:
                           action = f"error: {e}"
                   dropped = [c.get("context", "?") for c in existing_checks if c.get("context") in SHARED_MARKERS and c.get("context") not in matched]
                   detail = f"checks: {', '.join(matched) or 'none from the policy'}"
+                  detail += f" | code owner review: {code_owners}"
                   if DRY_RUN:
                       detail += f" | protection payload: {json.dumps(payload, sort_keys=True)}"
                   if dropped:

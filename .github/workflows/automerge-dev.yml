@@ -5,7 +5,9 @@
 # Only arms auto-merge: branch protection still holds the merge until the
 # required checks pass, so the repo MUST protect `dev` with required checks.
 # Excluded on purpose: fork PRs and dependency bot PRs (author renovate[bot],
-# or dependabot[bot] while a repo still has Dependabot), which wait for a person. Uses PROMOTE_TOKEN (PAT or App token), not the
+# or dependabot[bot] while a repo still has Dependabot), which wait for a person,
+# and lumina-w-release[bot] PRs, whose auto-merge propagate-release.yml arms with
+# that App (the bypass app of the code owner review on workflow changes). Uses PROMOTE_TOKEN (PAT or App token), not the
 # workflow token, so the resulting push to dev triggers the repo's workflows.
 
 name: Auto-merge into dev (reusable)
@@ -29,7 +31,8 @@ jobs:
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'renovate[bot]' &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != 'lumina-w-release[bot]'
     runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
     timeout-minutes: 5
     env:
