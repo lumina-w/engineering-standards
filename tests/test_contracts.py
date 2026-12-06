@@ -35,18 +35,18 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('github.event.pull_request.auto_merge', validate)
         promote = (ROOT / '.github/workflows/shared-promote-dev-to-stg.yml').read_text()
         self.assertIn('[ "$TARGET_BRANCH" != stg ]', promote)
-        for branch in ('stg', 'main'):
+        for branch, apps in (('stg', ['lumina-w-automerge']), ('main', [])):
             with self.subTest(branch=branch):
                 allow = flow['branches'][branch]['push_allowlist']
                 self.assertEqual(allow['users'], ['wavival'])
                 self.assertEqual(allow['teams'], [])
-                self.assertEqual(allow['apps'], [])
+                self.assertEqual(allow['apps'], apps)
         dev_allow = flow['branches']['dev']['push_allowlist']
         self.assertEqual(dev_allow['users'], ['wavival'])
-        self.assertEqual(dev_allow['apps'], ['lumina-w-release'])
+        self.assertEqual(dev_allow['apps'], ['lumina-w-automerge', 'lumina-w-release'])
         main_only = json.loads((ROOT / 'rules/main-only.json').read_text())['push_allowlist']
         self.assertEqual(main_only['users'], ['wavival'])
-        self.assertEqual(main_only['apps'], ['lumina-w-release'])
+        self.assertEqual(main_only['apps'], ['lumina-w-automerge', 'lumina-w-release'])
         for allow in (dev_allow, main_only, *(flow['branches'][b]['push_allowlist'] for b in ('stg', 'main'))):
             with self.subTest(allow=allow['users'] + allow['apps']):
                 self.assertNotIn('luminaw-agents', allow['apps'])
@@ -385,6 +385,18 @@ class StandardsTests(unittest.TestCase):
         for name in ('automerge-dev.yml', 'automerge-main.yml'):
             workflow = (ROOT / '.github/workflows' / name).read_text()
             self.assertIn("github.event.pull_request.user.login != 'lumina-w-release[bot]'", workflow)
+
+    def test_automerge_and_promotion_use_the_automerge_app(self):
+        for name in ('automerge-dev.yml', 'automerge-main.yml', 'shared-promote-dev-to-stg.yml'):
+            with self.subTest(workflow=name):
+                workflow = (ROOT / '.github/workflows' / name).read_text()
+                self.assertIn('client-id: ${{ vars.AUTOMERGE_APP_CLIENT_ID }}', workflow)
+                self.assertIn('private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}', workflow)
+                self.assertIn('repositories: ${{ github.event.repository.name }}', workflow)
+                self.assertIn('GH_TOKEN: ${{ steps.app.outputs.token || secrets.PROMOTE_TOKEN }}', workflow)
+                self.assertNotIn('GH_TOKEN: ${{ secrets.PROMOTE_TOKEN }}', workflow)
+                self.assertIn('      PROMOTE_TOKEN:\n        required: false\n', workflow)
+                self.assertRegex(workflow, r'      AUTOMERGE_APP_PRIVATE_KEY:\n(        description: .*\n)?        required: false\n')
 
     def test_propagate_release_asks_wavival_coding_config_to_sync(self):
         workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()

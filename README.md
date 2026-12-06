@@ -229,8 +229,10 @@ Two things worth knowing before reading it:
   dry-run output has been reviewed.
 - **Who can merge (`push_allowlist`, since 0.22.0 and 0.25.0).** Every
   protected branch restricts pushes and merges, administrators included:
-  `stg` and `main` admit only the owner; `dev` and main-only `main` admit
-  the owner's token, which the auto-merge workflows use, and the
+  `main` of a flow repo admits only the owner; `stg` also admits the
+  `lumina-w-automerge` App, which runs the scheduled promotion; `dev` and
+  main-only `main` admit the owner, the `lumina-w-automerge` App, which arms
+  auto-merge (since 0.30.0; before, the owner's `PROMOTE_TOKEN`), and the
   `lumina-w-release` App. AI agents act as the `luminaw-agents` App, which no
   branch admits: they open PRs and never merge or arm auto-merge.
 - **Owner review of CI changes (`require_code_owner_reviews`, since

@@ -329,10 +329,12 @@ Still open, in order:
 
 1. **An App for auto-merge and promotion.** `PROMOTE_TOKEN` is the owner's
    token and every workflow on `dev` can read it, so a workflow an agent
-   lands on `dev` could merge into `main` with it. Replace it with a
-   `lumina-w-automerge` App, minted with `actions/create-github-app-token`
-   from org secrets, admitted on `dev` and `stg` (and main-only `main`), never
-   on `main` of a flow repo.
+   lands on `dev` could merge into `main` with it. Since 0.30.0 the auto-merge
+   and promotion workflows mint a repo-scoped `lumina-w-automerge` App token
+   (created by the owner on 2026-12-06), admitted on `dev`, `stg` and
+   main-only `main`, never on `main` of a flow repo. Left: every caller passes
+   `AUTOMERGE_APP_PRIVATE_KEY` (0.30.0 adoption issue), then `PROMOTE_TOKEN`
+   leaves these callers and the organization secret is deleted.
 2. **Owner review on workflow changes.** Since 0.29.0 repo-sync requires code
    owner review on `dev` and main-only `main` wherever `.github/CODEOWNERS`
    (from `templates/codeowners/CODEOWNERS`) covers `.github/workflows/`, with
