@@ -85,12 +85,6 @@ jobs:
           fi
           echo "OK: head '$HEAD_REF' -> base '$BASE_REF' is a valid PR direction."
 
-      - name: Load branch naming policy key
-        if: inputs.enforce-branch-name && github.event.pull_request.base.ref == 'dev'
-        uses: webfactory/ssh-agent@v0.10.0
-        with:
-          ssh-private-key: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}
-
       - name: Validate work branch name
         if: inputs.enforce-branch-name && github.event.pull_request.base.ref == 'dev'
         env:
@@ -99,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           git clone --quiet --depth 1 --branch "$STANDARDS_REF" \
-            git@github.com:lumina-w/dev-standards.git "$RUNNER_TEMP/branch-policy"
+            https://github.com/lumina-w/engineering-standards.git "$RUNNER_TEMP/branch-policy"
           python3 - <<'PYCODE'
           import fnmatch
           import json

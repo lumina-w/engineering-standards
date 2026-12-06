@@ -186,7 +186,7 @@ takes the image runner through `runner-label`.
 | `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows. |
 | `automerge-main.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge as the owner, whom `main`'s `push_allowlist` admits; the merge also triggers push workflows. Without it the job fails (since 0.25.0) |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
-| `shared-commitlint.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Installs `@lumina-w/dev-standards` over `git+ssh`, with `install-dependencies: true` or a non-empty `dev-standards-ref` |
+| `shared-commitlint.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Only for `install-dependencies: true`, whose `npm ci` installs `@lumina-w/dev-standards` over `git+ssh`. `dev-standards-ref` clones this public repo over HTTPS with no key |
 | `shared-pr-title.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Same |
 | `shared-validate-pr-base.yml` | none | | |
 | `shared-promote-dev-to-stg.yml` | `PROMOTE_TOKEN` | yes | A PR opened with the workflow token would not trigger the required checks |
@@ -284,8 +284,8 @@ branch, protected branches or branches with an open PR. Inputs: `dry_run`
 "Automatically delete head branches" is not reliable with auto-merge.
 
 Branch-name validation can be enabled in `shared-validate-pr-base.yml` using
-`enforce-branch-name: true`, `dev-standards-ref` and the
-`DEV_STANDARDS_DEPLOY_KEY` secret. It applies only to work branches targeting
+`enforce-branch-name: true` and `dev-standards-ref` (this public repo is
+cloned over HTTPS, with no key). It applies only to work branches targeting
 `dev`, reads allowed prefixes and exemptions from `rules/flow.json`, and leaves
 promotion and conflict-resolution branches to the existing direction check.
 The input defaults to false for existing callers; update and test each caller

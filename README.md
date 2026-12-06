@@ -513,7 +513,7 @@ layer 2 Claude Code hooks yet: that needs this package installed first.
   `DEV_STANDARDS_DEPLOY_KEY`, so that a config extending
   `@lumina-w/dev-standards/commitlint` resolves; only terracore-back does
   this. With `dev-standards-ref: vX.Y.Z` they clone this repo at that tag
-  into a scratch install instead, so the consumer needs only the one-line
+  into a scratch install instead, over anonymous HTTPS (no key), so the consumer needs only the one-line
   `.commitlintrc.json`; prefer it for a new consumer. The other product repos
   lint against their local copy of the rules.
 
