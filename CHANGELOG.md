@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34.0 (2026-12-06)
+
+- New `shared-update-behind-prs.yml`: on every push to the base branch it updates (merges the base into) each open PR into it that is behind, and on `pull_request` opened, reopened or ready for review it updates that PR. Branch protection requires a PR to be up to date, so each merge left the other PRs `BEHIND` and their auto-merge stalled until a person or an agent pressed "Update branch". It runs as `lumina-w-automerge`, so the new commit triggers the PR's checks; drafts, fork PRs and PRs labelled `no-auto-update` are skipped, and a conflict is left for a person with a warning. This repo calls it from `update-behind-prs.yml`.
+
+### Adoption
+
+1. Add `.github/workflows/update-behind-prs.yml` calling `shared-update-behind-prs.yml` on `push` to the integration branch (`dev` in flow repos, `main` in main-only repos) and on `pull_request` into it with `types: [opened, reopened, ready_for_review]`, passing `AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}`. Copy the caller from `docs/shared-workflows.md`, "`shared-update-behind-prs.yml`".
+
 ## 0.33.0 (2026-12-06)
 
 - New `merge-release-upgrades.yml`: every 20 minutes it merges, as `lumina-w-release`, the open `chore/engineering-standards-v*` upgrade PRs that `propagate-release.yml` opened, once every check is green (updating the branch first when it is behind). GitHub honours the code owner review bypass of `lumina-w-release` only when that app merges the PR itself, not through auto-merge, so the v0.32.0 upgrade PRs of luminaw-os-back and luminaw-os-front stayed blocked waiting for the owner. It skips breaking upgrades and any PR whose diff is more than engineering-standards refs changing version, so a commit pushed onto an upgrade branch never merges without review.

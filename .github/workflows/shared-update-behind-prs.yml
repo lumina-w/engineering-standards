@@ -1,0 +1,87 @@
+# Reusable workflow: bring open PRs up to date with their base branch.
+#
+# Branch protection on dev (flow repos) and main (main-only repos) requires a
+# PR to be up to date before it merges, so every merge into the base leaves
+# the other open PRs BEHIND and auto-merge stalls until someone updates them.
+# This does it instead of a person or an agent:
+#
+# - on `push` to the base: every open PR into that base that is behind;
+# - on `pull_request` (opened, reopened, ready_for_review): that PR, if behind.
+#
+# It merges the base into the PR branch (the "Update branch" button), as the
+# lumina-w-automerge App, so the new commit triggers the PR's checks and the
+# auto-merge already armed carries on. A conflict is left for a person: the
+# run warns and goes on with the other PRs.
+#
+# Skipped on purpose: drafts, fork PRs (their branch is not ours to push to)
+# and PRs labelled `no-auto-update`.
+
+name: Update behind PRs (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      runner-label:
+        type: string
+        default: ''
+    secrets:
+      AUTOMERGE_APP_PRIVATE_KEY:
+        description: Private key of the lumina-w-automerge App (organization secret), with the AUTOMERGE_APP_CLIENT_ID organization variable.
+        required: true
+
+permissions: {}
+
+jobs:
+  update:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - name: Mint the lumina-w-automerge App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.AUTOMERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+      - name: Update the PRs that are behind
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PUSHED_BRANCH: ${{ github.ref_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          uri() { jq -rn --arg v "$1" '$v|@uri'; }
+
+          if [ "$EVENT" = push ]; then
+            base=$PUSHED_BRANCH
+            prs=$(gh pr list --base "$base" --state open --limit 200 \
+              --json number,isDraft,isCrossRepository,headRefName,labels)
+          else
+            base=$PR_BASE
+            prs=$(gh pr view "$PR_NUMBER" --json number,isDraft,isCrossRepository,headRefName,labels | jq -s .)
+          fi
+
+          echo "## PRs into \`$base\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "| PR | Result |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          jq -c '.[] | select(.isDraft | not) | select(.isCrossRepository | not)
+                     | select([.labels[].name] | index("no-auto-update") | not)' <<<"$prs" |
+          while read -r pr; do
+            number=$(jq -r .number <<<"$pr")
+            head=$(jq -r .headRefName <<<"$pr")
+            behind=$(gh api "repos/$GH_REPO/compare/$(uri "$base")...$(uri "$head")" --jq .behind_by)
+            if [ "$behind" = 0 ]; then
+              result="up to date"
+            elif gh api -X PUT "repos/$GH_REPO/pulls/$number/update-branch" >/dev/null 2>err; then
+              result="updated ($behind behind)"
+            else
+              result="not updated: $(tr '\n' ' ' < err)"
+              echo "::warning::#$number could not be updated from $base (a conflict needs a person): $(cat err)"
+            fi
+            echo "| #$number | $result |" >> "$GITHUB_STEP_SUMMARY"
+          done

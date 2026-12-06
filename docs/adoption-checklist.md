@@ -64,6 +64,8 @@ Open one throwaway PR per case and watch the checks.
   that changes `.github/workflows/` stays blocked with the owner requested as
   reviewer until the owner approves, even with every check green; the
   engineering-standards upgrade PR merges without that review.
+- [ ] `update-behind-prs` updates an open PR left behind by a merge into the
+  base, and the PR's checks and auto-merge carry on without a person.
 - [ ] `delete-merged-branches` removes the merged head branch.
 - [ ] Claude Code Review comments on a human PR and skips (does not fail) a
   PR opened by `lumina-w-release[bot]`.
