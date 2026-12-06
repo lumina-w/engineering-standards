@@ -120,7 +120,8 @@ From [Container dependencies standard](engineering-standard/container-dependenci
 
 - [ ] A new engineering-standards release opens `ci(ci): use
   engineering-standards vX.Y.Z` in the repo and it merges by itself (no
-  BREAKING section).
+  BREAKING section): `merge-release-upgrades.yml` merges it as
+  `lumina-w-release` even where `CODEOWNERS` requires the owner's review.
 - [ ] An older open upgrade PR is closed as superseded and its branch
   deleted.
 

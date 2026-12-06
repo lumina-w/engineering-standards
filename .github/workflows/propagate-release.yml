@@ -10,6 +10,8 @@
 #    `chore/engineering-standards-vX-Y-Z`. Auto-merge is armed unless the
 #    release is breaking (its changelog section says BREAKING): a breaking
 #    upgrade waits for review. A ref already at a newer version is left alone.
+#    Where CODEOWNERS requires the owner's review, auto-merge waits for it;
+#    merge-release-upgrades.yml merges those PRs as lumina-w-release instead.
 # 2. Adoption: when the release's changelog section has an `### Adoption`
 #    subsection, it opens the issue `Adopt engineering-standards vX.Y.Z` with
 #    that text and the label `dev-ft-ready`, in each repo that calls this repo's
