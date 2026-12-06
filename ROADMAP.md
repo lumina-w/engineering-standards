@@ -224,10 +224,18 @@ it, never the standard to match the hosts. State on 2026-12-05:
   image runners stop exposing the JIT config in `ps` (0.19.5) and their image
   starts rebuilding weekly. Restarting the slots kills the jobs they are
   running: do it while they are idle.
-- The build listeners (`gha-listener-<product>.service`) still pass
-  `--jitconfig` on the command line, readable by every user of the build
-  host. Their script exists only on that host: bring it into `runners/`,
-  with the same fix and tests, and reinstall it from here.
+- Install the light slots of 0.23.0 (`runners/build-runner/install.sh`,
+  4 slots per product): they replace the single-slot
+  `gha-listener-<product>.service`, whose script lives only on the host and
+  still passes `--jitconfig` on the command line, and they remove the
+  4 to 20 minute queues measured on mikairo-back. Then reinstall the image
+  runners with their per-slot cache.
+- Create the `web-build` group and its `web` pool (`--no-cache`, 3 or 4
+  slots of 1 CPU and 2 GB) for `mikairo-page`, `mikairo-docs`, `mikairo-ui`
+  and `terracore-page`, and point their workflows at it.
+- Point the light jobs of every private repo at its build runner
+  (`runner-label` of the single-job workflows, `light-runner-label` of the CI
+  gates) once its slots are online. Held by the per-repo adoption freeze.
 - TerraCore image runners: `terracore-page` is private, so it needs two
   `image-runner-terracore-<slot>` units.
 - `okroot-vps` runs from `/home/okroot-runner/actions-runner` and
@@ -235,10 +243,10 @@ it, never the standard to match the hosts. State on 2026-12-05:
   `register-deploy-runner.sh --reconfigure` (the owner, who holds the
   registration token) so they use `<product>-runner` and
   `/opt/actions-runner/<product>-deploy`.
-- Capacity: the build host has 2 CPU and 7 GB with a load average near 8
-  while Mi Kairo CI runs. More slots there add parallelism, not speed; when
-  jobs time out or hit their memory limit, move the build and image runners
-  to a larger host.
+- Capacity: the build host has 2 vCPU and 7.7 GB, shared with n8n and
+  cloudflared, with CPU pressure above 50% on 2026-12-06. It can carry the
+  light slots only; the heavy slots of two products need the recommended
+  8 vCPU and 32 GB host of the runner standard ("Capacity").
 
 ### Keep every merge into `stg` and `main` with the owner
 

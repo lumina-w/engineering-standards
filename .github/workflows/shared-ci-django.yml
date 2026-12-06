@@ -44,6 +44,10 @@ on:
         description: Runner for lint-and-test and gate
         type: string
         default: ''
+      light-runner-label:
+        description: Runner for the gate, a light job that needs no Docker. Empty uses runner-label; a private repo can pass its build runner, e.g. '["self-hosted", "build", "mikairo"]'
+        type: string
+        default: ''
       docker-runner-label:
         description: Runner for the jobs that need a Docker daemon. Empty is ubuntu-latest; a private repo passes its image runner, e.g. '["self-hosted", "image", "mikairo"]'
         type: string
@@ -382,8 +386,10 @@ jobs:
   gate:
     name: gate
     # Match the caller's runner so the gate does not require paid GitHub-hosted
-    # capacity when the product jobs use the organization's self-hosted runner.
-    runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
+    # capacity when the product jobs use the organization's self-hosted runner;
+    # light-runner-label moves it to a light slot so it does not queue behind
+    # the heavy jobs.
+    runs-on: ${{ startsWith(inputs.light-runner-label || inputs.runner-label, '[') && fromJSON(inputs.light-runner-label || inputs.runner-label) || inputs.light-runner-label || inputs.runner-label || 'ubuntu-latest' }}
     needs: [lint-and-test, test-in-image, docker-build]
     if: always()
     steps:

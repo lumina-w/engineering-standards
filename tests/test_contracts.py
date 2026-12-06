@@ -413,7 +413,7 @@ class StandardsTests(unittest.TestCase):
         self.assertNotIn('### Fixed', text)
 
 
-    def run_image_listener_once(self, docker_status):
+    def run_image_listener_once(self, docker_status, extra_env=None):
         """Runs one turn of the image runner listener with stubbed commands.
 
         The stubbed curl succeeds once and then fails, and the stubbed sleep
@@ -455,9 +455,10 @@ exit {docker_status}
                 'SLOT': '1',
                 'RUNNER_GROUP_ID': '10',
                 'TOKEN_FILE': str(token),
+                **(extra_env or {}),
             }
             subprocess.run(
-                ['bash', str(ROOT / 'runners/image-runner/listener.sh')],
+                ['bash', str(ROOT / 'runners/listener.sh')],
                 env=env, capture_output=True, text=True, timeout=30,
             )
             return (
@@ -570,6 +571,96 @@ printf '%s|%s' "${{ACTIONS_RUNNER_INPUT_JITCONFIG-unset}}" "${{RUNNER_JITCONFIG-
         self.assertIn('OnCalendar=weekly', install)
         self.assertIn('ExecStart=/opt/image-runner/rebuild.sh', install)
         self.assertIn('systemctl enable --now image-runner-rebuild.timer', install)
+
+    def test_listener_runs_image_jobs_under_sysbox_with_a_per_slot_cache(self):
+        _, args, _ = self.run_image_listener_once(0, {'CACHE': '1'})
+        self.assertIn('--runtime=sysbox-runc', args)
+        self.assertIn('image-runner-mikairo-1-docker:/var/lib/docker', args)
+        self.assertIn('CACHE_KEEP=10gb', args)
+        self.assertEqual(args[args.index('--memory') + 1], '3g')
+
+    def test_listener_keeps_shared_pools_without_cache(self):
+        _, args, _ = self.run_image_listener_once(0, {'PRODUCT': 'web'})
+        self.assertFalse([a for a in args if ':/var/lib/docker' in a or a.startswith('CACHE_KEEP')])
+        for kind in ('build', 'image'):
+            install = (ROOT / f'runners/{kind}-runner/install.sh').read_text()
+            self.assertIn('if [ "$product" = web ] && [ "$cache" -eq 1 ]; then', install)
+
+    def test_listener_runs_build_jobs_without_docker_or_capabilities(self):
+        _, args, jit_env = self.run_image_listener_once(0, {'KIND': 'build', 'CACHE': '1'})
+        self.assertNotIn('--runtime=sysbox-runc', args)
+        for flag in ('--cap-drop', 'ALL', '--security-opt', 'no-new-privileges'):
+            self.assertIn(flag, args)
+        self.assertIn('build-runner-mikairo-pip:/home/runner/.cache/pip', args)
+        self.assertIn('build-runner-mikairo-npm:/home/runner/.npm', args)
+        self.assertEqual(args[args.index('--memory') + 1], '512m')
+        self.assertEqual(args[args.index('--cpus') + 1], '0.5')
+        self.assertIn('lumina-w/build-runner:local', args)
+        self.assertTrue(any(a.startswith('jit-mikairo-1-') for a in args))
+        self.assertNotIn('jit', args)
+        self.assertEqual(jit_env, 'jit')
+
+    def test_listener_registers_the_kind_label(self):
+        listener = (ROOT / 'runners/listener.sh').read_text()
+        self.assertIn('labels: ["self-hosted", $kind, $product]', listener)
+
+    def test_build_entrypoint_passes_jit_config_to_runner_by_environment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / 'home'
+            home.mkdir()
+            run = home / 'run.sh'
+            run.write_text(
+                '#!/usr/bin/env bash\n'
+                f'printf \'%s|%s|%s\' "$*" "${{ACTIONS_RUNNER_INPUT_JITCONFIG-unset}}" "${{RUNNER_JITCONFIG-unset}}" >{tmp_path}/run.out\n'
+            )
+            run.chmod(0o755)
+            script = (ROOT / 'runners/build-runner/entrypoint.sh').read_text()
+            self.assertIn('cd /home/runner\n', script)
+            entrypoint = tmp_path / 'entrypoint.sh'
+            entrypoint.write_text(script.replace('cd /home/runner\n', f'cd {home}\n'))
+            result = subprocess.run(
+                ['bash', str(entrypoint)],
+                env={'PATH': '/usr/bin:/bin', 'RUNNER_JITCONFIG': 'secret-jit'},
+                capture_output=True, text=True, timeout=30,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((tmp_path / 'run.out').read_text(), '|secret-jit|unset')
+
+    def test_build_rebuild_prunes_its_images_and_empties_the_caches(self):
+        rebuild = (ROOT / 'runners/build-runner/rebuild.sh').read_text()
+        self.assertIn('docker build --pull -q -t "$IMAGE" "$CONTEXT"', rebuild)
+        self.assertIn('label=org.lumina-w.build-runner=1', rebuild)
+        self.assertIn('--filter name=build-runner-', rebuild)
+        dockerfile = (ROOT / 'runners/build-runner/Dockerfile').read_text()
+        self.assertIn('LABEL org.lumina-w.build-runner=1', dockerfile)
+        self.assertIn('USER runner', dockerfile)
+
+    def test_build_runner_install_uses_rootless_docker_and_retires_the_old_listener(self):
+        install = (ROOT / 'runners/build-runner/install.sh').read_text()
+        self.assertIn('grep -q rootless', install)
+        self.assertIn('is in the docker group', install)
+        self.assertIn('gha-listener-${product}.service', install)
+        self.assertIn('Environment=KIND=build', install)
+        self.assertIn('slots=4 memory=512m cpus=0.5', install)
+        image = (ROOT / 'runners/image-runner/install.sh').read_text()
+        self.assertIn('install -m 0755 "$here/../listener.sh" /opt/image-runner/listener.sh', image)
+        self.assertIn('Environment=KIND=image', image)
+        self.assertIn('slots=2 memory=4g cpus=2', image)
+
+    def test_image_entrypoint_caps_the_slot_cache(self):
+        script = (ROOT / 'runners/image-runner/entrypoint.sh').read_text()
+        self.assertIn('docker builder prune -f --keep-storage "$CACHE_KEEP"', script)
+
+    def test_ci_gates_take_the_light_runner_label(self):
+        for name in ('django', 'vite-react', 'astro', 'design-system'):
+            with self.subTest(workflow=name):
+                text = (ROOT / f'.github/workflows/shared-ci-{name}.yml').read_text()
+                self.assertIn('      light-runner-label:\n', text)
+                gate = text.split('\n  gate:\n', 1)[1]
+                self.assertIn('fromJSON(inputs.light-runner-label || inputs.runner-label)', gate.split('\n', 4)[3] + gate)
+                self.assertIn('    name: gate\n', '\n  gate:\n' + gate)
+
 
 if __name__ == '__main__':
     unittest.main()

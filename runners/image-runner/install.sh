@@ -2,22 +2,25 @@
 # Installs the image runner of one product on the build host. Run as root.
 #
 #   bash install.sh --product mikairo --group-id <id of mikairo-build> \
-#     --token-file /etc/image-runner/mikairo.token [--slots 1] \
-#     [--memory 3g] [--cpus 1.5] \
+#     --token-file /etc/image-runner/mikairo.token [--slots 2] \
+#     [--memory 4g] [--cpus 2] [--no-cache] [--cache-keep 10gb] \
 #     [--sysbox-deb ./sysbox-ce_<version>.linux_amd64.deb --sysbox-sha256 <sha256> --allow-docker-restart]
 #
 # Idempotent: rerun it to change limits or slots, or to install a new version
 # of these files (then restart the slots, while they are idle). The token file
 # must already exist (mode 600); this script never asks for or prints the
 # token. It also installs image-runner-rebuild.timer, which rebuilds the image
-# weekly so the runner release never goes stale.
+# weekly so the runner release never goes stale. Each slot keeps its inner
+# /var/lib/docker in a volume (image-runner-<product>-<slot>-docker) so base
+# images and build cache survive between jobs, capped by --cache-keep;
+# --no-cache turns that off, and a shared pool (--product web) must use it.
 # The sysbox package refuses to configure while any container exists, even a
 # stopped one: remove them first (docker compose down keeps named volumes).
 # Installing sysbox restarts the host's Docker daemon, which stops every
 # running container on the host; --allow-docker-restart acknowledges that.
 set -euo pipefail
 
-product="" group_id="" token_file="" slots=1 memory=3g cpus=1.5
+product="" group_id="" token_file="" slots=2 memory=4g cpus=2 cache=1 cache_keep=10gb
 sysbox_deb="" sysbox_sha="" allow_restart=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -27,6 +30,8 @@ while [ $# -gt 0 ]; do
     --slots) slots="$2"; shift 2 ;;
     --memory) memory="$2"; shift 2 ;;
     --cpus) cpus="$2"; shift 2 ;;
+    --no-cache) cache=0; shift ;;
+    --cache-keep) cache_keep="$2"; shift 2 ;;
     --sysbox-deb) sysbox_deb="$2"; shift 2 ;;
     --sysbox-sha256) sysbox_sha="$2"; shift 2 ;;
     --allow-docker-restart) allow_restart=1; shift ;;
@@ -38,6 +43,10 @@ done
 [[ "$product" =~ ^[a-z][a-z0-9-]*$ ]] || { echo "--product must be a product slug." >&2; exit 2; }
 [[ "$group_id" =~ ^[0-9]+$ ]] || { echo "--group-id must be the numeric id of ${product}-build." >&2; exit 2; }
 [[ "$slots" =~ ^[1-9]$ ]] || { echo "--slots must be 1 to 9." >&2; exit 2; }
+if [ "$product" = web ] && [ "$cache" -eq 1 ]; then
+  echo "web is the shared pool of several products, which must not share a cache: pass --no-cache." >&2; exit 2
+fi
+[[ "$cache_keep" =~ ^[0-9]+(b|kb|mb|gb)$ ]] || { echo "--cache-keep must look like 10gb." >&2; exit 2; }
 [ -f "$token_file" ] || { echo "Token file $token_file does not exist." >&2; exit 2; }
 command -v docker >/dev/null || { echo "Docker is not installed on this host." >&2; exit 1; }
 command -v jq >/dev/null || { apt-get update -qq && apt-get install -y -qq jq; }
@@ -78,7 +87,7 @@ chmod 0640 "$token_file"
 install -d -m 0755 /opt/image-runner
 install -m 0644 "$here/Dockerfile" /opt/image-runner/Dockerfile
 install -m 0755 "$here/entrypoint.sh" /opt/image-runner/entrypoint.sh
-install -m 0755 "$here/listener.sh" /opt/image-runner/listener.sh
+install -m 0755 "$here/../listener.sh" /opt/image-runner/listener.sh
 install -m 0755 "$here/rebuild.sh" /opt/image-runner/rebuild.sh
 /opt/image-runner/rebuild.sh
 
@@ -122,12 +131,15 @@ Requires=docker.service
 
 [Service]
 User=gha-image
+Environment=KIND=image
 Environment=PRODUCT=${product}
 Environment=SLOT=${slot}
 Environment=RUNNER_GROUP_ID=${group_id}
 Environment=TOKEN_FILE=${token_file}
 Environment=MEMORY=${memory}
 Environment=CPUS=${cpus}
+Environment=CACHE=${cache}
+Environment=CACHE_KEEP=${cache_keep}
 ExecStart=/opt/image-runner/listener.sh
 Restart=always
 RestartSec=10

@@ -6,7 +6,7 @@ runner is registered, and which jobs may use it. This is the canonical text: the
 ([Shared workflows](shared-workflows.md)) and in `lumina-w/agents` (the AI
 agents) is how a repo applies it.
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-06.
 
 ## Scope
 
@@ -28,11 +28,14 @@ Last updated: 2026-12-05.
 | Kind | Labels | Lifetime | Used for |
 |---|---|---|---|
 | GitHub-hosted | `ubuntu-latest` | one VM per job | Every job, unless a rule below sends it elsewhere |
-| Build runner | `[self-hosted, build, <product>]` | ephemeral: one single-use runner per job | Light jobs of a private repo that need no Docker: commit and PR title lint, the release workflow, docs sync |
-| Image runner | `[self-hosted, image, <product>]` | ephemeral: one single-use runner per job, with its own Docker engine | The CI of a private repo: building the `dev` image and running lint, type checks and tests inside it, `services:`, building, scanning and pushing the `runtime` image to GHCR |
+| Build runner (light) | `[self-hosted, build, <product>]` | ephemeral: one single-use runner per job, several slots per product | Light jobs of a private repo that need no Docker: commit and PR title lint, PR base check, secret scan, dependency audits, CI gates, the release workflow, docs sync |
+| Image runner (heavy) | `[self-hosted, image, <product>]` | ephemeral: one single-use runner per job, with its own Docker engine | The CI of a private repo: building the `dev` image and running lint, type checks and tests inside it, `services:`, building, scanning and pushing the `runtime` image to GHCR |
 | Deploy runner | `<product>-vps` only (`--no-default-labels`) | persistent | Deploy jobs that act on the VPS in place |
 
-A job never runs on another product's runner.
+A job never runs on another product's runner. The one exception is the shared
+`web` pool (below): the private page, docs and UI repos of every product may
+share it, because each of its jobs runs in its own container with no cache
+shared between jobs.
 
 ## Registration level: organization, never repository
 
@@ -56,6 +59,7 @@ One group per product and kind:
 | Group | Runners | Repository access | Public repositories | Workflow access |
 |---|---|---|---|---|
 | `<product>-build` | the product's build and image runners | the product's repos only | never | all workflows |
+| `web-build` | the shared `web` pool | the private `*-page`, `*-docs` and `*-ui` repos of any product, listed one by one | never | all workflows |
 | `<product>-deploy` | the product's deploy runner | the product's repos that deploy | only while the repo is public | the deploy workflows only, pinned to their refs (`.github/workflows/<file>.yml@refs/heads/stg` and `@refs/heads/main`). Never `dev`: it is not a hosted environment |
 
 - The `Default` group holds no runner.
@@ -71,6 +75,42 @@ One group per product and kind:
   this shape.
 
 ## Rules by kind
+
+### Light and heavy slots
+
+A private repo's PR starts about ten jobs, most of them light (title, base,
+commitlint, gitleaks, audits, gate) and a few heavy (building the `dev` image,
+tests, type checks, the `runtime` image). With one slot per product the light
+jobs, which take seconds, waited up to 20 minutes behind image builds
+(measured on mikairo-back on 2026-12-06). So:
+
+- Each product runs **light slots** (build runner, default 4 slots of
+  0.5 CPU and 512 MB) and **heavy slots** (image runner, default 2 slots of
+  2 CPU and 4 GB). Both are installed from `runners/` and share
+  `runners/listener.sh`.
+- Workflows send each job to its class: single-job light workflows take the
+  build runner through `runner-label`; the CI workflows send their Docker
+  jobs to `docker-runner-label` and their `gate` to `light-runner-label`
+  ([Shared workflows](shared-workflows.md)).
+- Light slots cost little while idle; heavy slots are what the host must be
+  sized for (see Capacity).
+
+### Shared `web` pool
+
+The private page, docs and UI repos of every product (today `mikairo-page`,
+`mikairo-docs`, `mikairo-ui` and `terracore-page`) run on one pool instead of
+their product's slots: their jobs are short and rare, and a pool of 3 or 4
+slots keeps them from queueing without a pair of slots per product.
+
+- Group `web-build`, slug `web`: labels `[self-hosted, build, web]` and
+  `[self-hosted, image, web]`, units `build-runner-web-<slot>` and
+  `image-runner-web-<slot>`. Each job gets 1 CPU and 2 GB.
+- Products stay isolated by the ephemeral container, never by the runner: the
+  pool keeps **no cache** between jobs (`--no-cache`, which the installers
+  require for `web`), so one product's job cannot leave anything for
+  another's.
+- Only private repos with no deploy secret in CI join it; a repo is added to
+  the group's repository access one by one, never "all repositories".
 
 ### Deploy runner
 
@@ -91,8 +131,11 @@ One group per product and kind:
 
 ### Build runner
 
-- Ephemeral: one single-use runner per job, in a rootless container, with no
-  Docker daemon, no `sudo` and only the tools of the runner image. A job that
+- Ephemeral: one single-use runner per job, in a container of the host user's
+  rootless Docker (`gha-runner`, not in the `docker` group), with every
+  capability dropped, `no-new-privileges`, no Docker daemon, no `sudo` and
+  only the tools of its image (`runners/build-runner/Dockerfile`: the
+  actions-runner release plus `git`, `jq`, `curl` and Python). A job that
   needs `services:`, `container:`, a container action, `apt-get` or the `dev`
   image goes to the product's image runner (private repo) or `ubuntu-latest`
   (public repo). Since the
@@ -103,6 +146,10 @@ One group per product and kind:
   file, so a public repo with a build runner would run untrusted code on the
   VPS.
 - Holds no deploy secret and no write credential to the VPS.
+- Keeps the product's pip and npm downloads in two volumes
+  (`build-runner-<product>-pip`, `-npm`), mounted into each job. They hold
+  packages only, never credentials, and the weekly rebuild empties them, which
+  caps their size at a week of downloads. A shared pool has none.
 
 ### Image runner
 
@@ -120,6 +167,13 @@ One group per product and kind:
 - Being the busiest runner, it is sized for it: at least two slots per
   product with a private repo, and the slots and per-job limits are raised
   before adding repos when jobs queue.
+- Each slot keeps its inner `/var/lib/docker` in its own volume
+  (`image-runner-<product>-<slot>-docker`), so base images and the build
+  cache survive between jobs of that product and a rebuild of an unchanged
+  `dev` image takes seconds. Before each job the entrypoint removes images
+  older than a week and caps the build cache at `--cache-keep` (default
+  10 GB per slot). One volume per slot, because a slot runs one job at a time
+  and two containers never share an inner Docker. A shared pool has none.
 - Builds before deploy, never instead of it: the image runner pushes an image
   to GHCR and the deploy runner only pulls it by digest. A production VPS never
   builds.
@@ -138,11 +192,22 @@ One group per product and kind:
 
 ### Capacity
 
-- Each runner takes one job at a time. Its systemd unit sets `MemoryMax` and
-  `CPUQuota` so one product cannot starve another on the shared VPS.
+- Each runner takes one job at a time, inside `docker run --memory --cpus`
+  limits, so one product cannot starve another on the shared host.
 - Adding runners on the same host does not add CPU or memory. If jobs hang
   while the host is saturated, the fix is a limit or a larger host, not more
   runners.
+- Sizing for no wait, per product with private repos: 2 heavy slots of
+  2 CPU and 4 GB plus 4 light slots of 0.5 CPU and 512 MB, about 6 CPU and
+  10 GB. Two products (Mi Kairo and TerraCore) need about 12 CPU and 20 GB
+  with every slot busy at once; the recommended build host is **8 vCPU and
+  32 GB**, on which a heavy job may wait a few minutes only when both products
+  push at the same time. Add 4 CPU and 8 GB for the `web` pool.
+- A host below that runs the light slots and fewer, smaller heavy slots. The
+  build host of 2026-12-06 (2 vCPU, 7.7 GB, also running n8n and
+  cloudflared, CPU pressure above 50%) can carry the light slots only: install
+  those first, they remove the long queues, and move the heavy slots to a
+  larger host.
 
 ## Public and private repos
 
@@ -167,6 +232,8 @@ all external contributors (`fork-pr-contributor-approval` =
 | Deploy runner name | `<product>-vps` | `terracore-vps` |
 | Deploy runner label | `<product>-vps`, the only label | `okroot-vps` |
 | Build runner labels | `self-hosted`, `build`, `<product>` | `[self-hosted, build, mikairo]` |
+| Build runner unit | `build-runner-<product>-<slot>.service` | `build-runner-mikairo-1.service` |
+| Shared pool slug | `web` in place of `<product>` | `[self-hosted, image, web]`, group `web-build` |
 | Image runner labels | `self-hosted`, `image`, `<product>` | `[self-hosted, image, mikairo]` |
 | Image runner unit | `image-runner-<product>-<slot>.service` | `image-runner-mikairo-1.service` |
 | System user | `<product>-runner` | `okroot-runner` |
@@ -206,18 +273,27 @@ it is never committed, pasted into a chat with an agent, or stored in a file.
 4. Confirm the runner shows as online in its group, then point the workflows
    at it.
 
-Build runners are not registered by hand: a listener on the build host
-(`gha-listener-lumina-w.service`, system user `gha-runner`, rootless Docker)
-creates one just-in-time runner per job in a `--rm` container with no volumes,
-no host Docker socket, `cap-drop ALL` and `no-new-privileges`. Each product
-has its own listener (`gha-listener-<product>.service`) registering into
-`<product>-build` with the labels `[self-hosted, build, <product>]`, 1 CPU and
-2 GB per job. Its configuration lives in
-`/home/gha-runner/.config/gha-listener-<product>/` (`config.env` with
-`RUNNER_GROUP_ID`, `RUNNER_LABELS` and a unique `NAME_PREFIX=jit-<product>`,
-plus the GitHub App key) and the unit is a copy of the organization listener's
-unit pointing at that directory. The listener script takes its lock per
-`NAME_PREFIX`, so several organization listeners run side by side.
+Build runners are not registered by hand either. The owner installs them with
+`runners/build-runner/install.sh` of this repo, as root on the build host,
+once per product (and once for the `web` pool):
+
+1. The system user `gha-runner` must have a working rootless Docker
+   (`dockerd-rootless-setuptool.sh install` as that user, with
+   `loginctl enable-linger gha-runner`) and must not be in the `docker` group;
+   the script checks both.
+2. Run
+   `bash install.sh --product <product> --group-id <id of <product>-build> --token-file /etc/image-runner/lumina-w.token`
+   (`--slots`, `--memory` and `--cpus` set the slots and per-job limits;
+   `--no-cache` is required for `--product web`). It builds the runner image
+   in `gha-runner`'s image store, enables its weekly rebuild (which also
+   empties the pip and npm caches), stops and disables the old single-slot
+   listener `gha-listener-<product>.service` and starts one
+   `build-runner-<product>-<slot>.service` per slot; slots above `--slots`
+   from an earlier install are removed.
+3. Confirm `jit-<product>-*` runners appear as online in `<product>-build`.
+
+Install the light slots before the heavy ones: they are what removes the
+long queues, and they fit on a small host.
 
 Image runners are installed by the owner with `runners/image-runner/install.sh`
 of this repo, as root on the build host, once per product:
@@ -250,9 +326,11 @@ Replicating it for another product is steps 1, 3 and 4 with that product's
 slug and group; sysbox is installed once per host.
 
 A release whose changelog has a `### Build host` subsection changed these
-files: copy `runners/image-runner/` of that tag to the host, rerun step 3 with
-the same arguments and restart the slots while they are idle (a restart stops
-the job a slot is running). Other releases need nothing on the host.
+files: copy `runners/` of that tag to the host, rerun the install of each
+runner it changed (`image-runner/install.sh` step 3, `build-runner/install.sh`
+step 2) with the same arguments and restart the slots while they are idle (a
+restart stops the job a slot is running). Other releases need nothing on the
+host.
 
 ## Adoption
 
@@ -268,7 +346,8 @@ workflows on each repo's `dev`:
 | Systemd limits | `MemoryMax=2G` and `CPUQuota=100%` on the four deploy runners |
 | `terracore-back` `cd-staging.yml` and `cd-production.yml` | still deploy over SSH from `ubuntu-latest`; target `terracore-vps` |
 | `mikairo-vps` | organization runner in `mikairo-deploy`, user `mikairo-runner` without the `docker` group, sudoers entry point like `lumina-os-vps` |
-| Build runners | one listener per product with a private repo, `gha-listener-terracore` and `gha-listener-mikairo` (`jit-<product>`), 1 CPU and 2 GB per job; the extra listeners (`*-2`, `lumina-w`, `terracore-front`) were removed on 2026-12-05, so `Default` and `lumina-w-build` hold no runner. Their listener script is not in this repo yet and passes the JIT config as an argument (see `ROADMAP.md`) |
+| Build runners | one single-slot listener per product with a private repo, `gha-listener-terracore` and `gha-listener-mikairo` (`jit-<product>`), 1 CPU and 2 GB per job, from a script that lives only on the host and passes the JIT config as an argument; `runners/build-runner/` (0.23.0) replaces them with 4 light slots each, not installed yet. `Default` and `lumina-w-build` hold no runner |
+| `web` pool | defined in 0.23.0; group `web-build` not created yet |
 | Image runners | `mikairo`: two slots (`image-runner-mikairo-1` and `-2`, 2 GB and 1 CPU each); `terracore`: not installed yet, although `terracore-page` is private |
 | Build host | 2 CPU and 7 GB, load average near 8 while Mi Kairo CI runs: more slots add parallelism, not speed |
 | Private repos | `mikairo-back`, `mikairo-front`, `mikairo-ui`, `mikairo-page`, `mikairo-docs` and `terracore-page` |

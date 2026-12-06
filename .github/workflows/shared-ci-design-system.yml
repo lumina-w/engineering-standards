@@ -10,6 +10,10 @@ on:
       runner-label:
         type: string
         default: ''
+      light-runner-label:
+        description: Runner for the gate, a light job that needs no Docker. Empty uses runner-label; a private repo can pass its build runner, e.g. '["self-hosted", "build", "mikairo"]'
+        type: string
+        default: ''
       node-version-file:
         description: File with the Node version (.nvmrc)
         type: string
@@ -206,7 +210,7 @@ jobs:
 
   gate:
     name: gate
-    runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
+    runs-on: ${{ startsWith(inputs.light-runner-label || inputs.runner-label, '[') && fromJSON(inputs.light-runner-label || inputs.runner-label) || inputs.light-runner-label || inputs.runner-label || 'ubuntu-latest' }}
     needs: [quality, a11y, test-in-image]
     if: always()
     steps:
