@@ -90,6 +90,7 @@ jobs:
               r"(?P<path>lumina-w/engineering-standards/\.github/(?:workflows|actions)/[A-Za-z0-9._/-]+)"
               r"@(?P<ref>[A-Za-z0-9._-]+)")
           STABLE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+          BRANCH = "chore/engineering-standards-"
 
 
           def version(tag):
@@ -108,6 +109,21 @@ jobs:
                   return f"{match.group('path')}@{tag}"
 
               return REF.sub(replace, text)
+
+
+          def branch_name(tag):
+              return BRANCH + tag.replace(".", "-")
+
+
+          def superseded(branches, tag):
+              """Return the upgrade branches that target a release older than tag."""
+              target, older = version(tag), []
+              for name in branches:
+                  if name.startswith(BRANCH):
+                      current = version(name[len(BRANCH):].replace("-", "."))
+                      if current is not None and current < target:
+                          older.append(name)
+              return older
 
 
           def section(changelog, tag):
@@ -164,12 +180,23 @@ jobs:
                   if new != text:
                       changes[entry["path"]] = (new, blob["sha"])
               result = {"repo": repo, "base": base, "consumer": consumer, "files": len(changes),
-                        "pr": "", "issue": ""}
+                        "pr": "", "issue": "", "closed": []}
               if not consumer or dry_run:
                   return result
 
+              open_prs = gh(f"repos/{full}/pulls?state=open&per_page=100", check=False) or []
+              heads = {p["head"]["ref"]: p for p in open_prs
+                       if (p["head"].get("repo") or {}).get("full_name") == full}
+              for old in superseded(heads, tag):
+                  gh(f"repos/{full}/issues/{heads[old]['number']}/comments", "-X", "POST", data={
+                      "body": f"Superseded by the {tag} upgrade from `propagate-release.yml`."})
+                  gh(f"repos/{full}/pulls/{heads[old]['number']}", "-X", "PATCH",
+                     data={"state": "closed"})
+                  gh(f"repos/{full}/git/refs/heads/{old}", "-X", "DELETE", check=False)
+                  result["closed"].append(heads[old]["html_url"])
+
               if changes:
-                  branch = f"chore/engineering-standards-{tag.replace('.', '-')}"
+                  branch = branch_name(tag)
                   title = f"ci(ci): use engineering-standards {tag}"
                   if not gh(f"repos/{full}/branches/{branch}", check=False):
                       head = gh(f"repos/{full}/git/ref/heads/{base}")["object"]["sha"]
@@ -245,9 +272,9 @@ jobs:
                   summary.write(f"## Propagate {tag}{' (dry run)' if dry_run else ''}\n\n")
                   summary.write(f"Breaking: {'yes' if breaking else 'no'}. "
                                 f"Adoption issue: {'yes' if adoption else 'no'}.\n\n")
-                  summary.write("| Repo | Base | Uses this repo | Files | PR | Issue |\n|---|---|---|---|---|---|\n")
+                  summary.write("| Repo | Base | Uses this repo | Files | PR | Issue | Closed |\n|---|---|---|---|---|---|---|\n")
                   for r in rows:
                       summary.write(f"| {r['repo']} | {r['base']} | {'yes' if r['consumer'] else 'no'} "
-                                    f"| {r['files']} | {r['pr']} | {r['issue']} |\n")
+                                    f"| {r['files']} | {r['pr']} | {r['issue']} | {' '.join(r['closed'])} |\n")
               if failures:
                   raise SystemExit(f"Failed repos: {', '.join(failures)}")

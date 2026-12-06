@@ -279,6 +279,20 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('dev-agent.yml@v4', result)
         self.assertEqual(upgrade(result, 'v0.18.0'), result)
 
+    def test_propagate_release_supersedes_only_older_upgrade_branches(self):
+        functions = self._propagate_functions()
+        superseded, branch_name = functions['superseded'], functions['branch_name']
+        self.assertEqual(branch_name('v0.19.2'), 'chore/engineering-standards-v0-19-2')
+        branches = [
+            'chore/engineering-standards-v0-18-0',
+            'chore/engineering-standards-v0-19-2',
+            'chore/engineering-standards-v0-20-0',
+            'chore/engineering-standards-next',
+            'feature/engineering-standards-v0-1-0',
+        ]
+        self.assertEqual(superseded(branches, 'v0.19.2'), ['chore/engineering-standards-v0-18-0'])
+        self.assertEqual(superseded(branches, 'v0.17.0'), [])
+
     def test_propagate_release_reads_the_changelog_and_repo_list(self):
         functions = self._propagate_functions()
         section, repo_list = functions['section'], functions['repo_list']

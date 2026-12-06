@@ -296,7 +296,9 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    refs) and opens `ci(ci): use engineering-standards vX.Y.Z` on
    `chore/engineering-standards-vX-Y-Z`, with the release notes. Auto-merge is
    armed unless the release's changelog section says `BREAKING`; a breaking
-   upgrade waits for review.
+   upgrade waits for review. Open `chore/engineering-standards-v*` PRs of an
+   older release in the same repo are closed with a comment and their
+   branches deleted; PRs of a newer release are left alone.
 2. **Adoption.** When the release's changelog section has an `### Adoption`
    subsection, it opens the issue `Adopt engineering-standards vX.Y.Z` with
    that text and the `dev-ft-ready` label (created if missing). The dev agent
@@ -311,7 +313,8 @@ It works only through the GitHub API with a `lumina-w-release` App token
 (`contents`, `pull-requests`, `issues` and `workflows`: write; GitHub refuses
 changes to `.github/workflows` without `workflows`). A re-run reuses the
 branch, PR and issue it already opened. The run summary lists every repo,
-whether it uses this repo, how many files changed, and the PR and issue.
+whether it uses this repo, how many files changed, the PR and issue, and the
+superseded PRs it closed.
 Inputs: `tag` (required), `repos` (comma-separated subset), `dry-run`.
 
 ### Repo sync
