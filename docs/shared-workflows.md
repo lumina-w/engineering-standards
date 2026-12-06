@@ -309,6 +309,13 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    the organization variable `AGENT_TRUSTED_BOTS`: its trigger guard ignores
    labels set by any other bot.
 
+3. **Global instructions.** It sends the `engineering-standards-release`
+   `repository_dispatch` event to `wavival-coding-config`, whose
+   `sync-instructions.yml` copies `docs/claude-instructions.md` into its
+   `claude/CLAUDE.md` (PR with auto-merge) right away instead of at its next
+   daily run. Until that copy matches, its required `verify` check blocks the
+   upgrade PR there.
+
 It works only through the GitHub API with a `lumina-w-release` App token
 (`contents`, `pull-requests`, `issues` and `workflows`: write; GitHub refuses
 changes to `.github/workflows` without `workflows`). A re-run reuses the

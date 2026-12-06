@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.1 (2026-12-06)
+
+- `propagate-release.yml` sends the `engineering-standards-release` `repository_dispatch` event to wavival-coding-config after every release, so its `sync-instructions.yml` copies `docs/claude-instructions.md` into `claude/CLAUDE.md` within minutes instead of at its next daily run. Needs wavival-coding-config's `sync-instructions.yml` to listen to that event.
+
 ## 0.21.0 (2026-12-06)
 
 - `shared-ci-django.yml`: new inputs `python-version-file` and `build-args`. With `python-version-file: .python-version`, `test-in-image` and `docker-build` pass the file's content as the `PYTHON_VERSION` build argument to the image build and to every compose service, and export it so compose interpolation resolves. A Dockerfile that follows the container dependencies standard (`ARG PYTHON_VERSION` with no default) could not build in this workflow before. Both inputs default to empty, so existing callers are unchanged.
