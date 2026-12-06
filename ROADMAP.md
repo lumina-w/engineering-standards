@@ -111,13 +111,7 @@ upgrade PRs work end to end (w-ui#11 merged on its own once green), and the
    caller (w-ui, mikairo-ui, agents, `.github`, wavival-coding-config,
    blog-w, luminaw-page, luminaw-docs, terracore-page, terracore-docs) keep
    the issue for a person.
-2. **Older upgrade PRs stay open.** When a newer release is propagated, the
-   upgrade PR of the previous one is left open (terracore-page and
-   mikairo-ui each had two). The workflow should close the open
-   `chore/engineering-standards-v*` PRs of older versions in the same repo
-   and delete their branches. The three `v0.18.0` PRs it superseded were
-   closed by hand (terracore-page#181, luminaw-os-back#77, mikairo-ui#10).
-3. **Only `.github/workflows` is upgraded.** Package consumers
+2. **Only `.github/workflows` is upgraded.** Package consumers
    (`github:lumina-w/engineering-standards#vX.Y.Z` in `package.json`, today
    terracore-back) and the copied texts (`.claude/shared-git-flow.md`,
    `.agents/agent-standard.md`) are not touched; adopting them still needs
