@@ -695,7 +695,9 @@ blocking by default) and `bandit` (SAST, informational by default).
 | `python-version` | string | `''` | Python version (`3.14`, `3.12`) |
 | `python-version-file` | string | `''` | Version file (`.python-version`) |
 | `working-directory` | string | `'.'` | Folder where pip-audit runs |
-| `requirements-file` | string | `requirements.txt` | Requirements audited by pip-audit, relative to `working-directory` |
+| `requirements-file` | string | `requirements.txt` | Requirements audited by pip-audit, relative to `working-directory`; ignored with `uv-lock` |
+| `uv-lock` | boolean | `false` | Audits `uv.lock` of `working-directory` instead: `uv export --frozen --all-groups` writes the pinned, hashed list and `pip-audit --no-deps --disable-pip` checks it without resolving again. For repos on `uv`, which have no requirements file |
+| `uv-version` | string | `0.13.13` | uv version used for the export |
 | `pip-audit-version` | string | `2.9.0` | pip-audit version |
 | `pip-audit-blocking` | boolean | `true` | `false` makes pip-audit informational |
 | `bandit-version` | string | `1.9.4` | bandit version |

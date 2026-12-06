@@ -27,9 +27,16 @@ on:
         type: string
         default: '.'
       requirements-file:
-        description: Requirements file audited by pip-audit, relative to working-directory
+        description: Requirements file audited by pip-audit, relative to working-directory. Ignored when uv-lock is true
         type: string
         default: requirements.txt
+      uv-lock:
+        description: Audit the uv.lock of working-directory (every group, exported with uv) instead of a requirements file
+        type: boolean
+        default: false
+      uv-version:
+        type: string
+        default: 0.13.13
       pip-audit-version:
         type: string
         default: 2.9.0
@@ -70,6 +77,8 @@ jobs:
     env:
       PIP_AUDIT_VERSION: ${{ inputs.pip-audit-version }}
       REQUIREMENTS_FILE: ${{ inputs.requirements-file }}
+      UV_LOCK: ${{ inputs.uv-lock }}
+      UV_VERSION: ${{ inputs.uv-version }}
     steps:
       - uses: actions/checkout@v7
 
@@ -85,9 +94,27 @@ jobs:
       - name: Install pip-audit
         run: pip install "pip-audit==$PIP_AUDIT_VERSION" "platformdirs<4.14.8"
 
+      # The container standard forbids requirements files in uv repos, so the
+      # audit reads the lockfile: uv exports every pinned and hashed version,
+      # and pip-audit checks that list as is, without resolving it again.
+      - name: Export uv.lock
+        if: inputs.uv-lock
+        run: |
+          set -euo pipefail
+          [ -f uv.lock ] || { echo "::error::uv-lock is true but $PWD/uv.lock does not exist"; exit 1; }
+          pip install "uv==$UV_VERSION"
+          uv export --frozen --all-groups --no-emit-project --format requirements-txt \
+            --output-file "$RUNNER_TEMP/uv-requirements.txt"
+          echo "REQUIREMENTS_FILE=$RUNNER_TEMP/uv-requirements.txt" >> "$GITHUB_ENV"
+
       - name: Audit dependencies
         continue-on-error: ${{ !inputs.pip-audit-blocking }}
-        run: pip-audit --requirement "$REQUIREMENTS_FILE" --strict --progress-spinner off
+        run: |
+          if [ "$UV_LOCK" = "true" ]; then
+            pip-audit --requirement "$REQUIREMENTS_FILE" --no-deps --disable-pip --strict --progress-spinner off
+          else
+            pip-audit --requirement "$REQUIREMENTS_FILE" --strict --progress-spinner off
+          fi
 
   bandit:
     name: bandit
