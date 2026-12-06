@@ -6,11 +6,11 @@ here from `lumina-w/agents` on 2026-12-05; `agents` keeps only the AI agents
 (`dev-agent.yml`, `qa-agent.yml`, `shared-claude-code-review.yml`,
 `docs-sync.yml`).
 
-Migration state: the files live here, but every caller still points to
-`lumina-w/agents/...@v4`. The `v4` tag of `agents` stays frozen at `v4.21.0`,
-the last release that contains these workflows, so those callers keep
-working until each one moves to `lumina-w/engineering-standards/...@vX.Y.Z`.
-The plan is in [`ROADMAP.md`](../ROADMAP.md). Until a caller moves, a fix to
+Migration state: most callers already point here
+(`lumina-w/engineering-standards/...@vX.Y.Z`); the repos still on
+`lumina-w/agents/...@v4` are listed in [`ROADMAP.md`](../ROADMAP.md). The `v4`
+tag of `agents` stays frozen at `v4.21.0`, the last release that contains
+these workflows, so those callers keep working until they move. Until a caller moves, a fix to
 one of these workflows reaches it only if it is also released from `agents`
 on a `v4.21.Z` tag; avoid that unless the fix is urgent.
 
@@ -50,8 +50,9 @@ available to this repo (see [Repo sync](#repo-sync)).
 
 ## Callers today
 
-Verified on 2026-09-25 in `lumina-w/agents`' README; every caller below
-still references `lumina-w/agents/.github/workflows/<file>@v4`. "The 8
+Verified on 2026-09-25 in `lumina-w/agents`' README, when every caller
+referenced `lumina-w/agents/.github/workflows/<file>@v4`; which repos have
+moved to this repo since is in [`ROADMAP.md`](../ROADMAP.md). "The 8
 product repos" are terracore-back, terracore-front, terracore-page,
 okroot-back, okroot-front, okroot-page, blog-w and luminaw-page.
 
@@ -295,19 +296,25 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    refs) and opens `ci(ci): use engineering-standards vX.Y.Z` on
    `chore/engineering-standards-vX-Y-Z`, with the release notes. Auto-merge is
    armed unless the release's changelog section says `BREAKING`; a breaking
-   upgrade waits for review.
+   upgrade waits for review. Open `chore/engineering-standards-v*` PRs of an
+   older release in the same repo are closed with a comment and their
+   branches deleted; PRs of a newer release are left alone.
 2. **Adoption.** When the release's changelog section has an `### Adoption`
    subsection, it opens the issue `Adopt engineering-standards vX.Y.Z` with
    that text and the `dev-ft-ready` label (created if missing). The dev agent
    of `lumina-w/agents` applies the new features as they fit the repo, in a
    PR to its base branch. A repo without the agent caller (`claude.yml`)
    keeps the issue for a person.
+   The dev agent only acts on it when `lumina-w-release[bot]` is listed in
+   the organization variable `AGENT_TRUSTED_BOTS`: its trigger guard ignores
+   labels set by any other bot.
 
 It works only through the GitHub API with a `lumina-w-release` App token
 (`contents`, `pull-requests`, `issues` and `workflows`: write; GitHub refuses
 changes to `.github/workflows` without `workflows`). A re-run reuses the
 branch, PR and issue it already opened. The run summary lists every repo,
-whether it uses this repo, how many files changed, and the PR and issue.
+whether it uses this repo, how many files changed, the PR and issue, and the
+superseded PRs it closed.
 Inputs: `tag` (required), `repos` (comma-separated subset), `dry-run`.
 
 ### Repo sync

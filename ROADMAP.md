@@ -4,47 +4,173 @@ Pending work for this repo.
 
 ## Next
 
-### Migrate the callers of the shared workflows from `lumina-w/agents`
+### Finish moving the callers off `lumina-w/agents`
 
 The shared CI/CD and flow workflows, `repo-sync.yml` and the `start-postgres`
 action moved here from `lumina-w/agents` on 2026-12-05
-([Shared workflows](docs/shared-workflows.md)). Every caller still points to
-`lumina-w/agents/.github/workflows/<file>@v4`, which stays frozen at
-`v4.21.0` and keeps working. The migration, in order:
+([Shared workflows](docs/shared-workflows.md)). Status on 2026-12-05, read
+from each repo's `dev` (or `main` for main-only repos):
 
-1. **Release.** Done: `v0.12.0` (the first release that contains the
-   workflows and the all-PR auto-merge rule), tagged on 2026-12-05.
-   `shared-ci-django.yml` already points its `start-postgres` step at it.
-2. **repo-sync.** `BRANCH_PROTECTION_TOKEN` is visible to every repo of the
-   organization, and `repo-sync.yml` already ran here (dry run, on the push of
-   2026-12-05). Run a dry run from the tag
-   (`gh workflow run repo-sync.yml --ref v0.12.0`), compare it with the last
-   run in `agents`, and then stop the `agents` copy.
-3. **One PR per caller repo, against `dev`.** Replace
-   `lumina-w/agents/.github/workflows/<file>@v4` with
-   `lumina-w/engineering-standards/.github/workflows/<file>@v0.12.0`, and
-   `lumina-w/agents/.github/actions/start-postgres@v4` likewise. Check names
-   stay the same (`<caller job> / <job name>`), so branch protection does
-   not change, but confirm it on the PR. The `automerge-dev.yml` caller
-   stays on `pull_request` (forks are excluded, so it never needs
-   `pull_request_target`). Callers, from the table in
-   [Shared workflows](docs/shared-workflows.md#callers-today) plus a fresh
-   search (`gh search code 'lumina-w/agents/.github' --owner lumina-w`):
-   terracore-back, terracore-front, terracore-page, okroot-back,
-   okroot-front, okroot-page, blog-w, luminaw-page, the three `*-docs` repos,
-   luminaw-os-back, luminaw-os-front, the Mikairo repos and any `mikairo-ui`.
-   Start with one low-risk repo (blog-w or luminaw-page) and wait for its
-   promotion to `main` before the rest.
-4. **Promotion.** Each PR reaches `stg` and `main` through the normal
-   `dev -> stg -> main` chain; a repo is migrated only when no branch of it
-   references `lumina-w/agents` for these workflows.
-5. **Close.** When no caller in the organization references the moved files,
-   record it here and in `lumina-w/agents`' README. The `v4` tag of `agents`
-   can then stay as history; nothing needs it.
+- Migrated, on `v0.18.1` or later: terracore-docs, okroot-back,
+  okroot-front, okroot-page, okroot-docs, blog-w, luminaw-page, luminaw-docs,
+  luminaw-os-back, luminaw-os-front, agents, `.github`,
+  wavival-coding-config, w-ui. terracore-page and mikairo-ui call this repo
+  too, still on `v0.14.0`, with open upgrade PRs. terracore-front migrated
+  to `v0.14.0` in terracore-front#283 and gets later releases through
+  propagation.
+- Migration PR open: mikairo-page#34.
+- Still on `lumina-w/agents/...@v4`: terracore-back (waits for
+  terracore-back#322, which rewrites the same workflows), mikairo-back
+  (waits for mikairo-back#57), mikairo-front and mikairo-docs (wait for
+  their merge-policy PRs, mikairo-front#44 and mikairo-docs#45, which change
+  the same `pr-title.yml` lines). Release propagation skips a repo until it
+  calls this one, so each repo needs this one manual PR and nothing after it.
 
-Until a caller moves, a fix to one of these workflows reaches it only through
-a `v4.21.Z` release of `agents`, cut from `v4.21.0`; do that only for an
-urgent fix, and land the same fix here.
+Each migration PR pins `v0.14.0`, the last release whose workflows behave
+like `agents@v4.21.0` (same inputs, secrets and job names, so the required
+check names do not change; `v0.15.0` makes Trivy block the Docker publish),
+moves the AI agent callers to `agents@v5`, and rewrites the docs and caller
+comments that named `lumina-w/agents` as the source. The repos migrated
+first got that docs pass in separate PRs (terracore-page#184,
+terracore-docs#60, okroot-back#106, okroot-front#105, okroot-page#70,
+blog-w#109).
+
+When no caller in the organization references the moved files, record it
+here and in `lumina-w/agents`' README; the `v4` tag of `agents` then stays as
+history. Until then, an urgent fix to one of these workflows also needs a
+`v4.21.Z` release of `agents`, cut from `v4.21.0`.
+
+### Adopt the container dependencies standard in every repository
+
+[Container dependencies standard](docs/engineering-standard/container-dependencies-standard.md),
+one PR per repository against `dev`. Status on 2026-12-05 at 20:00 UTC.
+
+**Phase 1**, against the first text of the standard (hashed pip-tools
+lockfiles, digest-pinned bases, BuildKit layer cache, CI inside the `dev`
+image):
+
+- Merged: mikairo-back #58, okroot-back #97, luminaw-os-back #66,
+  terracore-front #282.
+- Open, auto-merge armed: terracore-back #322 (`test-image-target: dev`,
+  `timeout-minutes-test: 35`: the suite takes about 23 minutes in the image
+  against the PostgreSQL service container, 14 on the runner's own
+  PostgreSQL), okroot-front #100 (digest-pinned bases, pnpm store cache
+  mount, CD build cache), mikairo-front #45 (digest-pinned bases, anonymous
+  `node_modules` volume instead of the named one, a PR job that builds the
+  runtime image).
+
+**Phase 2**, against the text amended the same day (`uv` and `uv.lock`,
+Renovate, hardened non-root runtime with a `HEALTHCHECK`, `.dockerignore`,
+Trivy on `HIGH`, `.python-version`/`.nvmrc` as build arguments, Compose and a
+dev container, Dockerfiles for the Vercel sites). Order: okroot-back (pilot),
+terracore-back, luminaw-os-back, mikairo-back, the four frontends, then the
+nine page and documentation sites.
+
+- okroot-back: in progress on `chore/adopt-uv-and-hardened-image`, not pushed
+  yet. Done and checked with Docker: `pyproject.toml` plus `uv.lock` with the
+  same versions the pip-tools lockfiles pinned, the four stages on `uv sync
+  --frozen`, a runtime as UID 10001 over root-owned files with a
+  `HEALTHCHECK`, `.python-version`, `renovate.json`, `.dockerignore`,
+  `compose.yml` (`okroot-api`, port 8002, PostgreSQL 16 on 55420,
+  `okroot-net`), `.devcontainer/`, a Makefile that runs everything in the
+  container. Lint and the 581 tests pass in the `dev` image against
+  PostgreSQL. Left: the `PYTHON_VERSION` build argument in CI and CD, the CI
+  tests on a PostgreSQL service instead of SQLite, Trivy on `HIGH`, the docs
+  that still describe pip.
+
+Findings to reuse in the other repositories:
+
+- Compose cannot read `.python-version`. The Makefile exports
+  `PYTHON_VERSION` from it, Compose fails with a message when it is unset,
+  and the dev container writes `.devcontainer/.env` in `initializeCommand`
+  and includes the root `compose.yml` with that env file.
+- Renovate cannot update a base image digest whose tag is a build argument.
+  A regex custom manager names the tag, and the `deps` stage fails the build
+  when the pinned image's Python differs from `.python-version`.
+- An `.env.example` that sets `COMPOSE_PROJECT_NAME` for the VPS stacks
+  overrides the Compose `name:` once it is copied to `.env.local` and passed
+  with `--env-file`: pass `--project-name` explicitly.
+- A pre-push hook that runs a long suite outlives the SSH connection to
+  GitHub ("Connection to github.com closed by remote host"): push over HTTPS,
+  which connects after the hook.
+
+### Make the release propagation complete
+
+`propagate-release.yml` (0.18.0) ran for the first time on 2026-12-05: the
+upgrade PRs work end to end (w-ui#11 merged on its own once green), and the
+16 consumers got the `Adopt engineering-standards v0.18.0` issue. Pending:
+
+1. **The dev agent ignores the adoption issues.** The issue and its
+   `dev-ft-ready` label come from the `lumina-w-release[bot]` App, and the
+   trigger guard of `agents`' `dev-agent.yml` skips a label set by a bot that
+   is not in the organization variable `AGENT_TRUSTED_BOTS`. Adding the bot
+   there is an organization change that needs the owner's approval; after
+   it, re-label the issues of the repos with a `claude.yml` caller
+   (luminaw-os-back#78, luminaw-os-front#46, okroot-back#104,
+   okroot-front#103, okroot-page#68, okroot-docs#26). The repos without the
+   caller (w-ui, mikairo-ui, agents, `.github`, wavival-coding-config,
+   blog-w, luminaw-page, luminaw-docs, terracore-page, terracore-docs) keep
+   the issue for a person.
+2. **Only `.github/workflows` is upgraded.** Package consumers
+   (`github:lumina-w/engineering-standards#vX.Y.Z` in `package.json`, today
+   terracore-back) and the copied texts (`.claude/shared-git-flow.md`,
+   `.agents/agent-standard.md`) are not touched; adopting them still needs
+   an `### Adoption` item or a manual PR.
+
+### Finish rolling out the agent standard
+
+`docs/agent-standard.md` (0.12.0) is the team standard for any AI agent;
+each product repo carries it as `.agents/agent-standard.md`, points to it
+from `AGENTS.md` and imports it in `CLAUDE.md`. State per repo:
+[Agent standard and shared git flow copies](README.md#agent-standard-and-shared-git-flow-copies).
+Still missing:
+
+1. Adopt it in terracore-back, terracore-front, terracore-page and the four
+   Mikairo repos, one PR each into `dev`, once their workflow migration PR
+   has merged (both touch `CLAUDE.md`). Recopy `.claude/shared-git-flow.md`
+   from the same tag in the same PR.
+2. Register the layer 2 Claude Code hooks in each repo's
+   `.claude/settings.json`. That needs this package installed in the repo
+   (`setup.sh --claude`), which in turn needs a `package.json` in the Python
+   repos and the install to run inside the repo's container, as the
+   Container Dependencies Standard requires. Decide the install path per
+   stack before opening those PRs.
+3. After any change to `docs/agent-standard.md` or `docs/claude-git-flow.md`,
+   recopy both into every repo of the table, byte-for-byte, from the new tag.
+
+### Align every runner with the runner standard
+
+Owner goal of 2026-12-05: every runner of the organization follows
+[the runner standard](docs/runner-standard.md); the runners are fixed to match
+it, never the standard to match the hosts. State on 2026-12-05:
+
+- Done: the extra build listeners (`*-2`, `lumina-w`, `terracore-front`) were
+  removed from the build host, so each product with a private repo has one
+  (`jit-mikairo`, `jit-terracore`) and the `Default` and `lumina-w-build`
+  groups are empty. The four deploy runners (`okroot-vps`, `terracore-vps`,
+  `lumina-os-vps`, `mikairo-vps`) are online with their `<product>-vps`
+  label only, and every deploy group has its workflow allowlist. Mi Kairo has
+  its two image slots (`image-runner-mikairo-1` and `-2`, 2 GB and 1 CPU each)
+  with the listener of 0.17.3.
+- Install 0.19.5 on the build host (`install.sh` again, it changes the image
+  and the listener together) so the image runners stop exposing the JIT
+  config in `ps`. Reinstalling restarts the slots and kills the jobs they are
+  running: do it while they are idle.
+- The build listeners (`gha-listener-<product>.service`) still pass
+  `--jitconfig` on the command line, readable by every user of the build
+  host. Their script exists only on that host: bring it into `runners/`,
+  with the same fix and tests, and reinstall it from here.
+- TerraCore image runners: `terracore-page` is private, so it needs two
+  `image-runner-terracore-<slot>` units.
+- `okroot-vps` runs from `/home/okroot-runner/actions-runner` and
+  `terracore-vps` as user `gh-runner`: re-register both with
+  `register-deploy-runner.sh --reconfigure` (the owner, who holds the
+  registration token) so they use `<product>-runner` and
+  `/opt/actions-runner/<product>-deploy`.
+- Capacity: the build host has 2 CPU and 7 GB with a load average near 8
+  while Mi Kairo CI runs. More slots there add parallelism, not speed; when
+  jobs time out or hit their memory limit, move the build and image runners
+  to a larger host.
 
 ### Keep every merge into `stg` and `main` with the owner
 
