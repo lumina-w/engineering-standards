@@ -412,8 +412,9 @@ same plan as a dry run for every repo in the config, against `rules/flow.json`
 of the latest release tag (not `main`), and compares the plan with what each
 repo has now: repo settings (default branch, delete head branches, auto-merge,
 merge methods) and, per protected branch, required checks, the up-to-date
-requirement, `enforce_admins`, the PR rule and approvals, deletions and force
-pushes. Branches the plan skips (shared workflows not wired up yet) are not
+requirement, `enforce_admins`, the PR rule and approvals, the push allowlist
+(`push_allowlist`, applied as the protection's `restrictions`), deletions and
+force pushes. Branches the plan skips (shared workflows not wired up yet) are not
 drift. The result goes to one issue in this repo, `repo-sync: drift detected`:
 created or updated while something differs, closed with a comment when
 nothing does. The schedule never writes to a managed repo. It needs
