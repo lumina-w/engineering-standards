@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.2 (2026-12-06)
+
+- `ROADMAP.md`, "Make engineering-standards private": the owner decided this repo stays public for now; going private is postponed until every consumer goes private too. No rule or workflow changes.
+
 ## 0.28.1 (2026-12-06)
 
 - `ROADMAP.md`, "Make engineering-standards private": public consumers cannot call reusable workflows from a private repo, so this repo can only go private with (or after) every consumer, and pnpm/Docker installs of `github:lumina-w/engineering-standards` need credentials. No rule or workflow changes.
