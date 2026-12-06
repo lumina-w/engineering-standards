@@ -4,10 +4,9 @@ The reusable workflows of the organization live in this repository's
 `.github/workflows/` since 2026-12-05, when they moved here from
 `lumina-w/agents`. The full reference (inputs, secrets, callers, runner
 selection) is [Shared workflows](/docs/shared-workflows.md). Callers pin an exact
-release tag of this repository (`@vX.Y.Z`) and Renovate proposes upgrades.
-Existing consumers still call the copies in `lumina-w/agents` at the `v4`
-reference, frozen at `v4.21.0`, and keep those references and secret contracts
-until their migration PR is tested ([`ROADMAP.md`](/ROADMAP.md)).
+release tag of this repository (`@vX.Y.Z`), and `propagate-release.yml` opens
+the upgrade PR after each release. The copies in `lumina-w/agents` at the `v4`
+reference stay frozen at `v4.21.0`.
 
 This catalog is an inventory: each row says whether the workflow exists and
 whether it already meets the standards it serves.

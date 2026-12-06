@@ -28,8 +28,8 @@ verification steps. Read both before changing a rule.
   and the installer (`setup.sh`). Repository CI checks their contracts.
 - Released as git tags `vX.Y.Z` (the first is `v0.2.0`); consumers install a
   tag and their lockfile pins its commit. See "Releasing" in
-  `CONTRIBUTING.md`. Today only terracore-back has it installed (`dev`, `stg`
-  and `main`).
+  `CONTRIBUTING.md`. Since 1.0.0 a change a caller must adapt to is a new
+  major version.
 
 ## What it is not
 
@@ -46,8 +46,8 @@ verification steps. Read both before changing a rule.
   `delete-merged-branches.yml`),
   `repo-sync.yml`, `propagate-release.yml`, `merge-release-upgrades.yml` and
   `.github/actions/start-postgres`. They moved here from `lumina-w/agents` on
-  2026-12-05; callers still pin `lumina-w/agents/...@v4` until the migration
-  in `ROADMAP.md` is done. Reference: `docs/shared-workflows.md`.
+  2026-12-05, whose `v4` tag stays frozen at `v4.21.0`. Reference:
+  `docs/shared-workflows.md`.
 - A workflow change ships like any other change: version bump in the same PR,
   automatic tag after the merge, then `propagate-release.yml` opens the
   upgrade PR in every consumer. A change a caller must adapt to is breaking
@@ -83,6 +83,12 @@ verification steps. Read both before changing a rule.
   (`docs/engineering-standard/path-standard.md`); CI runs
   `shared-no-parent-paths.yml` on this repo too.
 - A rule, installer or adoption change updates `README.md` in the same PR.
+- No workflow uses a personal token: each automation mints its own GitHub App
+  token (`lumina-w-automerge`, `lumina-w-release`, `lumina-w-repo-sync`) and
+  fails with an explicit error when its credentials are missing, never
+  falling back to another identity.
+- This repo does not track how other repositories adopt it: `ROADMAP.md`
+  holds only its own pending work.
 
 ## Verifying
 

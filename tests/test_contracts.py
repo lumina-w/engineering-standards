@@ -378,8 +378,8 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('actions/create-github-app-token@', workflow)
         self.assertIn('client-id: ${{ vars.REPO_SYNC_APP_CLIENT_ID }}', workflow)
         self.assertIn('private-key: ${{ secrets.REPO_SYNC_APP_PRIVATE_KEY }}', workflow)
-        self.assertIn('GH_TOKEN: ${{ steps.app.outputs.token || secrets.BRANCH_PROTECTION_TOKEN }}', workflow)
-        self.assertNotIn('GH_TOKEN: ${{ secrets.BRANCH_PROTECTION_TOKEN }}', workflow)
+        self.assertIn('GH_TOKEN: ${{ steps.app.outputs.token }}', workflow)
+        self.assertNotIn('BRANCH_PROTECTION_TOKEN', workflow)
 
     def test_owner_reviews_workflow_changes(self):
         flow = json.loads((ROOT / 'rules/flow.json').read_text())
@@ -407,10 +407,24 @@ class StandardsTests(unittest.TestCase):
                 self.assertIn('client-id: ${{ vars.AUTOMERGE_APP_CLIENT_ID }}', workflow)
                 self.assertIn('private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}', workflow)
                 self.assertIn('repositories: ${{ github.event.repository.name }}', workflow)
-                self.assertIn('GH_TOKEN: ${{ steps.app.outputs.token || secrets.PROMOTE_TOKEN }}', workflow)
-                self.assertNotIn('GH_TOKEN: ${{ secrets.PROMOTE_TOKEN }}', workflow)
-                self.assertIn('      PROMOTE_TOKEN:\n        required: false\n', workflow)
-                self.assertRegex(workflow, r'      AUTOMERGE_APP_PRIVATE_KEY:\n(        description: .*\n)?        required: false\n')
+                self.assertIn('GH_TOKEN: ${{ steps.app.outputs.token }}', workflow)
+                self.assertRegex(workflow, r'      AUTOMERGE_APP_PRIVATE_KEY:\n(        description: .*\n)?        required: true\n')
+
+    def test_no_workflow_uses_a_personal_token(self):
+        for path in sorted((ROOT / '.github/workflows').glob('*.yml')):
+            with self.subTest(workflow=path.name):
+                workflow = path.read_text()
+                self.assertNotIn('PROMOTE_TOKEN', workflow)
+                self.assertNotIn('BRANCH_PROTECTION_TOKEN', workflow)
+        own = (ROOT / '.github/workflows/automerge.yml').read_text()
+        self.assertIn('AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}', own)
+
+    def test_release_main_only_tags_with_the_release_app(self):
+        workflow = (ROOT / '.github/workflows/shared-release-main-only.yml').read_text()
+        self.assertRegex(workflow, r'      RELEASE_APP_PRIVATE_KEY:\n        description: .*\n        required: true\n')
+        publish = workflow[workflow.index('- name: Create the tag and the release'):]
+        self.assertLess(workflow.index('- name: Get a release app token'), workflow.index('- name: Create the tag and the release'))
+        self.assertIn('GH_TOKEN: ${{ steps.app-token.outputs.token }}', publish.split('- name:')[1])
 
     def test_release_applies_repo_sync_only_when_the_policy_changes(self):
         release = (ROOT / '.github/workflows/release.yml').read_text()

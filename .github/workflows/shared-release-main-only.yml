@@ -11,10 +11,11 @@
 # callers pin that tag). Nothing is created when no PR is versionable, when the
 # commit already has a version tag, or when the tag already exists.
 #
-# Callers use `push` on main, grant `contents: write` and `pull-requests: read`,
-# and pass PROMOTE_TOKEN so the new tag triggers tag workflows (repo-sync's
-# drift check, for example); without it the workflow token is used and those
-# workflows do not run.
+# Callers use `push` on main, grant `contents: read` and `pull-requests: read`,
+# and pass RELEASE_APP_PRIVATE_KEY: the lumina-w-release App creates the tag
+# and the release, so the tag triggers tag workflows (repo-sync's drift check,
+# for example), which a tag made with the workflow token would not, and opens
+# the chore(release) PR.
 
 name: Release main-only repo (reusable)
 
@@ -41,11 +42,9 @@ on:
         type: string
         default: 'package.json'
     secrets:
-      PROMOTE_TOKEN:
-        required: false
       RELEASE_APP_PRIVATE_KEY:
-        description: 'Private key of the lumina-w-release GitHub App (client id in the RELEASE_APP_CLIENT_ID variable). Without it no release PR is opened.'
-        required: false
+        description: 'Private key of the lumina-w-release GitHub App (organization secret; its client id is the RELEASE_APP_CLIENT_ID organization variable).'
+        required: true
     outputs:
       tag:
         description: 'The created tag, e.g. v5.0.0. Empty when nothing was released.'
@@ -67,7 +66,7 @@ jobs:
     runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
       pull-requests: read
     outputs:
       tag: ${{ steps.publish.outputs.tag }}
@@ -204,6 +203,27 @@ jobs:
               summary.write(f"Release {tag} ({level}) over {len(prs)} PRs since {base or 'the first commit'}.\n")
               output(version=tag, major=f"v{version[0]}", notes=notes_path)
 
+      # The tag, the release and the release PR are made by the
+      # lumina-w-release App: a tag or a PR made with the workflow token would
+      # trigger no workflow, and the App, unlike a personal token, belongs to
+      # no one. The release PR's title is a chore, so merging it releases
+      # nothing and the loop ends there.
+      - name: Check the lumina-w-release App configuration
+        if: steps.compute.outputs.version != '' && !inputs.dry-run && vars.RELEASE_APP_CLIENT_ID == ''
+        run: |
+          echo "::error::The RELEASE_APP_CLIENT_ID organization variable is missing: the lumina-w-release App cannot mint its token."
+          exit 1
+
+      - name: Get a release app token
+        id: app-token
+        if: steps.compute.outputs.version != '' && !inputs.dry-run
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Create the tag and the release
         id: publish
         if: steps.compute.outputs.version != '' && !inputs.dry-run
@@ -214,15 +234,8 @@ jobs:
           NOTES: ${{ steps.compute.outputs.notes }}
           SHA: ${{ github.sha }}
           MOVE_MAJOR: ${{ inputs.move-major-tag }}
-          PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
-          WORKFLOW_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          if [ -n "$PROMOTE_TOKEN" ]; then
-            export GH_TOKEN="$PROMOTE_TOKEN"
-          else
-            echo "::warning::PROMOTE_TOKEN is not available; the tag is created with the workflow token and will not trigger tag workflows."
-            export GH_TOKEN="$WORKFLOW_TOKEN"
-          fi
           if gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent 2>/dev/null; then
             echo "::error::$TAG already exists on another commit. Tags are never moved; resolve it by hand."
             exit 1
@@ -238,36 +251,9 @@ jobs:
             echo "Moved $MAJOR to $TAG." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # The release PR is opened with the lumina-w-release GitHub App: a PR
-      # opened with the workflow token would not trigger the required checks,
-      # and the App, unlike a personal token, belongs to no one. Its title is
-      # a chore, so merging it releases nothing and the loop ends there.
-      - name: Check the release app key
-        id: app-key
-        if: steps.publish.outputs.tag != ''
-        env:
-          KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          CLIENT_ID: ${{ vars.RELEASE_APP_CLIENT_ID }}
-        run: |
-          if [ -n "$KEY" ] && [ -n "$CLIENT_ID" ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::RELEASE_APP_PRIVATE_KEY or RELEASE_APP_CLIENT_ID is missing; the chore(release) PR is not opened. Update the changelog and the version file by hand."
-          fi
-
-      - name: Get a release app token
-        id: app-token
-        if: steps.app-key.outputs.present == 'true'
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-
       - name: Write the changelog section and the version
         id: files
-        if: steps.app-token.outputs.token != ''
+        if: steps.publish.outputs.tag != ''
         shell: python
         env:
           TAG: ${{ steps.publish.outputs.tag }}

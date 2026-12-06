@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.0 (2026-12-06)
+
+BREAKING: the first stable release. From here a change a caller must adapt to is a new major version.
+
+- No workflow uses a personal token any more; each automation acts as its own GitHub App and fails with an explicit error when its credentials are missing, with no fallback to another identity:
+  - `automerge-dev.yml`, `automerge-main.yml` and `shared-promote-dev-to-stg.yml` require `AUTOMERGE_APP_PRIVATE_KEY` (the `lumina-w-automerge` App) and no longer declare `PROMOTE_TOKEN`.
+  - `shared-release-main-only.yml` requires `RELEASE_APP_PRIVATE_KEY` and creates the tag and the release with the `lumina-w-release` App, so tag workflows still run; it no longer declares `PROMOTE_TOKEN` and its job needs only `contents: read`.
+  - `repo-sync.yml` runs only as the `lumina-w-repo-sync` App; the `BRANCH_PROTECTION_TOKEN` fallback is gone.
+  - This repo's own `automerge.yml` passes the App key instead of `PROMOTE_TOKEN`.
+- `shared-commitlint.yml`, `shared-pr-title.yml` and `shared-validate-pr-base.yml` no longer declare `DEV_STANDARDS_DEPLOY_KEY`, unused since 0.27.0.
+- `docs/claude-git-flow.md` and `rules/` describe the App identities only (the `dev` allowlist text was still the one from before 0.25.0).
+- This repo stops tracking how other repositories adopt it: `ROADMAP.md` keeps only its own pending work, `docs/adoption-checklist.md` keeps only the definition of adopted, and the per-repository tables leave `README.md` and `docs/shared-workflows.md`. The README introduction describes the repository as it is.
+
+### Adoption
+
+1. Pass `AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}` to `automerge-dev.yml` or `automerge-main.yml` and to `shared-promote-dev-to-stg.yml`, and `RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}` to `shared-release-main-only.yml`.
+2. Remove `PROMOTE_TOKEN` and `DEV_STANDARDS_DEPLOY_KEY` from every caller's `secrets:`: a secret the called workflow does not declare fails the run.
+3. Recopy `.claude/shared-git-flow.md` from this release.
+
+### Owner
+
+Once every caller is on 1.0.0, delete the organization secrets `PROMOTE_TOKEN` and `BRANCH_PROTECTION_TOKEN`, every repository's `DEV_STANDARDS_DEPLOY_KEY` secret and this repository's deploy keys. Nothing in 1.0.0 reads them.
+
 ## 0.35.1 (2026-12-06)
 
 - `ROADMAP.md`, "Make engineering-standards private": the owner decided this repo stays public for now; going private is postponed until every consumer goes private too. No rule or workflow changes.

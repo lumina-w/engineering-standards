@@ -15,4 +15,4 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/automerge-main.yml
     secrets:
-      PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
+      AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
