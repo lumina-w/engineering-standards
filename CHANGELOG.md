@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0 (2026-12-06)
+
+- AI agents never merge into a default branch. `rules/flow.json` gives `dev` a `push_allowlist` (user `wavival`, app `lumina-w-release`) and `rules/main-only.json` gives `main` the same one; repo-sync applies both as branch protection `restrictions` and checks them for drift. The auto-merge workflows arm with `PROMOTE_TOKEN` (the owner's token), so a green PR still merges on its own; the `luminaw-agents` App, the identity every AI agent now uses, is in no allowlist, so GitHub refuses any merge it attempts.
+- `automerge-main.yml` no longer falls back to the workflow token when `PROMOTE_TOKEN` is missing: `main`'s allowlist would refuse that merge and leave the PR open silently, so the job now fails with an error. **Caller check:** every main-only repo calling it must have `PROMOTE_TOKEN`.
+- Docs: `docs/claude-instructions.md` (the global CLAUDE.md) no longer lets an agent merge or arm auto-merge in main-only repos; agents open PRs and stop. `docs/claude-git-flow.md`, `docs/agent-standard.md`, `docs/shared-workflows.md` and `README.md` say the same, and `ROADMAP.md` tracks the rest of the plan (an automerge App to replace `PROMOTE_TOKEN`, owner review on workflow changes, repo-sync on its App).
+
 ## 0.24.0 (2026-12-06)
 
 - `shared-security-audit-python.yml`: new input `uv-lock`. With it, `pip-audit` audits the `uv.lock` of `working-directory` (exported with `uv export --frozen --all-groups`, checked with `--no-deps --disable-pip`) instead of a requirements file, which the container dependencies standard forbids in `uv` repos. Callers that do not set it are unchanged.

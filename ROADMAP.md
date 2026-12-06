@@ -248,47 +248,65 @@ it, never the standard to match the hosts. State on 2026-12-05:
   light slots only; the heavy slots of two products need the recommended
   8 vCPU and 32 GB host of the runner standard ("Capacity").
 
-### Keep every merge into `stg` and `main` with the owner
+### Keep every merge with the owner and the auto-merge workflows
 
-Owner decision of 2026-12-05: only the owner merges into `stg` and `main` of
-a flow repo, by hand (the `dev -> stg` promotion workflow is the one
-automatic exception). That day luminaw-page #47, blog-w #104 and
-luminaw-os-front #41 (`stg -> main`) were merged with the owner's account without
-the owner; no auto-merge event or workflow did it, and every Claude Code session on
-the owner's machine denied it. Done: 0.19.0 (`rules/flow.json`,
-`shared-validate-pr-base.yml` fails while auto-merge is armed on a PR into
-`stg` or `main`, `shared-promote-dev-to-stg.yml` refuses any pair but
-`dev -> stg`) and wavival-coding-config #9 (the global Claude Code guard runs
-on every Bash command and catches `gh pr merge` anywhere, `gh api
-.../pulls/N/merge` and the GraphQL merge mutations). Still open:
+Owner decisions: only the owner merges into `stg` and `main` of a flow repo,
+by hand in the browser (2026-12-05; the `dev -> stg` promotion workflow is the
+one automatic exception), and AI agents never merge or arm auto-merge into any
+branch, the default branch included: they open PRs, and the auto-merge
+workflows merge them once the required checks pass (2026-12-06). On
+2026-12-05 luminaw-page #47, blog-w #104 and luminaw-os-front #41
+(`stg -> main`) had been merged with the owner's account without the owner.
 
-1. **Callers.** While migrating each caller (above), add `auto_merge_enabled`
-   to the `validate-pr-base.yml` types, so the check fails the moment
-   auto-merge is armed on a PR into `stg` or `main`.
-2. **A separate GitHub identity for agents.** Done in 0.22.0: the `stg`
-   and `main` protection of every flow repo restricts pushes and merges to
-   the owner's account (`push_allowlist` in `rules/flow.json`, applied by
-   repo-sync), so the Claude GitHub App and any other app or bot account is
-   refused by GitHub. Still open, because agents still run with the owner's
-   token and GitHub cannot tell their merges from the owner's:
-   - The owner creates a machine user for the agents; it joins the org
-     through an `agents` team with write access, never admin.
-   - Claude Code sessions, Claude Desktop and any GitHub MCP server use that
-     account's token (`GH_TOKEN`), and the owner's token leaves the machines
-     where agents run (the owner merges `stg` and `main` in the browser).
-     While the owner's token sits in the local `gh` keyring, any agent on
-     the same user account can read it.
-   - `PROMOTE_TOKEN` is the owner's token and any workflow on `dev` can read
-     it, so an agent PR into `dev` that adds a workflow could merge into
-     `main` with it. Require the owner's review on `.github/workflows/`
-     changes, or move the promotion to a GitHub App token whose app is the
-     only other entry in `push_allowlist` for `stg` (and absent from
-     `main`).
-   - Move `BRANCH_PROTECTION_TOKEN` to the `lumina-w-repo-sync` App, so
-     repo-sync stops sharing the owner's API quota with every session (it
-     failed from v0.19.0 to v0.19.4 on 2026-12-05 for that reason).
-3. **Find who merged the three PRs.** luminaw-0b never answered; the Claude
-   Desktop session and any GitHub MCP server were not checked.
+Done:
+
+- 0.19.0: `shared-validate-pr-base.yml` fails while auto-merge is armed on a
+  PR into `stg` or `main`; `shared-promote-dev-to-stg.yml` refuses any pair
+  but `dev -> stg`. wavival-coding-config #9: the global Claude Code guard
+  catches `gh pr merge`, `gh api .../pulls/N/merge` and the GraphQL merges.
+- 0.22.0: `stg` and `main` of every flow repo admit pushes and merges only
+  from the owner (`push_allowlist`, applied by repo-sync as the protection's
+  `restrictions`).
+- 2026-12-06, outside this repo: AI agents act as the `luminaw-agents` GitHub
+  App (installed on lumina-w, no admin, its own API quota). On the owner's
+  machine Claude Code gets it through `GH_CONFIG_DIR` and `GIT_CONFIG_*` in
+  `~/.claude/settings.json`, with a 1 hour installation token refreshed every
+  20 minutes by a systemd user timer; the owner's `gh` login and GitHub SSH
+  key were removed from that machine and from GitHub. The owner merges and
+  administers the organization in the browser.
+- 0.25.0: `dev` and main-only `main` admit only the owner's token (used by
+  the auto-merge workflows) and the `lumina-w-release` App; no allowlist
+  admits `luminaw-agents`. `automerge-main.yml` fails instead of falling back
+  to the workflow token, which `main` would refuse. The global instructions
+  no longer let agents merge in main-only repos.
+
+Still open, in order:
+
+1. **An App for auto-merge and promotion.** `PROMOTE_TOKEN` is the owner's
+   token and every workflow on `dev` can read it, so a workflow an agent
+   lands on `dev` could merge into `main` with it. Replace it with a
+   `lumina-w-automerge` App, minted with `actions/create-github-app-token`
+   from org secrets, admitted on `dev` and `stg` (and main-only `main`), never
+   on `main` of a flow repo.
+2. **Owner review on workflow changes.** CODEOWNERS plus required code owner
+   review on `.github/workflows/` in every repo, applied by repo-sync, so a
+   workflow change waits for the owner instead of auto-merging.
+3. **repo-sync on its App.** Move `BRANCH_PROTECTION_TOKEN` (the owner's
+   token) to the `lumina-w-repo-sync` App; the shared quota made repo-sync
+   fail on 2026-12-05 and 2026-12-06.
+4. **Renovate.** Its config arms platform auto-merge for patch and minor
+   updates, which merges as `renovate[bot]`. When Renovate is installed, add
+   its App to `dev`'s allowlist (and main-only `main`), or let the auto-merge
+   workflows arm its PRs.
+5. **Callers.** While migrating each caller (above), add
+   `auto_merge_enabled` to the `validate-pr-base.yml` types, so the check
+   fails the moment auto-merge is armed on a PR into `stg` or `main`.
+6. **The global guard.** wavival-coding-config's
+   `guard_branch_scoped_git.sh` still lets an agent merge in main-only repos
+   and into `dev`; make it deny every agent merge and `--auto`. Its
+   `claude/settings.json` copy also lacks the `luminaw-agents` env block.
+7. **Find who merged the three PRs** of 2026-12-05 (the Claude Desktop
+   session and any GitHub MCP server were never checked).
 
 ### Finish the automatic release of the main-only repos
 
