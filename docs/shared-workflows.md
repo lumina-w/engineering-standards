@@ -187,8 +187,8 @@ takes the image runner through `runner-label`.
 | `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows. |
 | `automerge-main.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge as the owner, whom `main`'s `push_allowlist` admits; the merge also triggers push workflows. Without it the job fails (since 0.25.0) |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
-| `shared-commitlint.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Only for `install-dependencies: true`, whose `npm ci` installs `@lumina-w/dev-standards` over `git+ssh`. `dev-standards-ref` clones this public repo over HTTPS with no key |
-| `shared-pr-title.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Same |
+| `shared-commitlint.yml` | none | | `DEV_STANDARDS_DEPLOY_KEY` is still declared but unused since 0.27.0: npm fetches this public repo over HTTPS, a `git+ssh` lockfile entry included |
+| `shared-pr-title.yml` | none | | Same |
 | `shared-validate-pr-base.yml` | none | | |
 | `shared-promote-dev-to-stg.yml` | `PROMOTE_TOKEN` | yes | A PR opened with the workflow token would not trigger the required checks |
 | `shared-codeql.yml` | none | | |
@@ -462,7 +462,6 @@ Third-party actions are pinned: `actions/checkout@v7`,
 `actions/setup-node@v7`, `actions/setup-python@v7`, `pnpm/action-setup@v6.1.0`,
 `docker/build-push-action@v7`, `docker/login-action@v4`,
 `docker/metadata-action@v6`, `github/codeql-action@v4`,
-`webfactory/ssh-agent@v0.10.0`,
 `gitleaks/gitleaks-action@v3`,
 `peter-evans/repository-dispatch@v4`, `treosh/lighthouse-ci-action@v12`,
 `actions/upload-artifact@v7`, `actions/github-script@v8` and `aquasecurity/trivy-action` by commit SHA
@@ -504,7 +503,7 @@ rule it relaxes: it never skips type, scope or any other rule.
 
 | Secret | Required | Use |
 |---|---|---|
-| `DEV_STANDARDS_DEPLOY_KEY` | no | Read-only deploy key to install `@lumina-w/dev-standards` over `git+ssh`. Used with `install-dependencies: true` or a non-empty `dev-standards-ref` |
+| `DEV_STANDARDS_DEPLOY_KEY` | no | Unused since 0.27.0, kept so callers that pass it keep working. npm fetches a `git+ssh` dependency on this public repo over HTTPS with no key |
 
 ### `shared-pr-title.yml`
 
