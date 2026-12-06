@@ -333,9 +333,13 @@ Still open, in order:
    `lumina-w-automerge` App, minted with `actions/create-github-app-token`
    from org secrets, admitted on `dev` and `stg` (and main-only `main`), never
    on `main` of a flow repo.
-2. **Owner review on workflow changes.** CODEOWNERS plus required code owner
-   review on `.github/workflows/` in every repo, applied by repo-sync, so a
-   workflow change waits for the owner instead of auto-merging.
+2. **Owner review on workflow changes.** Since 0.29.0 repo-sync requires code
+   owner review on `dev` and main-only `main` wherever `.github/CODEOWNERS`
+   (from `templates/codeowners/CODEOWNERS`) covers `.github/workflows/`, with
+   `lumina-w-release` as the only bypass app for its upgrade PRs (owner
+   decision of 2026-12-06: no review on propagation and promotion PRs). Left:
+   each repo adopts the CODEOWNERS file (0.29.0 adoption issue), and the first
+   apply confirms that code owner review holds with 0 required approvals.
 3. **repo-sync on its App.** Since 0.26.0 repo-sync mints its token from the
    `lumina-w-repo-sync` App and falls back to `BRANCH_PROTECTION_TOKEN` only
    while the App credentials are missing. Left: the owner adds the

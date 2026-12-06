@@ -222,7 +222,12 @@ repository access is all the organization's repos (verified on 2026-12-05), so
 ### `automerge-dev.yml`
 
 Arms merge-commit auto-merge on PRs into `dev` (until v4.16.0 it was a squash). Skips drafts, PRs from forks and
-PRs opened by `renovate[bot]` or `dependabot[bot]` (those wait for a person). It only arms the
+PRs opened by `renovate[bot]` or `dependabot[bot]` (those wait for a person) and by
+`lumina-w-release[bot]` (the engineering-standards upgrade PRs, whose auto-merge
+`propagate-release.yml` arms with that App, the bypass app of the code owner
+review). A PR that changes `.github/workflows/` still waits for the owner's
+approval once the repo has `.github/CODEOWNERS` (see `rules/flow.json`
+`require_code_owner_reviews`). It only arms the
 auto-merge: branch protection holds the merge until the required checks pass,
 so `dev` must be protected with required checks. Uses `PROMOTE_TOKEN`, not the
 workflow token, so the push to `dev` triggers the repo's workflows. The dev
@@ -234,8 +239,9 @@ also trigger on `ready_for_review`. Input: `runner-label` (`''`).
 The `automerge-dev.yml` counterpart for main-only repos: arms merge-commit
 auto-merge on every ready PR into `main` from a branch of the repo, so no PR
 depends on its author arming it. Like `automerge-dev.yml`, it skips fork PRs
-(the repos are public) and PRs opened by `renovate[bot]` or `dependabot[bot]`
-(Renovate merges its own patch and minor updates). Before arming it checks
+(the repos are public), PRs opened by `renovate[bot]` or `dependabot[bot]`
+(Renovate merges its own patch and minor updates) and PRs opened by
+`lumina-w-release[bot]`, which arms its own release and upgrade PRs. Before arming it checks
 two things and fails otherwise: the repo has no `dev` branch (in a flow repo
 `main` is merged by the owner, by hand), and `main` has required status checks,
 in classic branch protection or a ruleset (without them auto-merge would merge

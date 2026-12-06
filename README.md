@@ -233,6 +233,14 @@ Two things worth knowing before reading it:
   the owner's token, which the auto-merge workflows use, and the
   `lumina-w-release` App. AI agents act as the `luminaw-agents` App, which no
   branch admits: they open PRs and never merge or arm auto-merge.
+- **Owner review of CI changes (`require_code_owner_reviews`, since
+  0.29.0).** On `dev` and main-only `main`, a PR that changes
+  `.github/workflows/`, `.github/actions/` or `CODEOWNERS` waits for the
+  owner's approval, so a workflow an agent writes never auto-merges. repo-sync
+  turns it on per branch only once that branch has the
+  `templates/codeowners/CODEOWNERS` copy as `.github/CODEOWNERS`. The
+  engineering-standards upgrade PRs are exempt: `lumina-w-release` opens them,
+  arms their auto-merge and is the one bypass app (`pull_request_bypass_apps`).
 - **`required_checks` is per branch, not one list for all three (since
   0.5.0).** `dev` is where fresh commits land and keeps the full gate: title,
   base direction, commit format, secret scan, the stack's CI, plus the

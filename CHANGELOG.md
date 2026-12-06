@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.29.0 (2026-12-06)
+
+- Owner review of CI changes. `rules/flow.json` (`dev`) and `rules/main-only.json` (`main`) gain `require_code_owner_reviews` and `pull_request_bypass_apps: ["lumina-w-release"]`. repo-sync turns on code owner review, with that bypass app, on each branch whose `CODEOWNERS` covers `/.github/workflows/`, and leaves it off (saying so in the plan) until it does; the drift check compares both. A PR that changes `.github/workflows/`, `.github/actions/` or `CODEOWNERS` then waits for the owner's approval instead of auto-merging, so no workflow an agent writes lands unreviewed (agent identity plan, ROADMAP item 2). New canonical file `templates/codeowners/CODEOWNERS`; this repo carries it as `.github/CODEOWNERS`.
+- `automerge-dev.yml` and `automerge-main.yml` skip PRs opened by `lumina-w-release[bot]`: `propagate-release.yml` already arms the upgrade PRs with that App, and arming them again with `PROMOTE_TOKEN` would make the owner's token the merger, which the code owner review does not exempt.
+
+### Adoption
+
+1. Copy `templates/codeowners/CODEOWNERS` from engineering-standards v0.29.0 to `.github/CODEOWNERS`, unchanged. This PR itself is the last workflow change that merges without the owner's review: after the next repo-sync run, every PR that touches `.github/workflows/` waits for the owner.
+2. In a flow repo, recopy `docs/claude-git-flow.md` of v0.29.0 to `.claude/shared-git-flow.md`.
 ## 0.28.1 (2026-12-06)
 
 - `ROADMAP.md`, "Make engineering-standards private": public consumers cannot call reusable workflows from a private repo, so this repo can only go private with (or after) every consumer, and pnpm/Docker installs of `github:lumina-w/engineering-standards` need credentials. No rule or workflow changes.
