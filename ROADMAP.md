@@ -152,9 +152,9 @@ it, never the standard to match the hosts. State on 2026-12-05:
   label only, and every deploy group has its workflow allowlist. Mi Kairo has
   its two image slots (`image-runner-mikairo-1` and `-2`, 2 GB and 1 CPU each)
   with the listener of 0.17.3.
-- Install 0.19.5 on the build host (`install.sh` again, it changes the image
-  and the listener together) so the image runners stop exposing the JIT
-  config in `ps`. Reinstalling restarts the slots and kills the jobs they are
+- Install 0.20.0 on the build host (its changelog's `### Build host`): the
+  image runners stop exposing the JIT config in `ps` (0.19.5) and their image
+  starts rebuilding weekly. Restarting the slots kills the jobs they are
   running: do it while they are idle.
 - The build listeners (`gha-listener-<product>.service`) still pass
   `--jitconfig` on the command line, readable by every user of the build

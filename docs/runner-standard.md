@@ -130,6 +130,11 @@ One group per product and kind:
   `docker` group and therefore effectively root on the build host. That user
   runs nothing but `listener.sh`; job code only runs inside the sysbox
   containers.
+- Its image is rebuilt every week from the latest
+  `ghcr.io/actions/actions-runner` release by `image-runner-rebuild.timer`
+  (`rebuild.sh`), so the runner never falls behind the releases GitHub
+  accepts. Each slot starts its next job on the new image; running jobs are
+  not touched.
 
 ### Capacity
 
@@ -235,28 +240,36 @@ of this repo, as root on the build host, once per product:
    (`--slots`, `--memory` and `--cpus` set the parallel jobs and the per-job
    limits). It installs sysbox, lets sysbox-fs mount FUSE under
    `/var/lib/sysboxfs` in Ubuntu's `fusermount3` AppArmor profile, checks that
-   a sysbox container starts, creates `gha-image`, builds the runner image and
-   starts one `image-runner-<product>-<slot>.service` per slot.
+   a sysbox container starts, creates `gha-image`, builds the runner image,
+   enables its weekly rebuild and starts one
+   `image-runner-<product>-<slot>.service` per slot.
 4. Confirm `img-<product>-*` runners appear as online in `<product>-build`,
    then point the Docker jobs at `[self-hosted, image, <product>]`.
 
 Replicating it for another product is steps 1, 3 and 4 with that product's
 slug and group; sysbox is installed once per host.
 
+A release whose changelog has a `### Build host` subsection changed these
+files: copy `runners/image-runner/` of that tag to the host, rerun step 3 with
+the same arguments and restart the slots while they are idle (a restart stops
+the job a slot is running). Other releases need nothing on the host.
+
 ## Adoption
 
-State on 2026-12-05, from the organization's runner API, the VPS and the
+State on 2026-12-06, from the organization's runner API, the hosts and the
 workflows on each repo's `dev`:
 
 | Item | State |
 |---|---|
-| `terracore-vps` | organization runner in `terracore-deploy` (user `gh-runner`, `/home/gh-runner/actions-runner`), still with the default labels until `deploy-on-dispatch.yml` asks for `[terracore-vps]` on every branch; the repository-level entry is deleted |
-| `okroot-vps` | organization runner in `okroot-deploy` (renamed from `okroot`) |
+| `terracore-vps` | organization runner in `terracore-deploy` with the label `terracore-vps` only; still user `gh-runner` in `/home/gh-runner/actions-runner`, to re-register as `terracore-runner` in `/opt/actions-runner/terracore-deploy` |
+| `okroot-vps` | organization runner in `okroot-deploy` (renamed from `okroot`), label `okroot-vps`; still in `/home/okroot-runner/actions-runner`, to re-register in `/opt/actions-runner/okroot-deploy` |
+| Deploy group allowlists | every `<product>-deploy` group lists its deploy workflows; `okroot-deploy`'s was empty until 2026-12-05 |
 | `lumina-os-vps` | organization runner in `lumina-os-deploy`, user `lumina-os-runner` without the `docker` group; it deploys through a sudoers entry point (`luminaw-os-back` `docs/operations.md`, "Deploy runner"); `main` joins the allowlist when `cd.yml` reaches it |
 | Systemd limits | `MemoryMax=2G` and `CPUQuota=100%` on the four deploy runners |
 | `terracore-back` `cd-staging.yml` and `cd-production.yml` | still deploy over SSH from `ubuntu-latest`; target `terracore-vps` |
 | `mikairo-vps` | organization runner in `mikairo-deploy`, user `mikairo-runner` without the `docker` group, sudoers entry point like `lumina-os-vps` |
-| Build runners | `terracore-build` and `mikairo-build` listeners online, 1 CPU and 2 GB per job; `lumina-w-build` group created for `luminaw-page`, `blog-w` and `luminaw-docs`, which still use the organization listener (`[self-hosted, build, lumina-w]`, group `Default`, now capped at 1 CPU and 2 GB); the repository-level `terracore-front` listener is disabled |
-| Image runners | none online yet, so private repos cannot yet run CI inside the `dev` image; `mikairo` first (its back and front build and test images), installed with `runners/image-runner/install.sh`, then the other products as their repos become private |
-| Private repos | `luminaw-page`, `mikairo-docs`, `mikairo-page` and `terracore-page` (2026-12-05) |
+| Build runners | one listener per product with a private repo, `gha-listener-terracore` and `gha-listener-mikairo` (`jit-<product>`), 1 CPU and 2 GB per job; the extra listeners (`*-2`, `lumina-w`, `terracore-front`) were removed on 2026-12-05, so `Default` and `lumina-w-build` hold no runner. Their listener script is not in this repo yet and passes the JIT config as an argument (see `ROADMAP.md`) |
+| Image runners | `mikairo`: two slots (`image-runner-mikairo-1` and `-2`, 2 GB and 1 CPU each); `terracore`: not installed yet, although `terracore-page` is private |
+| Build host | 2 CPU and 7 GB, load average near 8 while Mi Kairo CI runs: more slots add parallelism, not speed |
+| Private repos | `mikairo-back`, `mikairo-front`, `mikairo-ui`, `mikairo-page`, `mikairo-docs` and `terracore-page` |
 | Public repos | every public repo runs CI on `ubuntu-latest` |
