@@ -35,6 +35,15 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('github.event.pull_request.auto_merge', validate)
         promote = (ROOT / '.github/workflows/shared-promote-dev-to-stg.yml').read_text()
         self.assertIn('[ "$TARGET_BRANCH" != stg ]', promote)
+        for branch in ('stg', 'main'):
+            with self.subTest(branch=branch):
+                allow = flow['branches'][branch]['push_allowlist']
+                self.assertEqual(allow['users'], ['wavival'])
+                self.assertEqual(allow['teams'], [])
+                self.assertEqual(allow['apps'], [])
+        self.assertNotIn('push_allowlist', flow['branches']['dev'])
+        sync = (ROOT / '.github/workflows/repo-sync.yml').read_text()
+        self.assertIn('"restrictions": push_restrictions(cfg)', sync)
 
     def test_main_only_policy_and_repo_lists(self):
         policy = json.loads((ROOT / 'rules/main-only.json').read_text())

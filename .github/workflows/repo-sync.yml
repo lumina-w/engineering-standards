@@ -276,6 +276,22 @@ jobs:
           def flag(value):
               return bool((value or {}).get("enabled", False))
 
+          def push_restrictions(cfg):
+              allow = cfg.get("push_allowlist")
+              if not allow:
+                  return None
+              return {key: sorted(allow.get(key) or []) for key in ("users", "teams", "apps")}
+
+          def live_restrictions(current):
+              live = (current or {}).get("restrictions")
+              if not live:
+                  return None
+              return {
+                  "users": sorted(u["login"] for u in live.get("users") or []),
+                  "teams": sorted(t["slug"] for t in live.get("teams") or []),
+                  "apps": sorted(a["slug"] for a in live.get("apps") or []),
+              }
+
           def protection_drift(current, payload):
               if not current:
                   return ["no branch protection"]
@@ -298,6 +314,8 @@ jobs:
                   out.append(f"pull request required: {have_pr is not None} (want {want_pr is not None})")
               elif want_pr and have_pr.get("required_approving_review_count", 0) != want_pr["required_approving_review_count"]:
                   out.append(f"approvals: {have_pr.get('required_approving_review_count', 0)} (want {want_pr['required_approving_review_count']})")
+              if live_restrictions(current) != payload["restrictions"]:
+                  out.append(f"push allowlist: {live_restrictions(current)} (want {payload['restrictions']})")
               for key in ("allow_deletions", "allow_force_pushes"):
                   if flag(current.get(key)) != payload[key]:
                       out.append(f"{key}: {flag(current.get(key))} (want {payload[key]})")
@@ -454,7 +472,7 @@ jobs:
                           if cfg.get("require_pull_request", False) or cfg["required_approving_review_count"] > 0
                           else None
                       ),
-                      "restrictions": None,
+                      "restrictions": push_restrictions(cfg),
                       "allow_deletions": not cfg["restrict_deletion"],
                       "allow_force_pushes": not cfg["restrict_force_push"],
                   }

@@ -177,9 +177,9 @@ it, never the standard to match the hosts. State on 2026-12-05:
 Owner decision of 2026-12-05: only the owner merges into `stg` and `main` of
 a flow repo, by hand (the `dev -> stg` promotion workflow is the one
 automatic exception). That day luminaw-page #47, blog-w #104 and
-luminaw-os-front #41 (`stg -> main`) were merged with her account without
-her; no auto-merge event or workflow did it, and every Claude Code session on
-her machine denied it. Done: 0.19.0 (`rules/flow.json`,
+luminaw-os-front #41 (`stg -> main`) were merged with the owner's account without
+the owner; no auto-merge event or workflow did it, and every Claude Code session on
+the owner's machine denied it. Done: 0.19.0 (`rules/flow.json`,
 `shared-validate-pr-base.yml` fails while auto-merge is armed on a PR into
 `stg` or `main`, `shared-promote-dev-to-stg.yml` refuses any pair but
 `dev -> stg`) and wavival-coding-config #9 (the global Claude Code guard runs
@@ -189,12 +189,28 @@ on every Bash command and catches `gh pr merge` anywhere, `gh api
 1. **Callers.** While migrating each caller (above), add `auto_merge_enabled`
    to the `validate-pr-base.yml` types, so the check fails the moment
    auto-merge is armed on a PR into `stg` or `main`.
-2. **A separate GitHub identity for agents.** Agents use the owner's token,
-   so GitHub cannot tell their merges from hers. Give them a bot account or a
-   GitHub App token (`GH_TOKEN` in Claude Code's settings), then restrict who
-   may push to `stg` and `main` (the protection's `restrictions`) to the owner
-   and the promotion token, applied by repo-sync from `rules/flow.json`.
-   Needs the owner to create the account or App.
+2. **A separate GitHub identity for agents.** Done in 0.20.0: the `stg`
+   and `main` protection of every flow repo restricts pushes and merges to
+   the owner's account (`push_allowlist` in `rules/flow.json`, applied by
+   repo-sync), so the Claude GitHub App and any other app or bot account is
+   refused by GitHub. Still open, because agents still run with the owner's
+   token and GitHub cannot tell their merges from the owner's:
+   - The owner creates a machine user for the agents; it joins the org
+     through an `agents` team with write access, never admin.
+   - Claude Code sessions, Claude Desktop and any GitHub MCP server use that
+     account's token (`GH_TOKEN`), and the owner's token leaves the machines
+     where agents run (the owner merges `stg` and `main` in the browser).
+     While the owner's token sits in the local `gh` keyring, any agent on
+     the same user account can read it.
+   - `PROMOTE_TOKEN` is the owner's token and any workflow on `dev` can read
+     it, so an agent PR into `dev` that adds a workflow could merge into
+     `main` with it. Require the owner's review on `.github/workflows/`
+     changes, or move the promotion to a GitHub App token whose app is the
+     only other entry in `push_allowlist` for `stg` (and absent from
+     `main`).
+   - Move `BRANCH_PROTECTION_TOKEN` to the `lumina-w-repo-sync` App, so
+     repo-sync stops sharing the owner's API quota with every session (it
+     failed from v0.19.0 to v0.19.4 on 2026-12-05 for that reason).
 3. **Find who merged the three PRs.** luminaw-0b never answered; the Claude
    Desktop session and any GitHub MCP server were not checked.
 
