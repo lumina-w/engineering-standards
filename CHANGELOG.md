@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.0 (2026-12-06)
+
+- Image runner: `install.sh` installs `rebuild.sh` and enables `image-runner-rebuild.timer`, which rebuilds the runner image weekly from the latest `ghcr.io/actions/actions-runner` release and prunes the old images (label `org.lumina-w.image-runner=1`). The image was only built at install time, so the runner release went stale: it updated itself at the start of every job and would eventually be refused by GitHub.
+- `CONTRIBUTING.md`: a change that must be installed on the build host says so in a `### Build host` subsection of its changelog section; `docs/runner-standard.md` says how the owner applies it. The runner standard's adoption table is brought up to date (2026-12-06).
+
+### Build host
+
+Copy `runners/image-runner/` of this tag to the build host and, for each product with image runners, rerun `install.sh` with its current arguments; then restart its slots while they are idle. This also installs 0.19.5 (JIT config off the command line). For Mi Kairo: `--product mikairo --group-id 10 --token-file /etc/image-runner/lumina-w.token --slots 2 --memory 2g --cpus 1`.
+
 ## 0.19.6 (2026-12-06)
 
 - `propagate-release.yml` closes the open `chore/engineering-standards-v*` upgrade PRs of older releases in each consumer, with a comment, and deletes their branches. PRs of newer releases are left alone. The run summary lists the closed PRs. Removes the item from `ROADMAP.md`.
