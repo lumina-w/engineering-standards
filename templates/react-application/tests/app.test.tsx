@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
-import { App } from '../src/app';
+import { App } from '@/app';
 
 test('renders the application heading inside a main landmark', () => {
   const markup = renderToStaticMarkup(<App />);

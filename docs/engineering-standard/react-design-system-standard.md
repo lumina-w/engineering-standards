@@ -4,7 +4,7 @@
   shared workflows from this repository, Docker, Renovate auto-merge, major
   versions only in the matrix, `w-ui` and product libraries).
 - Scope: every UI library of the `lumina-w` organization, the role `ui` in
-  [`rules/environments.json`](../../rules/environments.json). The template is
+  [`rules/environments.json`](/rules/environments.json). The template is
   `templates/react-design-system/`.
 
 ## 1. Purpose and scope
@@ -63,7 +63,7 @@ Every pull request into `dev`, and every promotion into `stg` and `main`, must p
 ## 5. Branch, release and registry model
 
 - **Branches:** a library follows the same `dev -> stg -> main` chain as the products. Work branches (`<type>/<description>`) merge into `dev`; the owner promotes to `stg` and `main`.
-- **Release:** semantic-release derives the version from the Conventional Commit titles, as the [release standard](../release-standard.md) defines for libraries: a promotion to `stg` publishes `X.Y.Z-rc.N` on the `next` dist-tag, a promotion to `main` publishes `X.Y.Z` on `latest`, and nothing is published from `dev`. Consumers test a candidate in their own `stg` before it becomes `latest`. Plugins: `@semantic-release/commit-analyzer`, `@semantic-release/release-notes-generator`, `@semantic-release/npm`, `@semantic-release/github`; nothing is pushed back to the branch.
+- **Release:** semantic-release derives the version from the Conventional Commit titles, as the [release standard](/docs/release-standard.md) defines for libraries: a promotion to `stg` publishes `X.Y.Z-rc.N` on the `next` dist-tag, a promotion to `main` publishes `X.Y.Z` on `latest`, and nothing is published from `dev`. Consumers test a candidate in their own `stg` before it becomes `latest`. Plugins: `@semantic-release/commit-analyzer`, `@semantic-release/release-notes-generator`, `@semantic-release/npm`, `@semantic-release/github`; nothing is pushed back to the branch.
 - **Workflows:** the shared workflows of this repository, pinned to an exact release tag (`lumina-w/engineering-standards/.github/workflows/<file>@vX.Y.Z`): `shared-ci-design-system.yml`, `shared-commitlint.yml`, `shared-pr-title.yml`, `shared-gitleaks.yml`, `shared-security-audit-node.yml` and `shared-release-design-system.yml`.
 - **Registry:** GitHub Packages (`https://npm.pkg.github.com`) under `@lumina-w`, `publishConfig.access = "restricted"`.
 - **Consumer authentication:** consumers configure `@lumina-w:registry=https://npm.pkg.github.com` in `.npmrc` and read credentials from `NPM_PACKAGES_TOKEN` in CI, BuildKit secrets (`npm_token`) in Docker builds and hosting provider variables (such as Vercel). Never hardcode tokens in `.npmrc`, `Dockerfile` layers or repository files.
@@ -73,7 +73,7 @@ Every pull request into `dev`, and every promotion into `stg` and `main`, must p
 A library follows the [Container Dependencies Standard](container-dependencies-standard.md) like every other repository:
 
 - One Dockerfile with the `deps`, `dev`, `build` and `runtime` stages. Storybook and the tests run from `dev`; the package is built and published from `build`; `runtime` serves the built Storybook as a static site.
-- Locally, Storybook runs in Compose at `ui.<product>.localhost:<port>`, with the port of the library's `ui` entry in [`rules/environments.json`](../../rules/environments.json) (`w-ui` is 6006).
+- Locally, Storybook runs in Compose at `ui.<product>.localhost:<port>`, with the port of the library's `ui` entry in [`rules/environments.json`](/rules/environments.json) (`w-ui` is 6006).
 - Each published version has its Storybook built from the same commit, attached to the release.
 
 ## 7. Adoption

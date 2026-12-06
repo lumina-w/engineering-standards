@@ -66,9 +66,11 @@ jobs:
             prs=$(gh pr view "$PR_NUMBER" --json number,isDraft,isCrossRepository,headRefName,labels | jq -s .)
           fi
 
-          echo "## PRs into \`$base\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "| PR | Result |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## PRs into \`$base\`"
+            echo "| PR | Result |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
           jq -c '.[] | select(.isDraft | not) | select(.isCrossRepository | not)
                      | select([.labels[].name] | index("no-auto-update") | not)' <<<"$prs" |
           while read -r pr; do

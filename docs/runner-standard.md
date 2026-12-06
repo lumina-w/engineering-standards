@@ -11,7 +11,7 @@ Last updated: 2026-12-06.
 ## Scope
 
 - **Applies to** every repo listed in
-  [`rules/environments.json`](../rules/environments.json) and the shared repos
+  [`rules/environments.json`](/rules/environments.json) and the shared repos
   (`agents`, `engineering-standards`), that is, every repo of the `lumina-w`
   organization that runs GitHub Actions.
 - **Runner slug:** the `<product>` in group names, labels and users below is

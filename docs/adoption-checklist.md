@@ -39,8 +39,17 @@ repositories later (CI on the self-hosted build and image runners, see
 - [ ] Layer 2: `.claude/settings.json` registers the Claude Code hooks; a
   Claude session cannot commit on `dev` or merge into `stg`/`main`.
 - [ ] Layer 3: branch protection on `dev`, `stg` and `main` matches
-  [`rules/flow.json`](../rules/flow.json) (`repo-sync.yml` daily check reports
+  [`rules/flow.json`](/rules/flow.json) (`repo-sync.yml` daily check reports
   no drift for the repo).
+
+### 1.2b Path standard
+
+- [ ] `shared-no-parent-paths.yml` runs on every PR and passes: no
+  parent-relative path, no relative import (JavaScript family, stylesheets,
+  Python).
+- [ ] JavaScript and TypeScript projects map `@/` to `src/` (tsconfig and
+  Vite or Vitest) and lint relative imports with `no-restricted-imports`;
+  Python projects with ruff ban relative imports (`TID252`).
 
 ### 1.3 Pull request flow into `dev`
 

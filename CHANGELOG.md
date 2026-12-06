@@ -1,12 +1,31 @@
 # Changelog
 
-## 0.34.0 (2026-12-06)
+## 0.36.0 (2026-12-06)
 
 - New `shared-update-behind-prs.yml`: on every push to the base branch it updates (merges the base into) each open PR into it that is behind, and on `pull_request` opened, reopened or ready for review it updates that PR. Branch protection requires a PR to be up to date, so each merge left the other PRs `BEHIND` and their auto-merge stalled until a person or an agent pressed "Update branch". It runs as `lumina-w-automerge`, so the new commit triggers the PR's checks; drafts, fork PRs and PRs labelled `no-auto-update` are skipped, and a conflict is left for a person with a warning. This repo calls it from `update-behind-prs.yml`.
 
 ### Adoption
 
 1. Add `.github/workflows/update-behind-prs.yml` calling `shared-update-behind-prs.yml` on `push` to the integration branch (`dev` in flow repos, `main` in main-only repos) and on `pull_request` into it with `types: [opened, reopened, ready_for_review]`, passing `AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}`. Copy the caller from `docs/shared-workflows.md`, "`shared-update-behind-prs.yml`".
+
+## 0.35.1 (2026-12-06)
+
+- `ROADMAP.md`, "Make engineering-standards private": the owner decided this repo stays public for now; going private is postponed until every consumer goes private too. No rule or workflow changes.
+
+## 0.35.0 (2026-12-06)
+
+- New `docs/engineering-standard/path-standard.md`, for every repository including this one: code imports through the `@/` alias of `src/` (JavaScript, TypeScript, Astro, Vue, Svelte, MDX, CSS), Python imports are absolute, Markdown links start at the repository root, shell scripts compute their root; a parent-relative path (`../`) is never written. A line that cannot avoid one carries the `allow-parent-path` marker; the only one today is `setup.sh` building relative symlink targets.
+- New `shared-no-parent-paths.yml`, which enforces it on every tracked file; this repo's `ci.yml` calls it. `configs/eslint/base.cjs` and every starter's ESLint config forbid relative imports (`no-restricted-imports`).
+- This repo follows it: Markdown links rewritten from the repository root, the hooks and runner installers compute their root without `../`, the commitlint test requires from the package root, and the starters map `@/` (tsconfig plus Vite or Vitest; the design system runs `tsc-alias` after emitting declarations).
+- The agent standard tells agents never to write a parent-relative path.
+
+### Adoption
+
+1. Add a `paths` job calling `shared-no-parent-paths.yml` to the repo's PR checks (pass `exclude` for generated or vendored paths) and make it required.
+2. JavaScript and TypeScript: map `@/` to `src/` in `tsconfig.json` and in Vite or Vitest, rewrite relative imports to `@/`, and add the `no-restricted-imports` pattern `^\.{1,2}/` to the ESLint config (or extend `configs/eslint/base.cjs`). A library that emits declarations with `tsc` adds `tsc-alias`.
+3. Python with ruff: `[tool.ruff.lint.flake8-tidy-imports] ban-relative-imports = "all"` with `TID252` selected, and rewrite relative imports as absolute.
+4. Markdown: rewrite parent-relative links from the repository root (`/docs/x.md`), or as full URLs when they point at another repository.
+5. Recopy `.agents/agent-standard.md` from this release.
 
 ## 0.33.0 (2026-12-06)
 

@@ -11,7 +11,7 @@ a workflow by hand.
 ## Scope
 
 - **Applies to** every product repository listed in
-  [`rules/environments.json`](../rules/environments.json). The
+  [`rules/environments.json`](/rules/environments.json). The
   [Versioning Standard](engineering-standard/versioning-standard.md) defines
   what else is versioned (images, APIs, libraries, schema, configuration).
 - **Main-only repositories** (`lumina-w/agents` and

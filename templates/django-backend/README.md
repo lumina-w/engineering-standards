@@ -28,7 +28,7 @@ and any required persistence before deployment.
 ## API reference
 
 The service follows the
-[API Reference Standard](../../docs/engineering-standard/api-reference-standard.md).
+[API Reference Standard](https://github.com/lumina-w/engineering-standards/blob/main/docs/engineering-standard/api-reference-standard.md).
 A staff user signed in through a session can open the OpenAPI schema at
 `/api/v1/schema/`, Swagger UI at `/api/v1/docs/` and Redoc at `/api/v1/redoc/`;
 everyone else is refused. The UI assets come from `drf-spectacular-sidecar`

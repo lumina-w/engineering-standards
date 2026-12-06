@@ -282,8 +282,13 @@ reusable workflow stored in a private one, and every consumer has been public
 since 2026-12-04 (`uses: lumina-w/engineering-standards/.github/workflows/...`).
 This repo can only go private after, or together with, every consumer; private
 consumers spend paid Actions minutes, so their jobs need the self-hosted
-runners first. Owner decision pending: all repositories private, or this one
-stays public.
+runners first.
+
+**Decision (owner, 2026-12-06): this repo stays public for now.** Making it
+private is postponed, not dropped: nothing below is to be done yet. It holds
+rules and workflows, no secrets (secrets live in GitHub settings, never in
+the code), so being public exposes nothing sensitive. Revisit only together
+with making every consumer private, and then work through this list in order.
 
 1. **A read-only App.** A GitHub App with `contents: read` only, installed on
    this repository only (suggested name `lumina-w-standards-read`). The
