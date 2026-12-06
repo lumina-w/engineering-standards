@@ -461,7 +461,12 @@ summary, since that policy is not released yet. Review it before releasing.
 policy to every managed repo, with no dry run (owner decision of
 2026-12-05). This repo's own `release.yml` creates its tags with the workflow
 token, which starts no tag workflow, so it dispatches repo-sync from the new
-tag itself; a tag pushed by a person or another token starts it through the
+tag itself, and since 0.30.1 only when the release changes `rules/`,
+`.github/repo-sync.config.yml` or `repo-sync.yml` (a full apply reads every
+branch of every repo, and six releases in 30 minutes spent the App's hourly
+quota). A consumer-side change the plan depends on, such as a new
+`.github/CODEOWNERS`, is applied by the next policy release or a manual
+dispatch, and the daily dry run reports it as drift until then; a tag pushed by a person or another token starts it through the
 tag push. A manual dispatch with `dry_run: false` still
 applies it on demand. A dry run never calls a write API:
 it only prints, per repo and branch, the exact protection payload it would

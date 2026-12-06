@@ -398,6 +398,14 @@ class StandardsTests(unittest.TestCase):
                 self.assertIn('      PROMOTE_TOKEN:\n        required: false\n', workflow)
                 self.assertRegex(workflow, r'      AUTOMERGE_APP_PRIVATE_KEY:\n(        description: .*\n)?        required: false\n')
 
+    def test_release_applies_repo_sync_only_when_the_policy_changes(self):
+        release = (ROOT / '.github/workflows/release.yml').read_text()
+        self.assertIn('git diff --quiet "$previous" "$TAG" --', release)
+        for path in ('rules/flow.json', 'rules/main-only.json', '.github/repo-sync.config.yml', '.github/workflows/repo-sync.yml'):
+            self.assertIn(path, release)
+        self.assertIn('[ "$EVENT" != workflow_dispatch ]', release)
+        self.assertIn('gh workflow run repo-sync.yml --ref "$TAG" -f dry_run=false', release)
+
     def test_propagate_release_asks_wavival_coding_config_to_sync(self):
         workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()
         self.assertIn('repos/$OWNER/wavival-coding-config/dispatches', workflow)
