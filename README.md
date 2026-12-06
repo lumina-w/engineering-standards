@@ -227,6 +227,12 @@ Two things worth knowing before reading it:
   approvals, applies protection to administrators, and blocks force pushes
   and deletion. The sync workflow applies the settings per branch after its
   dry-run output has been reviewed.
+- **Who can merge (`push_allowlist`, since 0.22.0 and 0.25.0).** Every
+  protected branch restricts pushes and merges, administrators included:
+  `stg` and `main` admit only the owner; `dev` and main-only `main` admit
+  the owner's token, which the auto-merge workflows use, and the
+  `lumina-w-release` App. AI agents act as the `luminaw-agents` App, which no
+  branch admits: they open PRs and never merge or arm auto-merge.
 - **`required_checks` is per branch, not one list for all three (since
   0.5.0).** `dev` is where fresh commits land and keeps the full gate: title,
   base direction, commit format, secret scan, the stack's CI, plus the
@@ -267,7 +273,9 @@ organization belongs to exactly one of the two kinds, as listed in
 Every long-lived branch is always protected: `dev`, `stg` and `main` of a flow
 repo, `main` of a main-only repo. `main` of a main-only repo requires a pull
 request (no approvals), applies to administrators, blocks force pushes and
-deletion, must be up to date before a merge, and allows merge commits only.
+deletion, must be up to date before a merge, and allows merge commits only. Only the
+owner's token (the auto-merge workflow's) and the `lumina-w-release` App may
+merge into it (`push_allowlist`).
 Its required checks are the shared title, commit, secret scan and audit
 checks that `main`'s own workflows call, plus the repo's own jobs (its CI,
 the default CodeQL setup) that `main` already requires or that

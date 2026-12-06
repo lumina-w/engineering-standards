@@ -184,7 +184,7 @@ takes the image runner through `runner-label`.
 | Workflow | Secret | Required | Use |
 |---|---|---|---|
 | `automerge-dev.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge; the resulting push to `dev` triggers the repo's workflows. |
-| `automerge-main.yml` | `PROMOTE_TOKEN` | no | Arms auto-merge so the merge into `main` triggers push workflows. Without it, the workflow token arms it and the merge triggers none |
+| `automerge-main.yml` | `PROMOTE_TOKEN` | yes | Arms auto-merge as the owner, whom `main`'s `push_allowlist` admits; the merge also triggers push workflows. Without it the job fails (since 0.25.0) |
 | `delete-merged-branches.yml` | none | | Uses the workflow token (`contents: write`) |
 | `shared-commitlint.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Installs `@lumina-w/dev-standards` over `git+ssh`, with `install-dependencies: true` or a non-empty `dev-standards-ref` |
 | `shared-pr-title.yml` | `DEV_STANDARDS_DEPLOY_KEY` | no | Same |
@@ -234,9 +234,11 @@ two things and fails otherwise: the repo has no `dev` branch (in a flow repo
 in classic branch protection or a ruleset (without them auto-merge would merge
 at once, without CI). The caller uses `pull_request` on `main` (types
 `opened`, `reopened`, `ready_for_review`, `synchronize`) and grants
-`contents: write` and `pull-requests: write`. `PROMOTE_TOKEN` is optional:
-with it, the merge triggers the repo's push workflows; without it, the
-workflow token arms the merge and a warning says no push workflow will run.
+`contents: write` and `pull-requests: write`. `PROMOTE_TOKEN` is required
+(since 0.25.0): `main`'s `push_allowlist` admits the owner's token and the
+`lumina-w-release` App, not the workflow token, so a merge armed with the
+workflow token would be refused and leave the PR open. Without it the job
+fails with an error.
 Input: `runner-label` (`''`).
 
 ### `shared-release-main-only.yml`

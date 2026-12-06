@@ -41,7 +41,19 @@ class StandardsTests(unittest.TestCase):
                 self.assertEqual(allow['users'], ['wavival'])
                 self.assertEqual(allow['teams'], [])
                 self.assertEqual(allow['apps'], [])
-        self.assertNotIn('push_allowlist', flow['branches']['dev'])
+        dev_allow = flow['branches']['dev']['push_allowlist']
+        self.assertEqual(dev_allow['users'], ['wavival'])
+        self.assertEqual(dev_allow['apps'], ['lumina-w-release'])
+        main_only = json.loads((ROOT / 'rules/main-only.json').read_text())['push_allowlist']
+        self.assertEqual(main_only['users'], ['wavival'])
+        self.assertEqual(main_only['apps'], ['lumina-w-release'])
+        for allow in (dev_allow, main_only, *(flow['branches'][b]['push_allowlist'] for b in ('stg', 'main'))):
+            with self.subTest(allow=allow['users'] + allow['apps']):
+                self.assertNotIn('luminaw-agents', allow['apps'])
+        automerge_main = (ROOT / '.github/workflows/automerge-main.yml').read_text()
+        self.assertNotIn('WORKFLOW_TOKEN', automerge_main)
+        instructions = (ROOT / 'docs/claude-instructions.md').read_text()
+        self.assertNotIn('You may merge the PR yourself', instructions)
         sync = (ROOT / '.github/workflows/repo-sync.yml').read_text()
         self.assertIn('"restrictions": push_restrictions(cfg)', sync)
 

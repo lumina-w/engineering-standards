@@ -3,6 +3,12 @@
   "branch": "main",
   "default_branch": "main",
   "require_pull_request": true,
+  "push_allowlist": {
+    "users": ["wavival"],
+    "teams": [],
+    "apps": ["lumina-w-release"],
+    "note": "Only these identities can push or merge into main. automerge.yml (calling automerge-main.yml) arms auto-merge with PROMOTE_TOKEN (the owner's token), so GitHub merges a green PR as the owner; lumina-w-release merges the release and upgrade PRs. AI agents (the luminaw-agents App) are left out: they only open PRs and never merge or arm auto-merge."
+  },
   "required_approving_review_count": 0,
   "require_branch_up_to_date": true,
   "enforce_admins": true,

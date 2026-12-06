@@ -43,7 +43,6 @@ jobs:
       GH_REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
-      WORKFLOW_TOKEN: ${{ github.token }}
     steps:
       - name: Check the repo is main-only and main requires checks
         env:
@@ -61,10 +60,12 @@ jobs:
           fi
       - name: Enable auto-merge
         run: |
-          if [ -n "$PROMOTE_TOKEN" ]; then
-            export GH_TOKEN="$PROMOTE_TOKEN"
-          else
-            echo "::warning::PROMOTE_TOKEN is not available; arming with the workflow token, so the merge into main will not trigger push workflows."
-            export GH_TOKEN="$WORKFLOW_TOKEN"
+          # main's push allowlist admits the owner's token, not the workflow
+          # token: a merge armed with github.token would be refused and leave
+          # the PR open with no error.
+          if [ -z "$PROMOTE_TOKEN" ]; then
+            echo "::error::PROMOTE_TOKEN is not set, auto-merge cannot be armed (main only accepts merges from the identities in rules/main-only.json push_allowlist)"
+            exit 1
           fi
+          export GH_TOKEN="$PROMOTE_TOKEN"
           gh pr merge "$PR_NUMBER" --auto --merge
