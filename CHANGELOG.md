@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.12.0 (2026-12-07)
 
 - **Automatic release of the flow repositories.** New `shared-release-flow.yml`: on each push to `stg` it publishes the pre-release `vX.Y.Z-rc.N` computed from the titles of the PRs merged into `dev`; on each push to `main` it publishes `vX.Y.Z`, the version of the last pre-release, and opens `chore(release): vX.Y.Z` into `dev` with the changelog section and the version file. It refuses a release on `main` without a pre-release on `stg`, and before the first `1.x` release the version is `1.0.0`, as the release standard says.
 - **Scheduled workflows no longer depend on GitHub's schedule.** New `schedulers/dispatch/`: systemd timers on the build host dispatch the daily repo-sync dry run and the hourly `merge-release-upgrades.yml` as the new `lumina-w-scheduler` App (Actions only, this repository only). A dispatched full dry run now updates the drift issue like the scheduled one; the drift issue lists `merge-release-upgrades.yml` when it last succeeded more than 3 hours ago, and its new `watch-repo-sync` job fails when repo-sync last succeeded more than 26 hours ago. On 2026-12-07 GitHub ran the 20-minute schedule twice and the daily dry run not at all.
