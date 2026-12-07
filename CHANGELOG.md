@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.0 (2026-12-07)
+
+- **Release image tags.** New `shared-release-image-tags.yml`, the second job of a flow repository's `release.yml`: it adds `vX.Y.Z-rc.N` to the images the `stg` CD pushed for that commit (waiting for the build of the same push) and, on `main`, `vX.Y.Z` to the same digests, without rebuilding, so production gets exactly what staging ran. It never moves a version tag that points at another digest.
+
+### Adoption
+
+Flow repositories that publish images with `shared-cd-docker-publish.yml` add the `images` job to their `release.yml` (caller in `docs/shared-workflows.md`, "shared-release-flow.yml"), listing their images in `images` when there is more than the repository image. Repositories without images have nothing to do.
+
 ## 1.12.0 (2026-12-07)
 
 - **Automatic release of the flow repositories.** New `shared-release-flow.yml`: on each push to `stg` it publishes the pre-release `vX.Y.Z-rc.N` computed from the titles of the PRs merged into `dev`; on each push to `main` it publishes `vX.Y.Z`, the version of the last pre-release, and opens `chore(release): vX.Y.Z` into `dev` with the changelog section and the version file. It refuses a release on `main` without a pre-release on `stg`, and before the first `1.x` release the version is `1.0.0`, as the release standard says.

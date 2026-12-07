@@ -10,7 +10,6 @@ here.
 <!-- toc -->
 - [Authenticated DAST](#authenticated-dast)
 - [Making this repository private](#making-this-repository-private)
-- [Image tags of a release](#image-tags-of-a-release)
 - [Sites that do not exist yet](#sites-that-do-not-exist-yet)
 <!-- tocstop -->
 
@@ -42,14 +41,6 @@ reusable workflow stored in a private one. When it happens:
    source.
 5. `wavival-coding-config` downloads `docs/claude-instructions.md` without a
    token and needs the App token.
-
-## Image tags of a release
-
-`shared-release-flow.yml` tags the commits; the
-[release standard](/docs/release-standard.md#automatic-release) also asks
-that the image built for the `stg` commit is tagged `vX.Y.Z-rc.N` and that
-the release on `main` adds `vX.Y.Z` to the same digest. `shared-cd-docker-publish.yml`
-does neither yet.
 
 ## Sites that do not exist yet
 

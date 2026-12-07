@@ -1,0 +1,148 @@
+# Reusable workflow: give a release's version tag to the images staging ran,
+# as "Automatic release" of docs/release-standard.md says (point 5).
+#
+# A flow repository calls it after shared-release-flow.yml, with the tag that
+# workflow created:
+#
+# - `vX.Y.Z-rc.N` (a push to stg): the images built for that stg commit,
+#   `<image>:<stg-tag-prefix>-<sha>`, also get the tag `vX.Y.Z-rc.N`. The CD
+#   build of the same push may still be running, so it waits for them.
+# - `vX.Y.Z` (a push to main): the images of the commit that the last
+#   pre-release `vX.Y.Z-rc.N` points at get the tag `vX.Y.Z`. Nothing is
+#   rebuilt: production gets exactly the digest staging ran.
+#
+# `docker buildx imagetools create` adds the tag to the existing manifest, so
+# the digest never changes. A version tag that already exists on another
+# digest is never moved: the run fails instead.
+#
+# The caller job grants `contents: read` and `packages: write`.
+
+name: Release image tags (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: 'The tag shared-release-flow.yml created (its `tag` output), vX.Y.Z-rc.N or vX.Y.Z.'
+        type: string
+        required: true
+      images:
+        description: 'GHCR images to tag, one per line (e.g. ghcr.io/lumina-w/terracore-back). The repository image when empty.'
+        type: string
+        default: ''
+      stg-tag-prefix:
+        description: 'tag-prefix the stg CD passes to shared-cd-docker-publish.yml.'
+        type: string
+        default: 'stg'
+      wait-minutes:
+        description: 'How long to wait for the stg images of a pre-release to be pushed.'
+        type: number
+        default: 30
+      runner-label:
+        type: string
+        default: ''
+    outputs:
+      tagged:
+        description: 'The image references that received the tag, space separated.'
+        value: ${{ jobs.tag.outputs.tagged }}
+
+permissions: {}
+
+jobs:
+  tag:
+    name: Tag the release images
+    runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
+    timeout-minutes: ${{ inputs.wait-minutes + 10 }}
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tagged: ${{ steps.tag.outputs.tagged }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Find the staging commit
+        id: source
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-rc\.[1-9][0-9]*$ ]]; then
+            kind=prerelease
+            rc="$TAG"
+          elif [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            kind=release
+            rc=$(git tag --list "$TAG-rc.*" | sort -t. -k4 -n | tail -n 1)
+            if [ -z "$rc" ]; then
+              echo "::error::$TAG has no pre-release: there is no staging image to promote."
+              exit 1
+            fi
+          else
+            echo "::error::'$TAG' is not a release tag vX.Y.Z or vX.Y.Z-rc.N."
+            exit 1
+          fi
+          sha=$(git rev-list -n 1 "$rc")
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "$TAG: images of $rc ($sha)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Add the version tag to each image
+        id: tag
+        env:
+          TAG: ${{ inputs.tag }}
+          IMAGES: ${{ inputs.images }}
+          PREFIX: ${{ inputs.stg-tag-prefix }}
+          SHA: ${{ steps.source.outputs.sha }}
+          KIND: ${{ steps.source.outputs.kind }}
+          WAIT_MINUTES: ${{ inputs.wait-minutes }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$PREFIX" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+            echo "::error::stg-tag-prefix '$PREFIX' is not a valid Docker tag prefix."
+            exit 1
+          fi
+          images=${IMAGES:-ghcr.io/$GITHUB_REPOSITORY}
+          digest() { docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' 2>/dev/null | jq -r .digest; }
+          tagged=()
+          while IFS= read -r image; do
+            image=$(printf '%s' "$image" | xargs)
+            [ -n "$image" ] || continue
+            image=${image,,}
+            if [[ "$image" != ghcr.io/* || "$image" == *:* || "$image" == *@* ]]; then
+              echo "::error::'$image' must be a ghcr.io image name without a tag or digest."
+              exit 1
+            fi
+            source="$image:$PREFIX-$SHA"
+            deadline=$(( $(date +%s) + WAIT_MINUTES * 60 ))
+            until wanted=$(digest "$source") && [ -n "$wanted" ]; do
+              if [ "$KIND" = release ] || [ "$(date +%s)" -ge "$deadline" ]; then
+                echo "::error::$source does not exist. The stg CD must push it before $TAG can tag it."
+                exit 1
+              fi
+              sleep 30
+            done
+            current=$(digest "$image:$TAG" || true)
+            if [ -n "$current" ] && [ "$current" != "$wanted" ]; then
+              echo "::error::$image:$TAG already points at $current, not $wanted. Version tags are never moved."
+              exit 1
+            fi
+            if [ -z "$current" ]; then
+              docker buildx imagetools create --tag "$image:$TAG" "$image@$wanted"
+            fi
+            echo "- \`$image:$TAG\` = \`$wanted\` (from \`$source\`)" >> "$GITHUB_STEP_SUMMARY"
+            tagged+=("$image:$TAG")
+          done <<< "$images"
+          echo "tagged=${tagged[*]}" >> "$GITHUB_OUTPUT"
