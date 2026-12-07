@@ -7,7 +7,10 @@
 # 1. Upgrade: rewrites every `lumina-w/engineering-standards/.github/...@<ref>`
 #    in .github/workflows to the new tag, refreshes the verbatim copies
 #    (.agents/agent-standard.md, created when missing, and
-#    .claude/shared-git-flow.md where it exists) from the tag, and opens the PR
+#    .claude/shared-git-flow.md where it exists) from the tag, pins the Renovate
+#    preset in renovate.json to the tag (creating renovate.json from
+#    templates/renovate/ when missing), deletes .github/dependabot.yml (Renovate
+#    replaces it), and opens the PR
 #    `ci(ci): use engineering-standards vX.Y.Z` on the branch
 #    `chore/engineering-standards-vX-Y-Z`. From 1.0.0 on it also adapts the
 #    `secrets:` of the jobs that call this repo to the 1.0.0 contract
@@ -17,9 +20,11 @@
 #    Where CODEOWNERS requires the owner's review, auto-merge waits for it;
 #    merge-release-upgrades.yml merges those PRs as lumina-w-release instead.
 # 2. Adoption: when the release's changelog section has an `### Adoption`
-#    subsection, it opens the issue `Adopt engineering-standards vX.Y.Z` with
-#    that text and the label `dev-ft-ready`, in each repo that calls this repo's
-#    workflows. The dev agent of lumina-w/agents picks it up and applies the
+#    subsection, it adds that text as a `vX.Y.Z` section of the single open
+#    issue `Adopt engineering-standards` (label `dev-ft-ready`) in each repo
+#    that calls this repo's workflows, creating it when missing. Older open
+#    adoption issues, including the per-release ones, are folded into it and
+#    closed, so a repo never has more than one. The dev agent of lumina-w/agents picks it up and applies the
 #    new features as they fit that repo, in a PR to dev. A repo without the dev
 #    agent caller (.github/workflows/claude.yml) keeps the issue for a person.
 # 3. Global instructions: it sends the `engineering-standards-release`
@@ -127,6 +132,10 @@ jobs:
           # repository carries it"): refreshed from the tag in the upgrade PR.
           # The agent standard applies to every repo and is created when
           # missing; the git flow copy is refreshed only where it exists.
+          # The Renovate preset, pinned to the release in each repo's renovate.json.
+          PRESET = re.compile(r'(?P<path>github>lumina-w/engineering-standards//configs/renovate/default\.json)'
+                              r'(?:#(?P<ref>v\d+\.\d+\.\d+))?"')
+          DEPENDABOT = ".github/dependabot.yml"
           COPIES = {
               ".agents/agent-standard.md": ("docs/agent-standard.md", True),
               ".claude/shared-git-flow.md": ("docs/claude-git-flow.md", False),
@@ -295,6 +304,51 @@ jobs:
               return json.loads(run.stdout) if run.returncode == 0 and run.stdout.strip() else None
 
 
+          def pin_preset(text, tag):
+              """Pins the engineering-standards Renovate preset to `tag`, never to an older one."""
+              def repl(match):
+                  current = version(match.group("ref") or "")
+                  if current and current >= version(tag):
+                      return match.group(0)
+                  return f'{match.group("path")}#{tag}"'
+              return PRESET.sub(repl, text)
+
+
+          ADOPTION_TITLE = "Adopt engineering-standards"
+          SECTION = re.compile(r"<!-- adoption:(v\d+\.\d+\.\d+) -->\n(.*?)\n<!-- /adoption -->", re.S)
+
+
+          def adoption_sections(title, body):
+              """{tag: steps} pending in an adoption issue: the marked sections of the
+              rolling issue, or the `## Adoption` section of an older per-release one."""
+              found = dict(SECTION.findall(body))
+              legacy = re.match(r"^Adopt engineering-standards (v\d+\.\d+\.\d+)$", title)
+              if legacy and not found:
+                  steps = re.search(r"## Adoption\n\n(.*?)(?:\n\n## Scope|\Z)", body, re.S)
+                  if steps:
+                      found[legacy.group(1)] = steps.group(1).strip()
+              return found
+
+
+          def adoption_body(source, sections, base, agent):
+              """One issue per repo carries every pending adoption, oldest release first."""
+              ordered = sorted(sections, key=lambda t: version(t) or (0, 0, 0))
+              body = (f"Releases of [{source}](https://github.com/{source}/releases) add features "
+                      f"this repo should adopt, where they apply to it. Each new release with "
+                      f"adoption steps adds its section here; close the issue when all are done.\n\n"
+                      f"## Pending\n")
+              for tag in ordered:
+                  body += (f"\n### [{tag}](https://github.com/{source}/releases/tag/{tag})\n\n"
+                           f"<!-- adoption:{tag} -->\n{sections[tag].strip()}\n<!-- /adoption -->\n")
+              body += (f"\n## Scope\n\n"
+                       f"- Apply only what fits this repo; say in the PR what does not apply and why.\n"
+                       f"- Branch from `{base}`, one PR into `{base}` for every pending section.\n"
+                       f"- Workflow refs and the verbatim copies are upgraded by the release's own upgrade PR.\n")
+              if not agent:
+                  body += "\nThis repo has no dev agent caller (`claude.yml`): a person adopts it.\n"
+              return body
+
+
           def propagate(repo, tag, owner, source, notes, adoption, breaking, dry_run):
               full = full_name(repo, owner)
               base = "dev" if gh(f"repos/{full}/branches/dev", check=False) else "main"
@@ -316,6 +370,21 @@ jobs:
                   if new != text:
                       changes[entry["path"]] = (new, blob["sha"])
               if consumer:
+                  decode = lambda blob: base64.b64decode(blob["content"]).decode() if blob else None
+                  renovate = gh(f"repos/{full}/contents/renovate.json?ref={base}", check=False)
+                  if renovate:
+                      pinned = pin_preset(decode(renovate), tag)
+                      if pinned != decode(renovate):
+                          changes["renovate.json"] = (pinned, renovate["sha"])
+                  else:
+                      template = decode(gh(f"repos/{source}/contents/templates/renovate/renovate.json?ref={tag}",
+                                           check=False))
+                      if template:
+                          changes["renovate.json"] = (pin_preset(template.replace("#vX.Y.Z", ""), tag), None)
+                  # Renovate replaces Dependabot: both open the same updates.
+                  dependabot = gh(f"repos/{full}/contents/{DEPENDABOT}?ref={base}", check=False)
+                  if dependabot:
+                      changes[DEPENDABOT] = (None, dependabot["sha"])
                   for path, (origin, create) in COPIES.items():
                       wanted = gh(f"repos/{source}/contents/{origin}?ref={tag}", check=False)
                       if not wanted:
@@ -355,6 +424,11 @@ jobs:
                          data={"ref": f"refs/heads/{branch}", "sha": head})
                   for path, (content, _) in changes.items():
                       current = gh(f"repos/{full}/contents/{path}?ref={branch}", check=False)
+                      if content is None:
+                          if current:
+                              gh(f"repos/{full}/contents/{path}", "-X", "DELETE", data={
+                                  "message": title, "branch": branch, "sha": current["sha"]})
+                          continue
                       if current and base64.b64decode(current["content"]).decode() == content:
                           continue
                       put = {"message": title, "branch": branch,
@@ -381,29 +455,34 @@ jobs:
                                      capture_output=True, text=True, env=token_env(full))
 
               if adoption:
-                  title = f"Adopt engineering-standards {tag}"
-                  issues = gh(f"repos/{full}/issues?state=all&per_page=100", check=False) or []
-                  found = [i for i in issues if i["title"] == title and "pull_request" not in i]
-                  if found:
-                      result["issue"] = found[0]["html_url"]
+                  issues = gh(f"repos/{full}/issues?state=open&per_page=100", check=False) or []
+                  open_adoptions = [i for i in issues if "pull_request" not in i
+                                    and i["title"].startswith(ADOPTION_TITLE)]
+                  rolling = next((i for i in open_adoptions if i["title"] == ADOPTION_TITLE), None)
+                  sections = {}
+                  for issue in open_adoptions:
+                      sections.update(adoption_sections(issue["title"], issue.get("body") or ""))
+                  sections[tag] = adoption
+                  agent = any(e["name"] == "claude.yml" for e in files)
+                  body = adoption_body(source, sections, base, agent)
+                  if not gh(f"repos/{full}/labels/dev-ft-ready", check=False):
+                      gh(f"repos/{full}/labels", "-X", "POST", data={
+                          "name": "dev-ft-ready", "color": "0e8a16",
+                          "description": "Triggers the dev agent"})
+                  if rolling:
+                      gh(f"repos/{full}/issues/{rolling['number']}", "-X", "PATCH", data={"body": body})
+                      gh(f"repos/{full}/issues/{rolling['number']}/comments", "-X", "POST", data={
+                          "body": f"[{tag}](https://github.com/{source}/releases/tag/{tag}) adds adoption steps: see the `{tag}` section above."})
                   else:
-                      if not gh(f"repos/{full}/labels/dev-ft-ready", check=False):
-                          gh(f"repos/{full}/labels", "-X", "POST", data={
-                              "name": "dev-ft-ready", "color": "0e8a16",
-                              "description": "Triggers the dev agent"})
-                      agent = any(e["name"] == "claude.yml" for e in files)
-                      body = (f"[{source} {tag}](https://github.com/{source}/releases/tag/{tag}) "
-                              f"adds features this repo should adopt, where they apply to it.\n\n"
-                              f"## Adoption\n\n{adoption}\n\n## Scope\n\n"
-                              f"- Apply only what fits this repo; say in the PR what does not apply and why.\n"
-                              f"- Branch from `{base}`, one PR into `{base}`.\n"
-                              f"- The workflow refs are upgraded separately"
-                              f"{' in ' + result['pr'] if result['pr'] else ''}.\n")
-                      if not agent:
-                          body += "\nThis repo has no dev agent caller (`claude.yml`): a person adopts it.\n"
-                      issue = gh(f"repos/{full}/issues", "-X", "POST", data={
-                          "title": title, "body": body, "labels": ["dev-ft-ready"]})
-                      result["issue"] = issue["html_url"]
+                      rolling = gh(f"repos/{full}/issues", "-X", "POST", data={
+                          "title": ADOPTION_TITLE, "body": body, "labels": ["dev-ft-ready"]})
+                  for issue in open_adoptions:
+                      if issue["number"] != rolling["number"]:
+                          gh(f"repos/{full}/issues/{issue['number']}/comments", "-X", "POST", data={
+                              "body": f"Merged into {rolling['html_url']}, which carries every pending adoption."})
+                          gh(f"repos/{full}/issues/{issue['number']}", "-X", "PATCH",
+                             data={"state": "closed", "state_reason": "not_planned"})
+                  result["issue"] = rolling["html_url"]
               return result
 
 

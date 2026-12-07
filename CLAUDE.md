@@ -58,11 +58,13 @@ verification steps. Read both before changing a rule.
   `.github/actions/start-postgres`. They moved here from `lumina-w/agents` on
   2026-12-05, whose `v4` tag stays frozen at `v4.21.0`. Reference:
   `docs/shared-workflows.md`.
-- A workflow change ships like any other change: version bump in the same PR,
-  automatic tag after the merge, then `propagate-release.yml` opens the
-  upgrade PR in every consumer. A change a caller must adapt to is breaking
-  (say `BREAKING` in its changelog entry); a change consumers should adopt
-  gets an `### Adoption` subsection, which becomes a `dev-ft-ready` issue.
+- A workflow change ships like any other change: version set from the PR
+  title, automatic tag after the merge, then `propagate-release.yml` opens
+  one upgrade PR per consumer (refs, verbatim copies, Renovate preset pin,
+  Dependabot removal). A change a caller must adapt to is breaking (`!` in
+  the PR title); a change consumers should adopt gets an `### Adoption`
+  subsection, which becomes a section of the repo's single
+  `Adopt engineering-standards` issue.
 - Every reusable workflow declares only `on: workflow_call`, keeps
   `permissions` minimal per job, and passes untrusted values (PR titles,
   labels, comments) through `env:`, never into `run:` scripts.

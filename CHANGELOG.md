@@ -2,16 +2,40 @@
 
 ## Unreleased
 
-- **Source and versioning** (part 2 of the standards refinement).
-  - The version is no longer bumped by hand: the new `version.yml` sets it in each PR into `main` from the PR title (`!` or `BREAKING CHANGE` major, `feat` minor, anything else patch) with `scripts/next_version.py`, and commits it as `lumina-w-release`. Changelog entries go under `## Unreleased`.
-  - One PR per part of the standards: every change of a part accumulates in it and merges once, so each part is one release and one round of upgrade PRs.
-  - `propagate-release.yml` also refreshes the verbatim copies in its upgrade PR: `.agents/agent-standard.md` (created when missing) and `.claude/shared-git-flow.md` (where it exists).
-  - Renovate preset: the `engineering-standards` package and the preset's own tag are upgraded in one grouped PR, as soon as released; its workflow refs stay with `propagate-release.yml` (which the code owner review lets through). `templates/renovate/renovate.json` pins the preset to a tag.
-  - CONTRIBUTING "Releasing", the release standard and `CLAUDE.md` describe the new flow; the outdated "minor while 0.x" table is gone.
+Closes the refinement of the standards flow: source and versioning, release, propagation, adoption, copies, instruction sync, enforcement and identities.
 
-### Adoption
+- **Versioning.** The version is no longer bumped by hand: the new `version.yml` sets it in each PR into `main` from the PR title (`!` or `BREAKING CHANGE` major, `feat` minor, anything else patch) with `scripts/next_version.py`, and commits it as `lumina-w-release`. Changelog entries go under `## Unreleased`.
+- **One part, one PR.** Every change of a part of the standards accumulates in one PR that merges once: one release and one round of upgrade PRs, not one per change.
+- **One upgrade PR carries everything mechanical.** Besides the workflow refs, `propagate-release.yml` now:
 
-1. In `renovate.json`, pin the preset to this release: `github>lumina-w/engineering-standards//configs/renovate/default.json#<this release tag>`. Renovate keeps it current afterwards.
+  | File | Change |
+  |---|---|
+  | `.agents/agent-standard.md` | Recopied from the tag; created when missing |
+  | `.claude/shared-git-flow.md` | Recopied from the tag where it exists |
+  | `renovate.json` | Renovate preset pinned to the tag (forward only); created from the template when missing, which makes the Renovate onboarding PRs unnecessary |
+  | `.github/dependabot.yml` | Deleted: Renovate replaces it and both opened the same updates |
+
+- **Merging generated PRs.** `merge-release-upgrades.yml` accepts exactly those changes (each verified against the tag) and also merges the `chore/sync-global-instructions` PR of `wavival-coding-config` while it touches only `claude/CLAUDE.md`, since automerge leaves `lumina-w-release` PRs alone.
+- **One adoption issue per repo.** A release with `### Adoption` adds its section to the single open `Adopt engineering-standards` issue; older open adoption issues, including the per-release ones, are folded into it and closed.
+- **Renovate preset.** The `engineering-standards` npm package (the two OS repos) is proposed as soon as released; its workflow refs and the preset pin stay with `propagate-release.yml`, which the code owner review lets through. `templates/renovate/renovate.json` pins the preset.
+- **Identities.** `docs/shared-workflows.md` gets the table of which identity does what. Claude Code Review skips the generated PRs (`lumina-w/agents` #128).
+- CONTRIBUTING "Releasing", the release standard and `CLAUDE.md` describe the new flow; the outdated "minor while 0.x" table is gone.
+
+### Owner
+
+1. `lumina-w-release` App: give it the repository permissions "Checks: read" and "Commit statuses: read" and accept them on the installation. `merge-release-upgrades.yml` asks for both and fails every run without them ("The permissions requested are not granted to this installation").
+2. Let repository actors set the custom properties: repo-sync is refused with "Actor doesn't have permissions to edit properties" (HTTP 422) while only the organization can edit them.
+
+   ```sh
+   gh api --method PATCH orgs/lumina-w/properties/schema --input - <<'JSON'
+   {"properties": [
+     {"property_name": "product", "value_type": "single_select", "values_editable_by": "org_and_repo_actors", "allowed_values": ["luminaw", "os", "terracore", "okroot", "mikairo"]},
+     {"property_name": "kind", "value_type": "single_select", "values_editable_by": "org_and_repo_actors", "allowed_values": ["backend", "frontend", "landing", "docs", "library", "tooling"]},
+     {"property_name": "flow", "value_type": "single_select", "values_editable_by": "org_and_repo_actors", "allowed_values": ["dev-stg-main", "main-only"]},
+     {"property_name": "lifecycle", "value_type": "single_select", "values_editable_by": "org_and_repo_actors", "allowed_values": ["active", "maintenance", "archived"]}
+   ]}
+   JSON
+   ```
 
 ## 1.10.0 (2026-12-07)
 

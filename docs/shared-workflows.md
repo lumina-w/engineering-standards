@@ -30,6 +30,7 @@ repo (see [Repo sync](#repo-sync)).
   - [`shared-update-behind-prs.yml`](#shared-update-behind-prsyml)
   - [`delete-merged-branches.yml`](#delete-merged-branchesyml)
   - [Release propagation (`propagate-release.yml`)](#release-propagation-propagate-releaseyml)
+  - [Identities](#identities)
   - [Repo sync](#repo-sync)
 - [Shared CI/CD workflows (`shared-*.yml`)](#shared-cicd-workflows-shared-yml)
   - [`shared-commitlint.yml`](#shared-commitlintyml)
@@ -339,7 +340,16 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    `lumina-w/engineering-standards/.github/...@<ref>` in `.github/workflows` to
    the new tag (never downgrading a newer ref, never touching other repos'
    refs) and opens `ci(ci): use engineering-standards vX.Y.Z` on
-   `chore/engineering-standards-vX-Y-Z`, with the release notes. When the
+   `chore/engineering-standards-vX-Y-Z`, with the release notes. The same PR
+   also:
+
+   | File | Change |
+   |---|---|
+   | `.agents/agent-standard.md` | Recopied from the tag's `docs/agent-standard.md`; created when missing |
+   | `.claude/shared-git-flow.md` | Recopied from the tag's `docs/claude-git-flow.md`, where it exists |
+   | `renovate.json` | The Renovate preset pinned to the tag (forward only); created from `templates/renovate/` when missing |
+   | `.github/dependabot.yml` | Deleted: Renovate replaces it |
+ When the
    upgrade reaches 1.0.0 or later it also adapts the `secrets:` of every job
    that calls this repo to the 1.0.0 contract: it drops `PROMOTE_TOKEN`,
    `DEV_STANDARDS_DEPLOY_KEY` and `BRANCH_PROTECTION_TOKEN` and adds
@@ -353,13 +363,17 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    bypass only when the app merges the PR itself. `merge-release-upgrades.yml`
    does that every 20 minutes: it merges each non-breaking upgrade PR of
    `lumina-w-release[bot]` once every check is green, after updating a branch
-   that is behind, and skips any PR whose diff is more than
-   engineering-standards refs changing version. Open `chore/engineering-standards-v*` PRs of an
+   that is behind, and skips any PR whose diff is more than those changes:
+   refs changing version, copies equal to the tag's source, a `renovate.json`
+   equal to the pinned template, and the Dependabot deletion. Open `chore/engineering-standards-v*` PRs of an
    older release in the same repo are closed with a comment and their
    branches deleted; PRs of a newer release are left alone.
 2. **Adoption.** When the release's changelog section has an `### Adoption`
-   subsection, it opens the issue `Adopt engineering-standards vX.Y.Z` with
-   that text and the `dev-ft-ready` label (created if missing). The dev agent
+   subsection, it adds that text as the `vX.Y.Z` section of the repo's single
+   open issue `Adopt engineering-standards` (label `dev-ft-ready`, created if
+   missing), and folds any other open adoption issue, including the older
+   per-release ones, into it before closing them. A repo never carries more
+   than one adoption issue. The dev agent
    of `lumina-w/agents` applies the new features as they fit the repo, in a
    PR to its base branch. A repo without the agent caller (`claude.yml`)
    keeps the issue for a person.
@@ -370,8 +384,10 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
 3. **Global instructions.** It sends the `engineering-standards-release`
    `repository_dispatch` event to `wavival-coding-config`, whose
    `sync-instructions.yml` copies `docs/claude-instructions.md` into its
-   `claude/CLAUDE.md` (PR with auto-merge) right away instead of at its next
-   daily run. Until that copy matches, its required `verify` check blocks the
+   `claude/CLAUDE.md` right away instead of at its next daily run. That PR
+   (`chore/sync-global-instructions`, opened by `lumina-w-release[bot]`) is
+   merged by `merge-release-upgrades.yml` once green, only while it touches
+   nothing but `claude/CLAUDE.md`: automerge leaves this app's PRs alone. Until that copy matches, its required `verify` check blocks the
    upgrade PR there.
 
 It works only through the GitHub API with a `lumina-w-release` App token
@@ -381,6 +397,25 @@ branch, PR and issue it already opened. The run summary lists every repo,
 whether it uses this repo, how many files changed, the PR and issue, and the
 superseded PRs it closed.
 Inputs: `tag` (required), `repos` (comma-separated subset), `dry-run`.
+
+### Identities
+
+Every automation acts as its own identity. A check or rule that lets one of
+them through names it here.
+
+| Identity | What it does | Never does |
+|---|---|---|
+| `wavival` (owner) | Reviews code owner paths, merges into `stg` and `main` of the flow repos | n/a |
+| `lumina-w-automerge` App | Arms auto-merge on PRs into `dev` and into `main` of main-only repos; promotes `dev` to `stg` | Open PRs, merge into `stg` or `main` of flow repos |
+| `lumina-w-release` App | Tags releases; opens and merges the upgrade PRs and the instructions sync; bypass app of the code owner review | Merge any PR it did not generate |
+| `lumina-w-repo-sync` App | Applies branch protection, repo settings, About and custom properties | Write code |
+| `luminaw-agents` App and `claude` (Claude GitHub App) | Dev and QA agents: open PRs from issues | Merge, arm auto-merge |
+| `renovate[bot]` | Dependency updates; arms its own `renovate/auto-*` PRs through automerge | Touch the engineering-standards workflow refs |
+| `dependabot[bot]` | None: replaced by Renovate, its config is deleted by the upgrade PR | n/a |
+
+Claude Code Review (`lumina-w/agents`) reviews human and agent PRs and skips
+the generated ones (`renovate[bot]`, `dependabot[bot]`,
+`lumina-w-release[bot]`); a skipped job satisfies a required check.
 
 ### Repo sync
 
