@@ -11,6 +11,7 @@
 
 <!-- toc -->
 - [1. Purpose and scope](#1-purpose-and-scope)
+  - [Using the library in a product](#using-the-library-in-a-product)
 - [2. Validated version matrix](#2-validated-version-matrix)
 - [3. Architecture and boundaries](#3-architecture-and-boundaries)
 - [4. Quality and accessibility gates](#4-quality-and-accessibility-gates)
@@ -27,6 +28,15 @@ Two kinds of library exist, and every Lúmina W interface is built from one of t
 - **`@lumina-w/<product>-ui`** (repository `lumina-w/<product>-ui`): the library of each commercial product with its own brand (Mi Kairo, TerraCore, OKroot), used by that product's application, page and documentation site.
 
 The library is the source of truth. A consumer composes its screens from the library's tokens, icons and components and never builds a local look-alike of one; a missing component is added to the library first.
+
+### Using the library in a product
+
+These rules bind every person and every AI agent, in every repository that renders an interface: application (`*-front`), page (`*-page`, Blog W), docs site (`*-docs`) and backend templates and emails (`*-back`).
+
+1. **Library only.** Every interface element comes from the product's library: its components, icons, tokens, base styles and layout primitives.
+2. **No custom components in products.** A product repository never contains a local look-alike of a library component, a copied or forked library component, a new visual element with its own CSS, hard-coded colours, spacing, radii or fonts, or an override of the library's styles. Composing library components into screens, feature views and page layouts is the product's job and is allowed.
+3. **Missing component: proposal, approval, library, then use.** When a needed component does not exist, an issue is opened in the library repository with the proposal (name, atomic level, props, variants, states, accessibility, where it will be used) and the owner approves or rejects it there. Once approved it is built in the library under section 3, released, and the product upgrades and uses it. It is never built in the product meanwhile, not even as a temporary copy.
+4. **A product with no library yet** (today TerraCore and OKroot) keeps its existing components; a new reusable component there is proposed as the first piece of its `@lumina-w/<product>-ui`, under the same approval.
 
 The package owns visual tokens, base styles, icons, layout primitives and reusable UI components following Atomic Design. Product business rules, API contracts, routing, state persistence and copy translations remain in the consuming repositories.
 
@@ -60,6 +70,7 @@ The matrix fixes major versions only. The exact versions live in the lockfile an
    - `./theme.css`: Tailwind v4 `@theme` mapping and base layers for Tailwind v4 consumers.
    - `./styles.css`: precompiled stylesheet fallback when a consumer does not run Tailwind v4 over library sources.
    - Declare `"sideEffects": ["**/*.css"]` so bundlers preserve consumer bundle budgets.
+5. **Composition only:** a new component is built from the library's foundation tokens (colour, typography, spacing, radius, shadow, motion) and its existing atoms and, for an organism or template, its molecules. It never carries one-off styles: no hard-coded values, no CSS outside the tokens, no visual that does not come from a lower layer. A new atom uses foundation tokens only. When a component needs a value the foundations do not have, the token is proposed and added to the foundations first.
 
 ## 4. Quality and accessibility gates
 

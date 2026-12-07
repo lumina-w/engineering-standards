@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0 (2026-12-07)
+
+- The product's UI library is the only source of its interface, for people and every AI agent. `docs/agent-standard.md` gets a "User interface" section and the React Design System Standard a "Using the library in a product" section: every repository that renders an interface (application, page, docs site, backend templates and emails) builds it only from its library (`@lumina-w/w-ui` for Lúmina W-branded surfaces, `@lumina-w/<product>-ui` otherwise); no custom component, look-alike, fork, own CSS, hard-coded value or style override in a product; a missing component is proposed as an issue in the library, built there only after the owner approves it, released and then used, never built in the product, not even temporarily. TerraCore and OKroot, with no library yet, keep their existing components and propose new ones as the first pieces of their own library.
+- Inside a library, a new component is composed only from the foundation tokens and the existing atoms and molecules, never with one-off styles; a missing value is added to the foundations first (React Design System Standard, section 3).
+
+### Adoption
+
+1. Recopy `.agents/agent-standard.md` from this release.
+
 ## 1.5.0 (2026-12-07)
 
 - New `rules/repo-metadata.json`: product, kind, component, one-sentence summary, website, stack and extra topics of every repository repo-sync manages, with the closed vocabularies (products, kinds, stack topics, lifecycles). The tests fail when a managed repository has no entry or an entry breaks the format.
