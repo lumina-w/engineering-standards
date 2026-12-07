@@ -202,15 +202,31 @@ hand on GitHub: repo-sync puts it back.
 | Field | Format | Example |
 |---|---|---|
 | Description | `<Product> <Component>: <summary>`, English, the component in Title Case, the summary one sentence of at most 100 characters ending in a period. The README's summary line repeats it | `TerraCore Backend: multi-tenant Django REST API for farm management in Colombia.` |
-| Website | The repository's public output (the app, the landing, the docs site, the Storybook). Without one, its page in the collaborator docs under `https://docs.luminaw.co/`. `null` while neither exists; the live value is then left alone | `https://app.terracoreapp.co` |
-| Topics | Lowercase kebab-case, generated in this order: `lumina-w`, the product topic, the kind topic, the stack (closed list `stack_topics`) and up to four free topics | `lumina-w`, `terracore`, `backend`, `django`, `python` |
+| Website | Required and must answer (HTTP 200). In order of preference: the repository's public output (app, landing, docs site, Storybook); its collaborator docs page under `https://docs.luminaw.co/`; until that page exists, the product's main public URL (a backend uses its app's URL). A URL a visitor cannot open (staff-only Swagger, private preview) is never used | `https://app.terracoreapp.co` |
+| Topics | Lowercase kebab-case, generated in this order (see the table below) | `luminaw`, `terracore`, `backend`, `api`, `django`, `python`, `agtech` |
 | Private vulnerability reporting | Always on, so `SECURITY.md` can point to it | |
 | Custom properties | `product`, `kind`, `flow` (`dev-stg-main` or `main-only`), `lifecycle` (`active`, `maintenance`, `archived`) | `product=terracore`, `kind=backend` |
 
+Topic order:
+
+| # | Topic | Values |
+|---|---|---|
+| 1 | Organization | `luminaw` |
+| 2 | Product | `luminaw`, `luminaw-os`, `terracore`, `okroot`, `mikairo` |
+| 3 | Type | `backend`, `frontend`, `library`, `tooling` |
+| 4 | Category | `api` (backend), `pwa` (frontend), `page` (landing), `docs` (docs site), `design-system` (library); tooling: `standards`, `ai-agents`, `config` |
+| 5 | Stack | closed list `stack_topics` |
+| 6 | Custom | up to four, repository specific (`agtech`, `habit-tracker`) |
+
+- The list is sent to GitHub in this order, but GitHub displays topics in
+  its own order (by popularity); the order cannot be forced on the page.
+- A topic is never repeated: the `luminaw` product drops its duplicate.
+
 Products: `luminaw` (Lúmina W), `os` (Lúmina W OS), `terracore` (TerraCore),
-`okroot` (OKroot), `mikairo` (Mi Kairo). Kinds and their topics: `backend`,
-`frontend`, `landing` (`landing-page`), `docs` (`documentation`), `library`
-(`ui-library`), `tooling`. A new repository gets its entry in the same pull
+`okroot` (OKroot), `mikairo` (Mi Kairo). Kinds (type, category): `backend` (`backend`,
+`api`), `frontend` (`frontend`, `pwa`), `landing` (`frontend`, `page`), `docs`
+(`frontend`, `docs`), `library` (`library`, `design-system`), `tooling`
+(`tooling`, per repository). A new repository gets its entry in the same pull
 request that adds it to `.github/repo-sync.config.yml`; the tests fail
 otherwise.
 

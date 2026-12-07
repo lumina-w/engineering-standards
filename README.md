@@ -291,11 +291,11 @@ Two things worth knowing before reading it:
 
 The GitHub About of every managed repo and its custom properties, applied by
 `repo-sync.yml` with each release that changes it: the description
-(`<Product> <Component>: <summary>`), the website, the topics (`lumina-w`,
-the product, the kind, the stack and up to four more from a closed
-vocabulary), private vulnerability reporting (always on) and the custom
-properties `product`, `kind`, `flow` and `lifecycle`. A `null` website is
-pending and the live value is left alone. Rules and format:
+(`<Product> <Component>: <summary>`), the website, the topics (`luminaw`,
+the product, the type, the category, the stack and up to four custom ones),
+private vulnerability reporting (always on) and the custom properties
+`product`, `kind`, `flow` and `lifecycle`. Every website is required and
+must answer. Rules and format:
 [Documentation Standard, "Repository metadata"](/docs/engineering-standard/documentation-standard.md#repository-metadata).
 
 ### `rules/main-only.json`

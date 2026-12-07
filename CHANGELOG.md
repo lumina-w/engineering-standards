@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 (2026-12-07)
+
+- Topics follow a fixed order: organization (`luminaw`, was `lumina-w`), product, type (`backend`, `frontend`, `library`, `tooling`), category (`api`, `pwa`, `page`, `docs`, `design-system`, or `standards`, `ai-agents`, `config` for tooling), stack, then up to four custom topics. `landing-page`, `documentation` and `ui-library` are replaced by type plus category.
+- Every repository has a website that answers: the ones that were pending now use the product's main public URL (a backend, its app) until their collaborator docs page under `https://docs.luminaw.co/` exists. The tests fail on a missing website.
+- Documentation Standard, "Repository metadata": topic order table and the website order of preference; staff-only URLs are never a website.
+
 ## 1.7.0 (2026-12-07)
 
 - `CONTRIBUTING.md`, here and in `templates/docs/`, gets a "Branches and commits" section: the branch name format and types, the commit format, and every commit type and scope with what it is for, in tables. A new test keeps both files identical to `rules/flow.json` (`branch_naming`) and `rules/commit-format.env`. The Documentation Standard makes the section mandatory in every repository's `CONTRIBUTING.md`.
