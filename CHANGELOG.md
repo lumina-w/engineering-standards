@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (2026-12-07)
+## 1.11.0 (2026-12-07)
 
 Closes the refinement of the standards flow: source and versioning, release, propagation, adoption, copies, instruction sync, enforcement and identities.
 
