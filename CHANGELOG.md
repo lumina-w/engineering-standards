@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.11.2 (2026-12-07)
 
 - `merge-release-upgrades.yml` and `propagate-release.yml` go on with the organization's repos when the App token for the personal account cannot be minted (its installation has not accepted new permissions yet): only the personal repos fail, each reported with what to do. The v1.11.1 merge run stopped before any repo because of it.
 
