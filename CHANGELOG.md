@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.11.3 (2026-12-07)
 
 - Docs: callers in the personal account repos (`personal_repos`) pass secrets by name, never with `secrets: inherit`, which GitHub only honours within one organization: `nullbreach`'s auto-merge failed with the key missing although repo-sync had copied it.
 
