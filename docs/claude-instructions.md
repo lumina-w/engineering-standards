@@ -155,6 +155,8 @@ When you finish a task and everything is green, close the full loop without aski
 - If there is CI, wait for the PR workflows to finish (`gh pr checks --watch`) and tell me the result.
 - If anything is red or there is a collision: do not push and do not open the PR. Fix what you can, and tell me what is left and why you stopped.
 - **Who merges depends on the repo kind.** Flow repos: `dev` through its auto-merge workflow, `stg` and `main` only by me, by hand, even if the PR is green and approved. Main-only repos: `main` through its auto-merge workflow too (see "Git: main-only repos"). You never merge and never arm auto-merge, in any repo.
+- **Always tell me when a PR waits on me**, in the same reply where you learn it: a code owner review, an approval, a promotion into `stg` or `main`, or a merge only I can do. Give me the direct link to the PR, already opened and ready: checks finished (say which are red, if any), branch up to date, description complete. For a promotion that has no PR yet (`stg -> main`), open it first, then link it. Never leave such a PR for me to discover.
+- When a task ends with more than one PR waiting on me, close the reply with the list: link, what it needs from me (review, approval, merge) and its check status.
 - If I ask for a single step ("commit this"), do only that step.
 - Once a PR merges into `dev` (or the default branch), delete its branch both remotely and locally, and remove its associated worktree. Do not leave merged branches or worktrees around. See the next section.
 
