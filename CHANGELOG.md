@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `merge-release-upgrades.yml` and `propagate-release.yml` go on with the organization's repos when the App token for the personal account cannot be minted (its installation has not accepted new permissions yet): only the personal repos fail, each reported with what to do. The v1.11.1 merge run stopped before any repo because of it.
+
 ## 1.11.1 (2026-12-07)
 
 - `release.yml` dispatches `merge-release-upgrades.yml` right after each release with the new `wait-minutes` input (45): it passes over the repos every 2 minutes while an upgrade PR still waits for its checks. The 20-minute schedule stays as a fallback; GitHub ran it twice in 24 hours on 2026-12-07, so the v1.11.0 upgrade PRs sat green and unmerged.
