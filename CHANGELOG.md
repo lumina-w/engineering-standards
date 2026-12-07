@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.11.1 (2026-12-07)
 
 - `release.yml` dispatches `merge-release-upgrades.yml` right after each release with the new `wait-minutes` input (45): it passes over the repos every 2 minutes while an upgrade PR still waits for its checks. The 20-minute schedule stays as a fallback; GitHub ran it twice in 24 hours on 2026-12-07, so the v1.11.0 upgrade PRs sat green and unmerged.
 - Every release folds stray adoption issues into the single `Adopt engineering-standards` issue, not only a release with `### Adoption` (v1.11.0 had none, so the per-release issues stayed open).
