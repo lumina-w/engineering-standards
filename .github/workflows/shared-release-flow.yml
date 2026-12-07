@@ -1,0 +1,373 @@
+# Reusable workflow: release a dev -> stg -> main repo automatically, as the
+# "Automatic release" section of docs/release-standard.md describes.
+#
+# On a push to stg it lists the PRs merged into dev that the pushed commit
+# contains and the latest stable vX.Y.Z tag does not, takes the highest
+# increment of their Conventional Commit titles (a `!` or a `BREAKING CHANGE:`
+# footer is MAJOR, `feat` MINOR, `fix` and `perf` PATCH, anything else none)
+# and publishes the pre-release vX.Y.Z-rc.N on that commit. Before the first
+# 1.x release the version is 1.0.0, whatever the changes carry.
+#
+# On a push to main it publishes vX.Y.Z, the version of the last pre-release
+# the pushed commit contains, with notes grouped by kind, and opens the
+# `chore(release): vX.Y.Z` PR into dev with the changelog section and the
+# version file. It fails when a versionable change reached main without a
+# pre-release on stg. Nothing is created when no PR is versionable, when the
+# commit already has a version tag, or when a check fails.
+#
+# Callers run it on push to stg and main, grant `contents: write` and
+# `pull-requests: read`, and pass RELEASE_APP_PRIVATE_KEY: the tag and the
+# release use the workflow token, and the lumina-w-release App opens the
+# release PR so its checks run and automerge-dev merges it.
+
+name: Release flow repo (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      dry-run:
+        description: 'Compute and report the version without creating anything.'
+        type: boolean
+        default: false
+      runner-label:
+        type: string
+        default: ''
+      changelog-file:
+        description: 'Changelog the release PR prepends the new section to. Empty skips the changelog.'
+        type: string
+        default: 'CHANGELOG.md'
+      version-file:
+        description: 'JSON file whose top-level "version" the release PR sets (package-lock.json next to a package.json is updated too). Empty skips it.'
+        type: string
+        default: 'package.json'
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        description: 'Private key of the lumina-w-release GitHub App (organization secret; its client id is the RELEASE_APP_CLIENT_ID organization variable).'
+        required: true
+    outputs:
+      tag:
+        description: 'The created tag, e.g. v1.4.0-rc.2 or v1.4.0. Empty when nothing was released.'
+        value: ${{ jobs.release.outputs.tag }}
+      release-pr:
+        description: 'URL of the chore(release) pull request into dev. Empty when none was opened.'
+        value: ${{ jobs.release.outputs.release-pr }}
+
+permissions: {}
+
+concurrency:
+  group: release-flow-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Tag and release
+    if: github.ref == 'refs/heads/stg' || github.ref == 'refs/heads/main'
+    runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
+      release-pr: ${{ steps.pr.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Compute the version
+        id: compute
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          import json
+          import os
+          import re
+          import subprocess
+
+          STABLE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+          RC = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-rc\.([1-9]\d*)$")
+          TITLE = re.compile(r"^(?P<type>[a-z]+)(\([^)]*\))?(?P<bang>!)?: ")
+          MERGE = re.compile(r"^Merge pull request #(\d+) |\(#(\d+)\)$")
+          LEVELS = {"none": 0, "patch": 1, "minor": 2, "major": 3}
+          GROUPS = (("major", "Breaking"), ("minor", "Added"), ("patch", "Fixed"), ("none", "Other"))
+
+
+          def increment(title, body):
+              match = TITLE.match(title)
+              if match and match.group("bang"):
+                  return "major"
+              if re.search(r"^BREAKING[ -]CHANGE:", body or "", re.MULTILINE):
+                  return "major"
+              kind = match.group("type") if match else ""
+              if kind == "feat":
+                  return "minor"
+              if kind in ("fix", "perf"):
+                  return "patch"
+              return "none"
+
+
+          def bump(previous, level):
+              """The next version, or None when nothing is versionable.
+
+              Before the first 1.x release every version is 1.0.0: being in
+              production is version 1.
+              """
+              if level == "none":
+                  return None
+              if previous is None or previous[0] < 1:
+                  return (1, 0, 0)
+              major, minor, patch = previous
+              if level == "major":
+                  return (major + 1, 0, 0)
+              if level == "minor":
+                  return (major, minor + 1, 0)
+              return (major, minor, patch + 1)
+
+
+          def highest(tags):
+              versions = [tuple(int(p) for p in STABLE.match(t).groups()) for t in tags if STABLE.match(t)]
+              return max(versions) if versions else None
+
+
+          def next_rc(tags, version):
+              """The next pre-release number of a version."""
+              numbers = [int(m.group(4)) for m in map(RC.match, tags)
+                         if m and tuple(int(p) for p in m.groups()[:3]) == version]
+              return max(numbers, default=0) + 1
+
+
+          def last_rc(tags, previous):
+              """The highest pre-release above the previous stable version."""
+              found = []
+              for tag in tags:
+                  m = RC.match(tag)
+                  if m:
+                      version = tuple(int(p) for p in m.groups()[:3])
+                      if previous is None or version > previous:
+                          found.append((version, int(m.group(4))))
+              return max(found) if found else None
+
+
+          def pr_numbers(subjects):
+              numbers = []
+              for subject in subjects:
+                  match = MERGE.search(subject)
+                  if match:
+                      numbers.append(int(match.group(1) or match.group(2)))
+              return list(dict.fromkeys(numbers))
+
+
+          def notes(prs):
+              lines = []
+              for level, heading in GROUPS:
+                  items = [p for p in prs if p["level"] == level]
+                  if items:
+                      lines.append(f"### {heading}\n")
+                      lines += [f"- {p['title']} (#{p['number']})" for p in items]
+                      lines.append("")
+              return "\n".join(lines)
+
+
+          def git(*args):
+              return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+
+
+          def output(**values):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  for key, value in values.items():
+                      out.write(f"{key}={value}\n")
+
+
+          if __name__ == "__main__":
+              sha = os.environ["RELEASE_SHA"]
+              repo = os.environ["GH_REPO"]
+              branch = os.environ["BRANCH"]
+              summary = open(os.environ["GITHUB_STEP_SUMMARY"], "a")
+              here = git("tag", "--points-at", sha).split()
+              if highest(here) or (branch == "stg" and last_rc(here, None)):
+                  summary.write(f"{sha} already has a version tag; nothing to release.\n")
+                  output(version="")
+                  raise SystemExit(0)
+              # The latest stable tag of the repository, not the latest one
+              # reachable from the commit: stg never contains the merge
+              # commit that main's last release is on. `base..sha` still
+              # leaves out everything that release carried.
+              previous = highest(git("tag", "--list", "v*").split())
+              base = f"v{'.'.join(map(str, previous))}" if previous else None
+              span = [f"{base}..{sha}"] if base else [sha]
+              prs = []
+              for number in pr_numbers(git("log", "--format=%s", *span).splitlines()):
+                  data = json.loads(subprocess.run(
+                      ["gh", "api", f"repos/{repo}/pulls/{number}"],
+                      check=True, capture_output=True, text=True).stdout)
+                  if data.get("base", {}).get("ref") != "dev" or not data.get("merged_at"):
+                      continue
+                  prs.append({"number": number, "title": data["title"],
+                              "level": increment(data["title"], data.get("body"))})
+              level = max((p["level"] for p in prs), key=LEVELS.get, default="none")
+              version = bump(previous, level)
+              if version is None:
+                  summary.write(f"No versionable PR since {base or 'the first commit'}; nothing to release.\n")
+                  output(version="")
+                  raise SystemExit(0)
+              if branch == "stg":
+                  number = next_rc(git("tag", "--list", "v*-rc.*").split(), version)
+                  tag = "v" + ".".join(map(str, version)) + f"-rc.{number}"
+                  prerelease = "true"
+              else:
+                  rc = last_rc(git("tag", "--merged", sha, "--list", "v*-rc.*").split(), previous)
+                  if rc is None:
+                      print(f"::error::Versionable changes reached main without a pre-release on stg since {base or 'the first commit'}. Promote dev to stg first; main never ships what stg did not run.")
+                      raise SystemExit(1)
+                  if rc[0] < version:
+                      print(f"::error::The last pre-release is v{'.'.join(map(str, rc[0]))}-rc.{rc[1]}, but the changes on main need v{'.'.join(map(str, version))}: a change reached main without passing through stg.")
+                      raise SystemExit(1)
+                  version = rc[0]
+                  tag = "v" + ".".join(map(str, version))
+                  prerelease = "false"
+              notes_path = os.path.join(os.environ["RUNNER_TEMP"], "release-notes.md")
+              with open(notes_path, "w") as handle:
+                  handle.write(notes(prs))
+              summary.write(f"Release {tag} ({level}) over {len(prs)} PRs since {base or 'the first commit'}.\n")
+              output(version=tag, prerelease=prerelease, notes=notes_path)
+
+      - name: Create the tag and the release
+        id: publish
+        if: steps.compute.outputs.version != '' && !inputs.dry-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.compute.outputs.version }}
+          PRERELEASE: ${{ steps.compute.outputs.prerelease }}
+          NOTES: ${{ steps.compute.outputs.notes }}
+          SHA: ${{ github.sha }}
+        run: |
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            echo "::error::$TAG already exists. Tags are never moved; resolve it by hand."
+            exit 1
+          fi
+          if [ "$PRERELEASE" = "true" ]; then
+            gh release create "$TAG" --target "$SHA" --title "$TAG" --notes-file "$NOTES" --prerelease --latest=false
+          else
+            gh release create "$TAG" --target "$SHA" --title "$TAG" --notes-file "$NOTES" --latest
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      # The changelog and the version file change through a PR into dev, the
+      # only branch a change enters by; the next promotions carry it to stg
+      # and main. Its title is a chore, so it versions nothing.
+      - name: Check the lumina-w-release App configuration
+        if: steps.publish.outputs.tag != '' && github.ref == 'refs/heads/main' && vars.RELEASE_APP_CLIENT_ID == ''
+        run: |
+          echo "::error::The RELEASE_APP_CLIENT_ID organization variable is missing: the lumina-w-release App cannot open the release PR."
+          exit 1
+
+      - name: Get a release app token
+        id: app-token
+        if: steps.publish.outputs.tag != '' && github.ref == 'refs/heads/main'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Start the release branch from dev
+        id: branch
+        if: steps.app-token.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.publish.outputs.tag }}
+        run: |
+          branch="chore/release-$(printf '%s' "$TAG" | tr '.' '-')"
+          git fetch --quiet "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" dev
+          git switch --quiet -c "$branch" FETCH_HEAD
+          echo "name=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Write the changelog section and the version
+        id: files
+        if: steps.branch.outputs.name != ''
+        shell: python
+        env:
+          TAG: ${{ steps.publish.outputs.tag }}
+          NOTES: ${{ steps.compute.outputs.notes }}
+          CHANGELOG: ${{ inputs.changelog-file }}
+          VERSION_FILE: ${{ inputs.version-file }}
+        run: |
+          import datetime
+          import json
+          import os
+          import re
+
+          tag = os.environ["TAG"]
+          version = tag[1:]
+          changed = []
+          notes = open(os.environ["NOTES"]).read().strip()
+          today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5))).date().isoformat()
+          heading = f"## {version} ({today})"
+
+          path = os.environ["CHANGELOG"]
+          if path:
+              text = open(path).read() if os.path.exists(path) else "# Changelog\n"
+              unreleased = re.search(r"^## Unreleased[ \t]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+              if unreleased:
+                  body = unreleased.group(1).strip()
+                  section = f"{heading}\n\n{body}\n\n{notes}\n\n" if body else f"{heading}\n\n{notes}\n\n"
+                  text = text[:unreleased.start()] + section + text[unreleased.end():]
+              else:
+                  first = re.search(r"^## ", text, re.M)
+                  at = first.start() if first else len(text)
+                  prefix = text[:at].rstrip("\n") + "\n\n"
+                  text = prefix + f"{heading}\n\n{notes}\n\n" + text[at:]
+              open(path, "w").write(text.rstrip("\n") + "\n")
+              changed.append(path)
+
+          path = os.environ["VERSION_FILE"]
+          if path and os.path.exists(path):
+              candidates = [path]
+              if os.path.basename(path) == "package.json":
+                  lock = os.path.join(os.path.dirname(path), "package-lock.json")
+                  if os.path.exists(lock):
+                      candidates.append(lock)
+              for name in candidates:
+                  data = json.load(open(name))
+                  data["version"] = version
+                  if name.endswith("package-lock.json") and "" in data.get("packages", {}):
+                      data["packages"][""]["version"] = version
+                  open(name, "w").write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+                  changed.append(name)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"changed={' '.join(changed)}\n")
+
+      - name: Open the release PR into dev
+        id: pr
+        if: steps.files.outputs.changed != ''
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.publish.outputs.tag }}
+          BRANCH: ${{ steps.branch.outputs.name }}
+          CHANGED: ${{ steps.files.outputs.changed }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          bot_id=$(gh api "users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          read -ra files <<< "$CHANGED"
+          git add -- "${files[@]}"
+          git commit -m "chore(release): $TAG" -m "Changelog section and version file of the $TAG release."
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" "HEAD:refs/heads/$BRANCH"
+          url=$(gh pr create --base dev --head "$BRANCH" --title "chore(release): $TAG" \
+            --body "Adds the $TAG section to the changelog and sets the version file. Opened by the release workflow; automerge-dev merges it once the required checks pass.")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Release PR: $url" >> "$GITHUB_STEP_SUMMARY"

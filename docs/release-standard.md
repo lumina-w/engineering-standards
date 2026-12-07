@@ -223,8 +223,7 @@ image must still run on the current schema.
 ## Adoption
 
 A repo adopts the standard with a `release.yml` caller that runs on push to
-`stg` and `main` and pins the automatic release workflow of
-`lumina-w/engineering-standards`. That workflow replaces the manual `shared-release.yml@v4`,
-whose callers run on `workflow_dispatch`; because the trigger changes, it ships
-as a separate workflow and a breaking release. Until a repo adopts it, its releases stay manual as
-`shared-release.yml@v4` defines.
+`stg` and `main` and calls `shared-release-flow.yml` of
+`lumina-w/engineering-standards` ([caller](shared-workflows.md#shared-release-flowyml)).
+It replaces the manual `shared-release.yml` caller, whose trigger is
+`workflow_dispatch`; until a repo adopts it, its releases stay manual.

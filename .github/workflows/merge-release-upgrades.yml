@@ -64,6 +64,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The daily repo-sync dry run keeps the drift issue current, and it in turn
+  # watches this workflow. A last successful repo-sync run older than 26 hours
+  # means neither GitHub's schedule nor the scheduler timer
+  # (schedulers/dispatch) is starting it: this job fails so the run shows red.
+  watch-repo-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Check the last repo-sync run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          last=$(gh run list -w repo-sync.yml -s success -L 1 --json createdAt --jq '.[0].createdAt // ""')
+          if [ -z "$last" ] || [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -gt 93600 ]; then
+            echo "::error::repo-sync.yml last succeeded at ${last:-never}. Check the scheduler timer (schedulers/dispatch/README.md) and dispatch a dry run: gh workflow run repo-sync.yml"
+            exit 1
+          fi
+          echo "repo-sync.yml last succeeded at $last."
+
   merge:
     runs-on: ubuntu-latest
     timeout-minutes: 55

@@ -27,6 +27,7 @@ repo (see [Repo sync](#repo-sync)).
   - [`automerge-dev.yml`](#automerge-devyml)
   - [`automerge-main.yml`](#automerge-mainyml)
   - [`shared-release-main-only.yml`](#shared-release-main-onlyyml)
+  - [`shared-release-flow.yml`](#shared-release-flowyml)
   - [`shared-update-behind-prs.yml`](#shared-update-behind-prsyml)
   - [`delete-merged-branches.yml`](#delete-merged-branchesyml)
   - [Release propagation (`propagate-release.yml`)](#release-propagation-propagate-releaseyml)
@@ -62,6 +63,7 @@ repo (see [Repo sync](#repo-sync)).
 |---|---|
 | `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). |
 | `automerge-main.yml` | Arms merge-commit auto-merge on every ready PR into `main` of a main-only repo (no `dev` branch), not forks, not dependency bots; refuses to arm in a flow repo or when `main` has no required checks. |
+| `shared-release-flow.yml` | Releases a `dev -> stg -> main` repo: on each push to `stg` a pre-release `vX.Y.Z-rc.N` computed from the titles of the PRs merged into `dev`, on each push to `main` the release `vX.Y.Z` of the last pre-release, then the `chore(release)` PR into `dev`. |
 | `shared-release-main-only.yml` | Releases a main-only repo on every push to `main`: computes the next version from the titles of the PRs merged since the last `vX.Y.Z` tag, creates the tag and the GitHub release, and optionally moves the major tag. |
 | `shared-update-behind-prs.yml` | Updates every open PR that is behind its base after each push to it, and a PR when it is opened, as `lumina-w-automerge`; skips drafts, forks and `no-auto-update`. |
 | `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. |
@@ -193,6 +195,7 @@ takes the image runner through `runner-label`.
 | `shared-ci-astro.yml` | none | | |
 | `shared-lighthouse.yml` | none | | |
 | `shared-release.yml` | none | | Uses the workflow token (`contents: write`) to create the tag and the release |
+| `shared-release-flow.yml` | `RELEASE_APP_PRIVATE_KEY` | yes | Key of the `lumina-w-release` App, which opens the `chore(release)` PR into `dev` so its checks run. The tag and the release use the workflow token (`contents: write`) |
 | `shared-release-main-only.yml` | `RELEASE_APP_PRIVATE_KEY` | yes (since 1.0.0) | Key of the `lumina-w-release` App (client id in the organization variable `RELEASE_APP_CLIENT_ID`), which creates the tag and the release, so tag workflows run, and opens the `chore(release)` PR |
 | `repo-sync.yml` | `REPO_SYNC_APP_PRIVATE_KEY` | yes | Key of the `lumina-w-repo-sync` App (client id in the organization variable `REPO_SYNC_APP_CLIENT_ID`), which reads and writes branch protection and repo settings on every managed repo with its own API quota |
 
@@ -274,6 +277,49 @@ in `version-file` (and in `package-lock.json` next to a `package.json`). It is
 opened with the same `lumina-w-release` App token. The PR's title is a `chore`, so its merge
 releases nothing. Inputs: `changelog-file` (`'CHANGELOG.md'`, empty skips),
 `version-file` (`'package.json'`, empty skips). Output: `release-pr`.
+
+### `shared-release-flow.yml`
+
+Implements "Automatic release" of the [release standard](release-standard.md)
+in a `dev -> stg -> main` repository. Caller:
+
+```yaml
+name: Release
+
+on:
+  push:
+    branches: [stg, main]
+
+permissions: {}
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: lumina-w/engineering-standards/.github/workflows/shared-release-flow.yml@vX.Y.Z
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+```
+
+On a push to `stg` it lists the PRs merged into `dev` that the pushed commit
+contains and the latest stable `vX.Y.Z` tag does not, applies the increment
+table to their titles and bodies, and publishes `vX.Y.Z-rc.N` (the next `N`
+of that version) as a pre-release that is never "latest". Before the first
+`1.x` release the version is `1.0.0`. On a push to `main` it publishes
+`vX.Y.Z`, the version of the last pre-release the commit contains, and fails
+when versionable changes reached `main` with no pre-release, or with one for
+a lower version: `main` never ships what `stg` did not run. It creates
+nothing when no PR is versionable or the commit already has a version tag.
+The tag and the release use the workflow token; after the release on `main`,
+the `lumina-w-release` App opens `chore(release): vX.Y.Z` into `dev` with the
+changelog section and the version file, which `automerge-dev.yml` merges.
+Inputs: `dry-run` (`false`), `runner-label` (`''`), `changelog-file`
+(`'CHANGELOG.md'`, empty skips), `version-file` (`'package.json'`, empty
+skips). Outputs: `tag`, `release-pr`.
+
+Not covered yet: tagging the `stg` image `vX.Y.Z-rc.N` and adding `vX.Y.Z`
+to the same digest, which the release standard asks of the CD workflows.
 
 ### `shared-update-behind-prs.yml`
 
@@ -413,6 +459,7 @@ them through names it here.
 | `lumina-w-automerge` App | Arms auto-merge on PRs into `dev` and into `main` of main-only repos; promotes `dev` to `stg` | Open PRs, merge into `stg` or `main` of flow repos |
 | `lumina-w-release` App | Tags releases; opens and merges the upgrade PRs and the instructions sync; bypass app of the code owner review | Merge any PR it did not generate |
 | `lumina-w-repo-sync` App | Applies branch protection, repo settings, About and custom properties | Write code |
+| `lumina-w-scheduler` App | Dispatches the daily repo-sync dry run and the hourly `merge-release-upgrades.yml` from the host timers ([schedulers/dispatch](/schedulers/dispatch/README.md)); "Actions: read and write" on this repository only | Anything but starting workflows |
 | `luminaw-agents` App and `claude` (Claude GitHub App) | Dev and QA agents: open PRs from issues | Merge, arm auto-merge |
 | `renovate[bot]` | Dependency updates; arms its own `renovate/auto-*` PRs through automerge | Touch the engineering-standards workflow refs |
 | `dependabot[bot]` | None: replaced by Renovate, its config is deleted by the upgrade PR | n/a |

@@ -1420,5 +1420,239 @@ printf '%s|%s' "${{ACTIONS_RUNNER_INPUT_JITCONFIG-unset}}" "${{RUNNER_JITCONFIG-
                 self.assertIn('    name: gate\n', '\n  gate:\n' + gate)
 
 
+class FlowReleaseTests(unittest.TestCase):
+    """shared-release-flow.yml: rc on stg, release on main."""
+
+    workflow = ROOT / '.github/workflows/shared-release-flow.yml'
+
+    def compute_code(self):
+        doc = yaml.safe_load(self.workflow.read_text())
+        step = next(s for s in doc['jobs']['release']['steps'] if s.get('id') == 'compute')
+        return step['run']
+
+    def functions(self):
+        code = {'__name__': 'release_flow'}
+        exec(self.compute_code(), code)
+        return code
+
+    def test_increments_and_first_release(self):
+        f = self.functions()
+        self.assertEqual(f['bump'](None, 'patch'), (1, 0, 0))
+        self.assertEqual(f['bump']((0, 14, 2), 'minor'), (1, 0, 0))
+        self.assertEqual(f['bump']((1, 2, 3), 'patch'), (1, 2, 4))
+        self.assertEqual(f['bump']((1, 2, 3), 'minor'), (1, 3, 0))
+        self.assertEqual(f['bump']((1, 2, 3), 'major'), (2, 0, 0))
+        self.assertIsNone(f['bump']((1, 2, 3), 'none'))
+        self.assertEqual(f['next_rc'](['v1.3.0-rc.1', 'v1.3.0-rc.2', 'v1.2.0-rc.7'], (1, 3, 0)), 3)
+        self.assertEqual(f['next_rc']([], (1, 3, 0)), 1)
+        self.assertEqual(f['last_rc'](['v1.2.0-rc.4', 'v1.3.0-rc.1', 'v1.3.0-rc.2'], (1, 2, 0)), ((1, 3, 0), 2))
+        self.assertIsNone(f['last_rc'](['v1.2.0-rc.4'], (1, 2, 0)))
+        self.assertEqual(f['pr_numbers'](['Merge pull request #5 from x/y', 'Merge pull request #5 from x/y', 'fix(api): a (#7)']), [5, 7])
+
+    def run_compute(self, repo, branch, prs):
+        """Runs the compute step on the head of `repo` with a stubbed gh."""
+        bin_dir = repo.parent / 'bin'
+        bin_dir.mkdir(exist_ok=True)
+        (repo.parent / 'prs.json').write_text(json.dumps(prs))
+        gh = bin_dir / 'gh'
+        gh.write_text(f"""#!/usr/bin/env python3
+import json, sys
+number = sys.argv[-1].rsplit('/', 1)[1]
+print(json.dumps(json.load(open('{repo.parent / 'prs.json'}'))[number]))
+""")
+        gh.chmod(0o755)
+        out, summary = repo.parent / 'out', repo.parent / 'summary'
+        out.write_text('')
+        sha = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+        env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}', GH_REPO='lumina-w/x', RELEASE_SHA=sha,
+                   BRANCH=branch, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summary), RUNNER_TEMP=str(repo.parent))
+        run = subprocess.run([sys.executable, '-c', self.compute_code()], cwd=repo, env=env, capture_output=True, text=True)
+        values = dict(line.split('=', 1) for line in out.read_text().splitlines() if '=' in line)
+        return run, values
+
+    def git(self, repo, *args):
+        env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@t')
+        return subprocess.run(['git', *args], cwd=repo, check=True, capture_output=True, text=True, env=env).stdout.strip()
+
+    def test_stg_prerelease_then_main_release(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        repo = tmp / 'repo'
+        repo.mkdir()
+        self.git(repo, 'init', '-q', '-b', 'main')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'chore(config): init')
+        self.git(repo, 'tag', 'v1.2.0')
+        self.git(repo, 'switch', '-q', '-c', 'dev')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #10 from lumina-w/feature/a')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #11 from lumina-w/docs/b')
+        prs = {
+            '10': {'title': 'feat(api): add a', 'body': '', 'base': {'ref': 'dev'}, 'merged_at': 'x'},
+            '11': {'title': 'docs(docs): b', 'body': '', 'base': {'ref': 'dev'}, 'merged_at': 'x'},
+            '12': {'title': 'chore(deploy): promote stg to main', 'body': '', 'base': {'ref': 'main'}, 'merged_at': 'x'},
+        }
+        self.git(repo, 'switch', '-q', '-c', 'stg')
+        run, out = self.run_compute(repo, 'stg', prs)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertEqual((out['version'], out['prerelease']), ('v1.3.0-rc.1', 'true'))
+        notes = Path(out['notes']).read_text()
+        self.assertIn('### Added', notes)
+        self.assertIn('- feat(api): add a (#10)', notes)
+        self.git(repo, 'tag', 'v1.3.0-rc.1')
+        run, out = self.run_compute(repo, 'stg', prs)
+        self.assertEqual(out.get('version'), '', 'the same commit is not released twice')
+
+        self.git(repo, 'switch', '-q', 'main')
+        self.git(repo, 'merge', '-q', '--no-ff', 'stg', '-m', 'Merge pull request #12 from lumina-w/stg')
+        run, out = self.run_compute(repo, 'main', prs)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertEqual((out['version'], out['prerelease']), ('v1.3.0', 'false'))
+
+    def test_main_refuses_changes_that_skipped_stg(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        repo = tmp / 'repo'
+        repo.mkdir()
+        self.git(repo, 'init', '-q', '-b', 'main')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'chore(config): init')
+        self.git(repo, 'tag', 'v1.2.0')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #20 from lumina-w/fix/a')
+        prs = {'20': {'title': 'fix(api): a', 'body': '', 'base': {'ref': 'dev'}, 'merged_at': 'x'}}
+        run, out = self.run_compute(repo, 'main', prs)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('without a pre-release on stg', run.stdout)
+        self.assertNotIn('version', out)
+
+    def test_permissions_and_triggers(self):
+        doc = yaml.safe_load(self.workflow.read_text())
+        self.assertEqual(doc['permissions'], {})
+        self.assertEqual(doc['jobs']['release']['permissions'], {'contents': 'write', 'pull-requests': 'read'})
+        self.assertIn("refs/heads/stg", doc['jobs']['release']['if'])
+        self.assertIn('RELEASE_APP_PRIVATE_KEY', doc[True]['workflow_call']['secrets'])
+        text = self.workflow.read_text()
+        self.assertIn('--base dev', text)
+        self.assertNotIn('${{ github.event', text)
+
+
+class SchedulerTests(unittest.TestCase):
+    """schedulers/dispatch stands in for GitHub's schedule."""
+
+    root = Path(__file__).resolve().parents[1]
+    here = root / 'schedulers' / 'dispatch'
+
+    def test_units_dispatch_existing_workflows_with_declared_inputs(self):
+        for service in sorted((self.here / 'systemd').glob('*.service')):
+            line = next(l for l in service.read_text().splitlines() if l.startswith('ExecStart='))
+            command = line.split('=', 1)[1].split()
+            self.assertEqual(command[0], '/opt/lumina-scheduler/dispatch.sh', service.name)
+            workflow = yaml.safe_load((self.root / '.github' / 'workflows' / command[1]).read_text())
+            dispatch = workflow[True]['workflow_dispatch'] or {}
+            declared = set((dispatch.get('inputs') or {}).keys())
+            for pair in command[2:]:
+                self.assertIn(pair.split('=', 1)[0], declared, f'{service.name}: {pair}')
+            self.assertTrue((service.with_suffix('.timer')).exists(), service.name)
+            self.assertIn('User=lumina-scheduler', service.read_text())
+
+    def test_install_enables_every_timer(self):
+        install = (self.here / 'install.sh').read_text()
+        for timer in (self.here / 'systemd').glob('*.timer'):
+            self.assertIn(timer.name, install)
+
+    def test_dispatch_signs_a_jwt_and_dispatches_with_a_scoped_token(self):
+        import base64
+        import http.server
+        import threading
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        key, pub = tmp / 'app.pem', tmp / 'app.pub'
+        subprocess.run(['openssl', 'genrsa', '-out', str(key), '2048'], check=True, capture_output=True)
+        subprocess.run(['openssl', 'rsa', '-in', str(key), '-pubout', '-out', str(pub)], check=True, capture_output=True)
+        config = tmp / 'config.env'
+        config.write_text(f'APP_CLIENT_ID=Iv1.test\nAPP_KEY_FILE={key}\n')
+        requests = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def _reply(self, status, body):
+                data = json.dumps(body).encode()
+                self.send_response(status)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                requests.append(('GET', self.path, self.headers['Authorization'], None))
+                self._reply(200, {'id': 42})
+
+            def do_POST(self):
+                length = int(self.headers.get('Content-Length') or 0)
+                body = json.loads(self.rfile.read(length) or b'{}')
+                requests.append(('POST', self.path, self.headers['Authorization'], body))
+                if self.path.endswith('/access_tokens'):
+                    self._reply(201, {'token': 'ghs_secret'})
+                else:
+                    self.send_response(204)
+                    self.end_headers()
+
+        server = http.server.HTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        env = dict(os.environ, LUMINA_SCHEDULER_CONFIG=str(config),
+                   GITHUB_API_URL=f'http://127.0.0.1:{server.server_port}')
+        result = subprocess.run(['bash', str(self.here / 'dispatch.sh'), 'repo-sync.yml', 'dry_run=true'],
+                                env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('ghs_secret', result.stdout + result.stderr)
+
+        get, tokens, dispatch = requests
+        self.assertEqual(get[1], '/repos/lumina-w/engineering-standards/installation')
+        jwt = get[2].split()[1]
+        header, payload, signature = jwt.split('.')
+        pad = lambda s: base64.urlsafe_b64decode(s + '=' * (-len(s) % 4))
+        claims = json.loads(pad(payload))
+        self.assertEqual(claims['iss'], 'Iv1.test')
+        self.assertLessEqual(claims['exp'] - claims['iat'], 600)
+        (tmp / 'signed').write_bytes(f'{header}.{payload}'.encode())
+        (tmp / 'sig').write_bytes(pad(signature))
+        verify = subprocess.run(['openssl', 'dgst', '-sha256', '-verify', str(pub), '-signature',
+                                 str(tmp / 'sig'), str(tmp / 'signed')], capture_output=True, text=True)
+        self.assertIn('Verified OK', verify.stdout)
+
+        self.assertEqual(tokens[1], '/app/installations/42/access_tokens')
+        self.assertEqual(tokens[3], {'repositories': ['engineering-standards'], 'permissions': {'actions': 'write'}})
+        self.assertEqual(dispatch[1], '/repos/lumina-w/engineering-standards/actions/workflows/repo-sync.yml/dispatches')
+        self.assertEqual(dispatch[2], 'Bearer ghs_secret')
+        self.assertEqual(dispatch[3], {'ref': 'main', 'inputs': {'dry_run': 'true'}})
+
+    def test_dispatch_rejects_a_bad_workflow_name(self):
+        result = subprocess.run(['bash', str(self.here / 'dispatch.sh'), 'sub/x.yml'],
+                                env=dict(os.environ, LUMINA_SCHEDULER_CONFIG='/dev/null', APP_CLIENT_ID='x'),
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_dispatched_full_dry_run_updates_the_drift_issue(self):
+        sync = yaml.safe_load((self.root / '.github/workflows/repo-sync.yml').read_text())
+        step = next(s for s in sync['jobs']['sync']['steps'] if s.get('name') == 'Update the drift issue')
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.repos == '' && inputs.scope == 'all'", step['if'])
+        self.assertIn('merge-release-upgrades.yml', step['run'])
+        self.assertEqual(sync['permissions'].get('actions'), 'read')
+
+    def test_merge_release_upgrades_watches_repo_sync(self):
+        merge = yaml.safe_load((self.root / '.github/workflows/merge-release-upgrades.yml').read_text())
+        watch = merge['jobs']['watch-repo-sync']
+        self.assertEqual(watch['permissions'], {'actions': 'read'})
+        self.assertIn('repo-sync.yml', watch['steps'][0]['run'])
+        self.assertIn('exit 1', watch['steps'][0]['run'])
+
+    def test_repo_sync_sets_a_website_only_when_it_responds(self):
+        text = (self.root / '.github/workflows/repo-sync.yml').read_text()
+        self.assertIn('website_responds(wanted["homepage"])', text)
+        self.assertIn('"(website)"', text)
+
+
 if __name__ == '__main__':
     unittest.main()

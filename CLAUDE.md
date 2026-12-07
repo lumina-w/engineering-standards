@@ -3,6 +3,7 @@
 Technical compatibility identity: `@lumina-w/engineering-standards`.
 
 Private npm package with the git conventions of the Lúmina W product repos.
+Commands, architecture map and constraints for any agent: @AGENTS.md
 `README.md` describes the rules, the architecture, how a product repo installs
 it and which repos have it. `CONTRIBUTING.md` has the workflow and the
 verification steps. Read both before changing a rule.

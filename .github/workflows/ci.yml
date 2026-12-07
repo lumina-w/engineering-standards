@@ -17,7 +17,7 @@ jobs:
     with:
       enforce: true
       exclude: '^templates/'
-      check-repository: false
+      check-repository: true
 
   verify:
     runs-on: ubuntu-latest
@@ -31,7 +31,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Verify shell syntax
         run: |
-          for file in hooks/*.sh claude-hooks/*.sh claude-hooks/lib/common.sh setup.sh runners/*.sh runners/*/*.sh; do
+          for file in hooks/*.sh claude-hooks/*.sh claude-hooks/lib/common.sh setup.sh runners/*.sh runners/*/*.sh schedulers/*/*.sh; do
             bash -n "$file"
           done
       - name: Test existing contracts and policy entry points
