@@ -5,7 +5,9 @@
 # on dev, main-only repos on main) it:
 #
 # 1. Upgrade: rewrites every `lumina-w/engineering-standards/.github/...@<ref>`
-#    in .github/workflows to the new tag and opens the PR
+#    in .github/workflows to the new tag, refreshes the verbatim copies
+#    (.agents/agent-standard.md, created when missing, and
+#    .claude/shared-git-flow.md where it exists) from the tag, and opens the PR
 #    `ci(ci): use engineering-standards vX.Y.Z` on the branch
 #    `chore/engineering-standards-vX-Y-Z`. From 1.0.0 on it also adapts the
 #    `secrets:` of the jobs that call this repo to the 1.0.0 contract
@@ -99,6 +101,14 @@ jobs:
               r"@(?P<ref>[A-Za-z0-9._-]+)")
           STABLE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
           BRANCH = "chore/engineering-standards-"
+          # Verbatim copies a consumer carries (docs/agent-standard.md, "How a
+          # repository carries it"): refreshed from the tag in the upgrade PR.
+          # The agent standard applies to every repo and is created when
+          # missing; the git flow copy is refreshed only where it exists.
+          COPIES = {
+              ".agents/agent-standard.md": ("docs/agent-standard.md", True),
+              ".claude/shared-git-flow.md": ("docs/claude-git-flow.md", False),
+          }
 
 
           def version(tag):
@@ -264,6 +274,18 @@ jobs:
                       new = migrate_v1(new)
                   if new != text:
                       changes[entry["path"]] = (new, blob["sha"])
+              if consumer:
+                  for path, (origin, create) in COPIES.items():
+                      wanted = gh(f"repos/{source}/contents/{origin}?ref={tag}", check=False)
+                      if not wanted:
+                          continue
+                      wanted_text = base64.b64decode(wanted["content"]).decode()
+                      live = gh(f"repos/{full}/contents/{path}?ref={base}", check=False)
+                      if live is None and not create:
+                          continue
+                      live_text = base64.b64decode(live["content"]).decode() if live else None
+                      if live_text != wanted_text:
+                          changes[path] = (wanted_text, live["sha"] if live else None)
               # Crossing a major version is breaking whatever the tag's own
               # changelog section says: the PR waits for review.
               breaking = breaking or crosses_major
@@ -291,15 +313,20 @@ jobs:
                       gh(f"repos/{full}/git/refs", "-X", "POST",
                          data={"ref": f"refs/heads/{branch}", "sha": head})
                   for path, (content, _) in changes.items():
-                      current = gh(f"repos/{full}/contents/{path}?ref={branch}")
-                      gh(f"repos/{full}/contents/{path}", "-X", "PUT", data={
-                          "message": title, "branch": branch, "sha": current["sha"],
-                          "content": base64.b64encode(content.encode()).decode()})
+                      current = gh(f"repos/{full}/contents/{path}?ref={branch}", check=False)
+                      if current and base64.b64decode(current["content"]).decode() == content:
+                          continue
+                      put = {"message": title, "branch": branch,
+                             "content": base64.b64encode(content.encode()).decode()}
+                      if current:
+                          put["sha"] = current["sha"]
+                      gh(f"repos/{full}/contents/{path}", "-X", "PUT", data=put)
                   existing = gh(f"repos/{full}/pulls?head={owner}:{branch}&state=open") or []
                   if existing:
                       pr = existing[0]
                   else:
-                      body = (f"Upgrades the `{source}` workflows this repo calls to [{tag}]"
+                      body = (f"Upgrades the `{source}` workflows this repo calls, and its verbatim "
+                              f"copies of the standards, to [{tag}]"
                               f"(https://github.com/{source}/releases/tag/{tag}). Opened by "
                               f"`propagate-release.yml`.\n\n## Release notes\n\n{notes}\n")
                       if breaking:

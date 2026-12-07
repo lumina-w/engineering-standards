@@ -39,6 +39,25 @@
         "github-actions"
       ],
       "semanticCommitScope": "ci"
+    },
+    {
+      "description": "engineering-standards updates (the npm package and this preset's own tag) come together, as soon as they are released",
+      "matchPackageNames": [
+        "lumina-w/engineering-standards"
+      ],
+      "groupName": "engineering-standards",
+      "minimumReleaseAge": "0 days",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "The engineering-standards workflow refs and the verbatim copies are upgraded by its propagate-release.yml, which the code owner review lets through",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "lumina-w/engineering-standards"
+      ],
+      "enabled": false
     }
   ],
   "semanticCommits": "enabled",
@@ -49,5 +68,19 @@
   "labels": [
     "dependencies"
   ],
-  "dependencyDashboard": true
+  "dependencyDashboard": true,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The tag of this preset in each repository's renovate.json",
+      "managerFilePatterns": [
+        "/(^|/)renovate\\.json5?$/"
+      ],
+      "matchStrings": [
+        "github>lumina-w/engineering-standards//configs/renovate/default\\.json#(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "lumina-w/engineering-standards",
+      "datasourceTemplate": "github-tags"
+    }
+  ]
 }

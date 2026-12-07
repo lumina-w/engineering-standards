@@ -1,4 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>lumina-w/engineering-standards//configs/renovate/default.json"]
+  "extends": ["github>lumina-w/engineering-standards//configs/renovate/default.json#vX.Y.Z"]
 }
