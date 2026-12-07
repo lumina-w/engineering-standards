@@ -149,8 +149,8 @@ product.
 
 | License | Applies to | Text |
 |---|---|---|
-| Proprietary, all rights reserved | Every product repository (TerraCore, Okroot, Mi Kairo, Lúmina W's own sites and Lúmina OS), their docs and UI libraries, and anything that carries a product's brand | [`templates/docs/licenses/PROPRIETARY`](/templates/docs/licenses/PROPRIETARY) |
-| MIT | Repositories that are not exclusive to a Lúmina W product and are meant to be reusable: `engineering-standards`, `agents`, `wavival-coding-config` | [`templates/docs/licenses/MIT`](/templates/docs/licenses/MIT) |
+| Proprietary, all rights reserved | Every product repository, current or future (today TerraCore, Okroot, Mi Kairo, Lúmina W's own sites and Lúmina OS), with its docs; every UI library, current or future (today `w-ui` and `mikairo-ui`); and anything that carries a product's or Lúmina W's brand | [`templates/docs/licenses/PROPRIETARY`](/templates/docs/licenses/PROPRIETARY) |
+| MIT | Only `engineering-standards`, `agents` and `wavival-coding-config`: not exclusive to a product and meant to be reusable. A new repository is MIT only if the owner says so | [`templates/docs/licenses/MIT`](/templates/docs/licenses/MIT) |
 
 The copyright holder is `Lúmina W` and the year is the repository's first
 year. A public repository under the proprietary license can be read, not

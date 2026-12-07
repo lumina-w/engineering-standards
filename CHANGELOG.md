@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 (2026-12-07)
+
+- Agents tell the person operating them as soon as a PR waits on a person (code owner review, approval, promotion into `stg` or `main`, a merge only the owner makes), with the direct link and what it needs; the PR is handed over ready (checks finished, branch up to date, description complete), and a missing `stg -> main` promotion PR is opened first. In CI the agent requests the code owner's review and comments the link on the issue (`docs/agent-standard.md`, "Merging"). The owner's instructions add that a task ending with several such PRs closes with their list (`docs/claude-instructions.md`). PRs that needed the owner's review sat unnoticed until she found them.
+- License rule: every product repository and every UI library, current or future, is proprietary; MIT stays only for `engineering-standards`, `agents` and `wavival-coding-config`, and a new repository is MIT only by the owner's decision.
+
+### Adoption
+
+1. Recopy `.agents/agent-standard.md` from this release.
+
 ## 1.3.0 (2026-12-07)
 
 - The Documentation Standard now defines every documentation file, not only the table of contents: the files each kind of repository has (backend, frontend, landing, docs, library, tooling), the sections of `README.md` and `AGENTS.md`, a `CLAUDE.md` that imports only `AGENTS.md`, the agent standard and the git flow and adds only critical and Claude-specific notes, a mandatory `SECURITY.md` per repository with private vulnerability reporting, `CONTRIBUTING.md`, `CHANGELOG.md` and the `docs/` folder (architecture, ADRs, runbooks).

@@ -184,6 +184,14 @@ around another branch's work on its own.
   open PRs; the auto-merge workflows and the owner do the merging. GitHub
   enforces it: agents act as the `luminaw-agents` App, which no branch's push
   allowlist admits (`rules/flow.json`, `rules/main-only.json`).
+- When a PR waits on a person (a code owner review, an approval, a
+  promotion into `stg` or `main`, a merge only the owner makes), the agent
+  says so to the person operating it as soon as it knows, with the direct
+  link to the PR and what it needs from them. The PR is ready before it is
+  handed over: checks finished, branch up to date, description complete. A
+  promotion with no PR yet (`stg -> main`) is opened first. In CI, where
+  nobody reads the chat, the agent requests the review from the code owner
+  and comments the link and what is needed on the issue.
 - Every merge is a merge commit. Never squash, never rebase.
 - An agent never force-pushes a branch that maps to `main` or `master`, and
   never pushes to a `claude/*` branch.
