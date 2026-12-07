@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.1 (2026-12-07)
+
+- `repo-sync.yml` spends far less of the `lumina-w-repo-sync` App's hourly API quota, which ran out during the 1.9.0 apply and left the last repositories unapplied:
+  - new `scope` input; `release.yml` passes `metadata` when a release changes only `rules/repo-metadata.json`, so branch protection and repo settings are not read or written;
+  - GETs use an ETag cache kept between runs (`actions/cache`): unchanged resources answer 304, which does not count against the quota;
+  - workflow files are read by blob sha, once per distinct file across `dev`, `stg` and `main`;
+  - a run that hits the quota waits for the reset (timeout raised to 90 minutes) instead of failing halfway;
+  - the duplicate dry run on pushes to `main` is gone; the summary reports the requests made.
+
 ## 1.9.0 (2026-12-07)
 
 - **Websites**: every repository has its own, set even before the site is live (1.8.0 used the product's main URL for the ones without a site) (`docs.luminaw.co` pages for tooling, `docs.okroot.co`, `docs.mikairo.co`, `ui.luminaw.co`, `ui.mikairo.co`, the API base URL for backends). The tests fail on a missing website.

@@ -402,6 +402,14 @@ callers and Dependabot run from), `delete_branch_on_merge`, the allowed
 merge methods and `allow_auto_merge` (on when a branch of `flow.json` has
 `auto_merge.enabled`, which `automerge-dev.yml` needs).
 
+API budget: release.yml dispatches it with `scope: metadata` when a release
+changes only `rules/repo-metadata.json` (About, topics, vulnerability
+reporting and custom properties, no protection), and `scope: all` otherwise.
+GETs go through an ETag cache kept between runs (an unchanged resource answers
+304 and does not count against the App's hourly quota), workflow files are
+read once per blob, and a run that hits the quota waits for the reset instead
+of failing. There is no run on pushes to `main`.
+
 For every managed repo, flow or main-only, it also applies
 `rules/repo-metadata.json`: the About description, website and topics, private
 vulnerability reporting, and the custom properties `product`, `kind`, `flow`
