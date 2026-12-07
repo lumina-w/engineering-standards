@@ -683,6 +683,7 @@ class StandardsTests(unittest.TestCase):
         files = {
             'guide.md': '# Guide\n\nIntro.\n\n## First `step`\n\n### Detail\n\n```md\n## Not a heading\n```\n\n## First `step`\n\n## Ünïcode, (yes)!\n',
             'short.md': '# Short\n\n## Only one\n',
+            'broken.md': '# Broken\n\n## Contents\n\n<!-- toc -->\n- [Old](#old)\n\n## A\n\n## B\n',
             'CHANGELOG.md': '# Changelog\n\n## 1.0.0\n\n## 0.9.0\n',
             'gen/out.md': '# Gen\n\n## A\n\n## B\n',
         }
@@ -713,6 +714,9 @@ class StandardsTests(unittest.TestCase):
                 '## First `step`\n\n### Detail\n\n```md\n## Not a heading\n```\n\n'
                 '## First `step`\n\n## Ünïcode, (yes)!\n'))
             self.assertEqual(subprocess.run(check, cwd=tmp, capture_output=True).returncode, 0)
+            self.assertEqual((tmp / 'broken.md').read_text(), (
+                '# Broken\n\n## Contents\n\n<!-- toc -->\n- [A](#a)\n- [B](#b)\n<!-- tocstop -->\n\n'
+                '## A\n\n## B\n'))
 
             text = (tmp / 'guide.md').read_text().replace('### Detail', '### Renamed')
             (tmp / 'guide.md').write_text(text)

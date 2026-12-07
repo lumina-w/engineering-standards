@@ -1,16 +1,189 @@
 # Documentation Standard
 
-How Markdown documentation is written in every Lúmina W repository, this one
-included. It covers the structure every Markdown file shares; the templates
-for each kind of file build on it.
+How documentation is written in every Lúmina W repository, this one included:
+which files each repository has, what goes in each one, the table of contents
+every Markdown file carries and the templates to start from.
 
 ## Contents
 
 <!-- toc -->
+- [Principles](#principles)
+- [Required files by repository kind](#required-files-by-repository-kind)
+- [README.md](#readmemd)
+- [AGENTS.md](#agentsmd)
+- [CLAUDE.md](#claudemd)
+- [SECURITY.md](#securitymd)
+- [LICENSE](#license)
+- [CONTRIBUTING.md](#contributingmd)
+- [CHANGELOG.md](#changelogmd)
+- [The docs folder](#the-docs-folder)
 - [Table of contents](#table-of-contents)
-- [Generating and checking it](#generating-and-checking-it)
+  - [Generating and checking it](#generating-and-checking-it)
 - [Enforcement](#enforcement)
+- [Adopting it in a repository](#adopting-it-in-a-repository)
 <!-- tocstop -->
+
+## Principles
+
+- **One place per fact.** A command, a rule or a decision is written once, in
+  the file that owns it, and every other file links to it. A second copy
+  drifts and then lies.
+- **Link, do not repeat.** The agent standard, the git flow and these
+  standards are linked from a repository's files, never pasted into them
+  (the verbatim copies listed in the [agent standard](/docs/agent-standard.md)
+  are the exception and are never edited).
+- **Write for the reader of each file.** `README.md` is for a person meeting
+  the repository; `AGENTS.md` is for an agent about to change it;
+  `CLAUDE.md` holds only what Claude Code needs beyond that.
+- **Docs are part of the change.** A change that makes a sentence false fixes
+  it in the same pull request.
+- English, no em dash, links from the repository root
+  ([Path Standard](path-standard.md)), times for people in Colombia time.
+
+## Required files by repository kind
+
+| File | Backend | Frontend | Landing | Docs | Library | Tooling |
+|---|---|---|---|---|---|---|
+| `README.md` | required | required | required | required | required | required |
+| `AGENTS.md` | required | required | required | required | required | required |
+| `CLAUDE.md` | required | required | required | required | required | required |
+| `SECURITY.md` | required | required | required | required | required | required |
+| `LICENSE` | required | required | required | required | required | required |
+| `CONTRIBUTING.md` | required | required | required | required | required | required |
+| `CHANGELOG.md` | required | required | required | required | required | required |
+| `.env.example` | required | when it reads env vars | when it reads env vars | when it reads env vars | no | when it reads env vars |
+| `docs/architecture.md` | required | required | no | no | required | when it has more than one component |
+| `docs/adr/` | when a decision is made | when a decision is made | when a decision is made | when a decision is made | when a decision is made | when a decision is made |
+| `docs/runbooks/` | required | when deployed with its own server | no | no | no | when it runs on a host |
+
+Kinds: **Backend** (`*-back`), **Frontend** (`*-front`), **Landing**
+(`*-page`, `blog-w`), **Docs** (`*-docs`, public user guides), **Library**
+(`w-ui`, `mikairo-ui`), **Tooling** (`engineering-standards`, `agents`,
+`wavival-coding-config`, `.github`).
+
+## README.md
+
+For a person who has never seen the repository. Template:
+[`templates/docs/README.md`](/templates/docs/README.md). Sections, in this
+order:
+
+| Section | Content | Required for |
+|---|---|---|
+| Title and summary | `# <Product> <Component>`, then the one-sentence description, identical to the repository's GitHub description | all |
+| Badges | CI status, latest release, license | all |
+| Contents | Generated table of contents | all |
+| Overview | What it is, who uses it, which product it belongs to, how it relates to the other repositories of the product | all |
+| Environments | Table of `dev`, `stg` and `prod` URLs, linking the [Environment Standard](environment-standard.md) for the hostnames | Backend, Frontend, Landing, Docs |
+| Stack | Language, framework and main libraries with their versions | all |
+| Getting started | Prerequisites, opening the devcontainer, first run, a link to the commands in `AGENTS.md` | all |
+| Configuration | Table of environment variables (name, purpose, required, example without real values), pointing to `.env.example` | when it reads env vars |
+| Architecture | Two or three sentences and a link to `docs/architecture.md` | Backend, Frontend, Library |
+| API | Where the API reference is served ([API Reference Standard](api-reference-standard.md)); never a public link to it | Backend |
+| Usage | Install command and a minimal example | Library |
+| Deployment | How a change reaches each environment, linking the release and git flow standards | Backend, Frontend, Landing, Docs |
+| Documentation | Links to `docs/`, the product's user guides and its page in the collaborator docs | all |
+| Contributing | One line linking `CONTRIBUTING.md` | all |
+| Security | One line linking `SECURITY.md` | all |
+| License | The license name and a link to `LICENSE` | all |
+
+The commands live in `AGENTS.md` only; the README links there.
+
+## AGENTS.md
+
+For any AI agent about to change the repository, read through `CLAUDE.md` by
+Claude Code and natively by the other agents. Template:
+[`templates/agents/AGENTS.md`](/templates/agents/AGENTS.md). Sections:
+
+| Section | Content |
+|---|---|
+| Mandatory standard | Fixed text: read `.agents/agent-standard.md` first; it and the git flow copy are never edited here |
+| Project | One paragraph: what the repository is, its product and kind |
+| Commands | Table with the exact commands: install, test (full suite), typecheck, lint, format, build, run locally, regenerate tables of contents; each one runs inside the container. The only place these commands are written |
+| Architecture map | Each top-level folder and what lives in it |
+| Conventions | Only what is specific to this repository and differs from or adds to the standards (naming, layering, where new code goes) |
+| Testing | How the tests are organised, fixtures, what needs a database or a service |
+| Constraints | What an agent must never do here, each with the reason |
+| Related repositories | The other repositories of the product and what crosses between them |
+
+## CLAUDE.md
+
+Only what Claude Code needs and cannot get from `AGENTS.md`, and what would
+cause real damage if missed. Template:
+[`templates/agents/CLAUDE.md`](/templates/agents/CLAUDE.md).
+
+- It imports `@AGENTS.md`, `@.agents/agent-standard.md` and, in a flow
+  repository, `@.claude/shared-git-flow.md`. Those are the only imports: an
+  import loads the whole file into every session, so anything else is a link
+  that Claude reads when it needs it.
+- **Critical** section: at most ten one- or two-line items about things that
+  break production, lose data or leak secrets if missed, each with a link to
+  where it is explained. Not a summary of the repository, not the commands,
+  not a rule from the standards.
+- **Claude Code** section, only when the repository has them: its MCP
+  servers, skills and hooks, and what each is for.
+
+## SECURITY.md
+
+Every repository has its own. Template:
+[`templates/docs/SECURITY.md`](/templates/docs/SECURITY.md).
+
+- **Reporting**: through GitHub private vulnerability reporting
+  (`https://github.com/lumina-w/<repo>/security/advisories/new`), never in a
+  public issue, pull request or discussion. Private vulnerability reporting is
+  enabled on every repository.
+- **Scope**: what is in scope (the URLs and environments of this repository,
+  the code on its default branch) and what is not (third-party services,
+  social engineering, denial of service, scanner output without a working
+  proof).
+- **Supported versions**: the latest release for deployed repositories; the
+  latest minor of each supported major for libraries and tooling.
+- **Response**: acknowledgement within 3 business days and a first assessment
+  within 10 business days, in Colombia time; fixes follow the vulnerability
+  targets of the [Engineering Standard](engineering-standard.md).
+- **Safe harbor**: good-faith research within the scope is not pursued.
+
+## LICENSE
+
+Everything is private to Lúmina W unless it is not exclusive to a Lúmina W
+product.
+
+| License | Applies to | Text |
+|---|---|---|
+| Proprietary, all rights reserved | Every product repository (TerraCore, Okroot, Mi Kairo, Lúmina W's own sites and Lúmina OS), their docs and UI libraries, and anything that carries a product's brand | [`templates/docs/licenses/PROPRIETARY`](/templates/docs/licenses/PROPRIETARY) |
+| MIT | Repositories that are not exclusive to a Lúmina W product and are meant to be reusable: `engineering-standards`, `agents`, `wavival-coding-config` | [`templates/docs/licenses/MIT`](/templates/docs/licenses/MIT) |
+
+The copyright holder is `Lúmina W` and the year is the repository's first
+year. A public repository under the proprietary license can be read, not
+reused. A repository that changes category changes its `LICENSE` in its own
+pull request, approved by the owner.
+
+## CONTRIBUTING.md
+
+Only what a contributor needs for this repository. Template:
+[`templates/docs/CONTRIBUTING.md`](/templates/docs/CONTRIBUTING.md). It links
+the git flow, the agent standard and these standards instead of restating
+them, and adds the repository's own setup, the checks a pull request needs
+and who reviews what.
+
+## CHANGELOG.md
+
+Keep a Changelog shape, written by the release workflow from the pull
+request titles, as the [release standard](/docs/release-standard.md#changelog)
+says. A repository that still releases by hand writes the same
+`## [X.Y.Z] - YYYY-MM-DD` sections. This repository keeps its own format with
+`### Adoption`, `### Owner` and `### Build host` subsections, because
+`propagate-release.yml` reads them.
+
+## The docs folder
+
+| Path | Content | Template |
+|---|---|---|
+| `docs/architecture.md` | Components, data flow, external services, where each concern lives, with a diagram when it helps | [`templates/docs/docs/architecture.md`](/templates/docs/docs/architecture.md) |
+| `docs/adr/NNN-title.md` | One architecture decision record per decision, numbered from `001`, never rewritten: a later decision supersedes it | [`templates/docs/docs/adr/000-template.md`](/templates/docs/docs/adr/000-template.md) |
+| `docs/runbooks/<task>.md` | One operational procedure per file: when to use it, exact commands, how to verify, how to roll back | [`templates/docs/docs/runbooks/template.md`](/templates/docs/docs/runbooks/template.md) |
+
+Public user guides live in the product's `*-docs` repository. Internal
+company documentation lives in `luminaw-os-back`.
 
 ## Table of contents
 
@@ -35,7 +208,7 @@ A verbatim copy of a file from another repository (`.agents/agent-standard.md`,
 `.claude/shared-git-flow.md`) carries the table of its original, so the copy
 stays byte for byte identical and still passes the check.
 
-## Generating and checking it
+### Generating and checking it
 
 `scripts/docs_toc.py` in this repository generates and checks the tables. It
 needs Python 3 and nothing else.
@@ -59,9 +232,23 @@ headings. Headings inside fenced code blocks are not headings.
 
 ## Enforcement
 
-`shared-docs-check.yml` runs the check on every pull request and fails with
-the list of files to fix. Each repository calls it from its PR checks and
-makes the job required. This repository calls it from `ci.yml`.
+- `shared-docs-check.yml` checks the tables of contents on every pull
+  request and fails with the list of files to fix. Each repository calls it
+  from its PR checks and makes the job required; this repository calls it
+  from `ci.yml`. A repository whose generated or vendored Markdown cannot
+  follow the rule passes the paths in the workflow's `exclude` input.
+- The required files and README sections are checked in review today; the
+  check moves into `shared-docs-check.yml` once every repository's kind is
+  recorded in the repository metadata.
 
-A repository whose generated or vendored Markdown cannot follow the rule
-passes the paths in the workflow's `exclude` input.
+## Adopting it in a repository
+
+1. Copy each missing required file from `templates/docs/` and
+   `templates/agents/`, fill every `<placeholder>` and delete the optional
+   sections that do not apply.
+2. Move content that is in the wrong file: commands into `AGENTS.md`, rules
+   repeated from the standards out (replaced by a link), anything in
+   `CLAUDE.md` that is neither critical nor Claude-specific into `AGENTS.md`
+   or `docs/`.
+3. Set `LICENSE` from the table above.
+4. Run `docs_toc.py --fix`.
