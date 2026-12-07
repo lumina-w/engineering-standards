@@ -38,6 +38,11 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Test package configuration
         run: node --test tests/commitlint.test.cjs
+      # The verbatim copies land in repos whose `format:check` runs Prettier
+      # over every Markdown file (w-ui, mikairo-ui): the sources must already
+      # be in Prettier's style, since a copy is never edited in the repo.
+      - name: Verbatim copies are Prettier-clean
+        run: npx --yes prettier@3.9.10 --check docs/agent-standard.md docs/claude-git-flow.md
 
   templates:
     runs-on: ubuntu-latest

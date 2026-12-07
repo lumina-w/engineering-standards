@@ -193,6 +193,30 @@ class StandardsTests(unittest.TestCase):
         self.assertTrue(any(r.get('matchManagers') == ['github-actions'] and r.get('enabled') is False for r in preset['packageRules']))
         self.assertNotIn('customManagers', preset)
 
+    def test_merge_release_upgrades_waits_only_while_something_can_change(self):
+        pending = self._merge_upgrade_functions()['pending']
+        self.assertTrue(pending([]))
+        self.assertTrue(pending([{'action': 'wait (BLOCKED, checks PENDING)'}]))
+        self.assertTrue(pending([{'action': 'update (BEHIND, checks SUCCESS)'}]))
+        self.assertFalse(pending([{'action': 'merge (CLEAN, checks SUCCESS)'}, {'action': 'skip: x'}]))
+        release = (ROOT / '.github/workflows/release.yml').read_text()
+        self.assertIn('gh workflow run merge-release-upgrades.yml -f wait-minutes=45', release)
+
+    def test_docs_toc_keeps_prettier_padding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = Path(tmp) / 'a.md'
+            body = '# T\n\nIntro.\n\n## Contents\n\n<!-- toc -->\n{}<!-- tocstop -->\n\n## One\n\n## Two\n'
+            for toc in ('\n- [One](#one)\n- [Two](#two)\n\n', '- [One](#one)\n- [Two](#two)\n'):
+                with self.subTest(padded=toc.startswith('\n')):
+                    doc.write_text(body.format(toc))
+                    run = subprocess.run([sys.executable, str(ROOT / 'scripts/docs_toc.py'), str(doc)],
+                                         capture_output=True, text=True)
+                    self.assertEqual(run.returncode, 0, run.stdout)
+            doc.write_text(body.format('\n- [One](#one)\n\n'))
+            subprocess.run([sys.executable, str(ROOT / 'scripts/docs_toc.py'), '--fix', str(doc)], check=True,
+                           capture_output=True)
+            self.assertIn('<!-- toc -->\n\n- [One](#one)\n- [Two](#two)\n\n<!-- tocstop -->', doc.read_text())
+
     def test_next_version_follows_the_pr_title(self):
         script = ROOT / 'scripts/next_version.py'
         with tempfile.TemporaryDirectory() as tmp:
@@ -547,6 +571,11 @@ class StandardsTests(unittest.TestCase):
         again = code['adoption_sections']('Adopt engineering-standards', body)
         self.assertEqual(again, {'v1.4.0': '1. Recopy x.', 'v1.10.0': '1. B.'})
         self.assertEqual(code['adoption_sections']('Unrelated', 'x'), {})
+        fold = code['needs_folding']
+        self.assertFalse(fold([]))
+        self.assertFalse(fold([{'title': 'Adopt engineering-standards'}]))
+        self.assertTrue(fold([{'title': 'Adopt engineering-standards v1.4.0'}]))
+        self.assertTrue(fold([{'title': 'Adopt engineering-standards'}, {'title': 'Adopt engineering-standards'}]))
 
     def test_propagate_release_migrates_callers_to_the_v1_secrets(self):
         functions = self._propagate_functions()

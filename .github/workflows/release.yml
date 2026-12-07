@@ -141,3 +141,8 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run propagate-release.yml --ref "$TAG" -f tag="$TAG"
+      - name: Merge the upgrade PRs as their checks pass
+        if: steps.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run merge-release-upgrades.yml -f wait-minutes=45
