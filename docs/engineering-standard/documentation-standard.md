@@ -219,7 +219,7 @@ Topic order:
 | 6 | Custom | up to four, repository specific (`agtech`, `habit-tracker`) |
 
 - The list is sent to GitHub in this order, but GitHub displays topics in
-  its own order (by popularity); the order cannot be forced on the page.
+  its own order; the order cannot be forced on the page.
 - A topic is never repeated: the `luminaw` product drops its duplicate.
 
 Products: `luminaw` (Lúmina W), `os` (Lúmina W OS), `terracore` (TerraCore),
