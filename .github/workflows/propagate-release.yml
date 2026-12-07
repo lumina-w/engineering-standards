@@ -97,6 +97,9 @@ jobs:
       - name: Get a release app token for the personal account
         id: personal-token
         if: steps.personal.outputs.owner != ''
+        # The personal installation accepts new permissions on its own: until it
+        # does, only the personal repos fail (reported per repo), never the org's.
+        continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
@@ -290,7 +293,7 @@ jobs:
                   return None
               token = os.environ.get("PERSONAL_GH_TOKEN", "")
               if not token:
-                  raise RuntimeError(f"no personal account token for {full}")
+                  raise RuntimeError(f"no personal account token for {full}: accept the pending permissions of the App's installation on that account")
               return {**os.environ, "GH_TOKEN": token}
 
 
