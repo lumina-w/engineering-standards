@@ -167,6 +167,12 @@ the git flow, the agent standard and these standards instead of restating
 them, and adds the repository's own setup, the checks a pull request needs
 and who reviews what.
 
+Every `CONTRIBUTING.md` carries the "Branches and commits" section of the
+template unchanged: branch name format and types, commit format, commit types
+and scopes. It is the one place a contributor reads them, and a test in this
+repository keeps the template's tables identical to `rules/flow.json` and
+`rules/commit-format.env`.
+
 ## CHANGELOG.md
 
 Keep a Changelog shape, written by the release workflow from the pull
