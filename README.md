@@ -81,7 +81,7 @@ adoption is that repository's own work and is not tracked here.
 | `templates/agents/` | `AGENTS.md` and `CLAUDE.md` templates for every repo: `AGENTS.md` points every agent to `.agents/agent-standard.md` and is the only place the repo's commands are written; `CLAUDE.md` imports it, the standard and the shared git flow, plus only critical and Claude-specific notes. |
 | `docs/claude-git-flow.md` | Canonical text of the `CLAUDE.md` "Shared git flow" section, prose for a human or an agent, not machine-readable. See [Shared CLAUDE.md text](#shared-claudemd-text). |
 | `docs/engineering-standard/path-standard.md` | The path rule every repo follows, this one included: imports through the `@/` alias, Markdown links from the repository root, never a parent-relative path; enforced by `shared-no-parent-paths.yml` and the ESLint configs. |
-| `docs/engineering-standard/documentation-standard.md` | How documentation is written in every repo, this one included: the files each kind of repository has, what goes in `README.md`, `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` and `docs/`, the license rule (proprietary unless not exclusive to a product, then MIT), and a generated `## Contents` table in every Markdown file with two or more `##` sections (`CHANGELOG.md` exempt), written by `scripts/docs_toc.py --fix` and checked by `shared-docs-check.yml`. |
+| `docs/engineering-standard/documentation-standard.md` | How documentation is written in every repo, this one included: the files each kind of repository has, what goes in `README.md`, `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` and `docs/`, the license rule (proprietary unless not exclusive to a product, then MIT), and a generated `## Contents` table in every Markdown file with two or more `##` sections (`CHANGELOG.md` exempt), written by `scripts/docs_toc.py --fix`; links, `.env.example`, documented commands, required files and README data checked by `scripts/docs_check.py`; both run by `shared-docs-check.yml`. |
 | `templates/docs/` | Starting points for that standard: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `licenses/PROPRIETARY` and `licenses/MIT`, and `docs/architecture.md`, `docs/adr/000-template.md` and `docs/runbooks/template.md`. |
 | `docs/adoption-checklist.md` | What to test in a repository to call it adopted: the end-to-end flows per area (agent text, enforcement layers, paths, PR flow, promotion, delivery, containers, agents, propagation, environment, runners). Prose, not machine-readable. |
 | `docs/release-standard.md` | Canonical release standard of the product repos: automatic releases computed from the PR titles that reach each branch (`vX.Y.Z-rc.N` on `stg`, `vX.Y.Z` on `main`), tag and version format, the generated changelog and the workflow checks. Implemented by a reusable release workflow in this repo's `.github/workflows/`; repos that have not adopted it keep the manual `shared-release.yml@v4`. Prose, not machine-readable. |
@@ -294,8 +294,8 @@ The GitHub About of every managed repo and its custom properties, applied by
 (`<Product> <Component>: <summary>`), the website, the topics (`luminaw`,
 the product, the type, the category, the stack and up to four custom ones),
 private vulnerability reporting (always on) and the custom properties
-`product`, `kind`, `flow` and `lifecycle`. Every website is required and
-must answer. Rules and format:
+`product`, `kind`, `flow` and `lifecycle`. Every repository has its own
+website, even before it is live. Rules and format:
 [Documentation Standard, "Repository metadata"](/docs/engineering-standard/documentation-standard.md#repository-metadata).
 
 ### `rules/main-only.json`

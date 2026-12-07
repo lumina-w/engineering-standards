@@ -74,7 +74,7 @@ repo (see [Repo sync](#repo-sync)).
 | `shared-security-audit-python.yml` | `pip-audit` (blocking by default) and `bandit` (informational by default). |
 | `shared-ci-django.yml` | Django backend CI: ruff/black lint, pytest against a throwaway PostgreSQL, migration check, Docker build. |
 | `shared-gitleaks.yml` | Secret scan of the PR diff or the pushed commits. |
-| `shared-docs-check.yml` | Documentation standard check: every Markdown file with two or more `##` sections has an up-to-date generated table of contents (`CHANGELOG.md` exempt). |
+| `shared-docs-check.yml` | Documentation standard checks: tables of contents, links and anchors, external URLs, `.env.example`, documented commands, required files and README data (`CHANGELOG.md` exempt). |
 | `shared-no-parent-paths.yml` | Path standard check on every tracked file: no parent-relative path, no relative import in JavaScript-family and stylesheet files, no relative Python import; `allow-parent-path` marks a justified line. |
 | `shared-dast-zap.yml` | OWASP ZAP DAST of a deployed URL: `mode: baseline` (passive) or `mode: full` (active, refused unless `non-production: true`), optional Cloudflare bypass header, findings in an issue. |
 | `shared-cd-docker-publish.yml` | Builds a Docker image, scans it with Trivy, pushes it to GHCR and optionally sends a `repository_dispatch`. |
@@ -851,19 +851,32 @@ expression of extra paths to skip, `''`), `runner-label` (`''`). Caller job:
 
 ### `shared-docs-check.yml`
 
-Enforces the table of contents rule of the
-[Documentation Standard](/docs/engineering-standard/documentation-standard.md)
-on every tracked Markdown file of the caller: a file with two or more `##`
-sections needs a `## Contents` table generated between `<!-- toc -->` and
-`<!-- tocstop -->`, matching its `##` and `###` headings. `CHANGELOG.md` is
-exempt. The job embeds `scripts/docs_toc.py`; fix a failure locally with
-`python3 <engineering-standards>/scripts/docs_toc.py --fix`. Inputs: `exclude`
-(regular expression of extra Markdown paths to skip, `''`), `runner-label`
-(`''`). Caller job:
+Runs the checks of the
+[Documentation Standard](/docs/engineering-standard/documentation-standard.md#enforcement)
+on every tracked Markdown file of the caller (`CHANGELOG.md` exempt).
+
+| Job | Checks | Embeds |
+|---|---|---|
+| `toc` | Generated table of contents, always enforced | `scripts/docs_toc.py` |
+| `content` | Links and anchors, external URLs, `.env.example`, documented commands, required files and README data of the repository's kind, paragraph length | `scripts/docs_check.py` |
+
+| Input | Type | Default | Use |
+|---|---|---|---|
+| `enforce` | boolean | `false` | Fail on the `content` findings; off, they are warnings |
+| `exclude` | string | `''` | Regular expression of Markdown paths to skip |
+| `link-ignore` | string | `''` | Regular expression of link targets to skip |
+| `check-repository` | boolean | `true` | Check required files and README data against `rules/repo-metadata.json`, read at the workflow's own commit |
+| `runner-label` | string | `''` | Runner |
+
+Fix locally with `python3 <engineering-standards>/scripts/docs_toc.py --fix`
+and `python3 <engineering-standards>/scripts/docs_check.py --enforce`.
+Caller job:
 
 ```yaml
   docs:
     uses: lumina-w/engineering-standards/.github/workflows/shared-docs-check.yml@vX.Y.Z
+    with:
+      enforce: true
 ```
 
 ### `shared-gitleaks.yml`

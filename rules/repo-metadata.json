@@ -1,5 +1,5 @@
 {
-  "$comment": "GitHub About metadata of every repository repo-sync manages (docs/engineering-standard/documentation-standard.md, 'Repository metadata'). repo-sync builds the description as '<product name> <component>: <summary>' and the topics as the organization topic, the product topic, the type, the category, the stack and the extra topics (GitHub shows topics in its own order, not this one), and sets them with the website, private vulnerability reporting and the custom properties product, kind, flow and lifecycle. Every website must answer: the repository's public output, else its collaborator docs page under https://docs.luminaw.co/, else, until that page exists, the product's main public URL.",
+  "$comment": "GitHub About metadata of every repository repo-sync manages (docs/engineering-standard/documentation-standard.md, 'Repository metadata'). repo-sync builds the description as '<product name> <component>: <summary>' and the topics as the organization topic, the product topic, the type, the category, the stack and the extra topics (GitHub shows topics in its own order, not this one), and sets them with the website, private vulnerability reporting and the custom properties product, kind, flow and lifecycle. Every repository has its own website, even before it is live: its public output (app, landing, docs site, Storybook, API base), else its collaborator docs page under https://docs.luminaw.co/.",
   "version": 1,
   "products": {
     "luminaw": {
@@ -76,7 +76,7 @@
       "kind": "tooling",
       "component": "Agents",
       "summary": "reusable GitHub workflows for the Claude dev, QA, code review and docs sync agents.",
-      "website": "https://luminaw.co",
+      "website": "https://docs.luminaw.co/agents",
       "stack": [
         "github-actions"
       ],
@@ -90,7 +90,7 @@
       "kind": "tooling",
       "component": "Engineering Standards",
       "summary": "git flow, shared CI/CD workflows, agent rules and project templates.",
-      "website": "https://luminaw.co",
+      "website": "https://docs.luminaw.co/standards",
       "stack": [
         "github-actions",
         "python"
@@ -106,7 +106,7 @@
       "kind": "tooling",
       "component": "Coding Config",
       "summary": "the owner's versioned Claude Code configuration, rules and hooks.",
-      "website": "https://luminaw.co",
+      "website": "https://docs.luminaw.co/coding-config",
       "stack": [],
       "topics": [
         "claude-code",
@@ -118,8 +118,8 @@
       "product": "luminaw",
       "kind": "tooling",
       "component": "Organization Profile",
-      "summary": "default community files and profile of the lumina-w organization.",
-      "website": "https://luminaw.co",
+      "summary": "default community files and profile of the Lúmina W organization.",
+      "website": "https://docs.luminaw.co/organization",
       "stack": [],
       "topics": [],
       "category": "config"
@@ -129,7 +129,7 @@
       "kind": "library",
       "component": "UI",
       "summary": "shared React design system with tokens, brand assets and components.",
-      "website": "https://luminaw.co",
+      "website": "https://ui.luminaw.co",
       "stack": [
         "react",
         "typescript",
@@ -156,7 +156,7 @@
       "kind": "docs",
       "component": "Docs",
       "summary": "public guides and help for Lúmina W customers and partners.",
-      "website": "https://luminaw.co",
+      "website": "https://docs.luminaw.co",
       "stack": [],
       "topics": []
     },
@@ -180,7 +180,7 @@
       "kind": "backend",
       "component": "Backend",
       "summary": "Django API that runs Lúmina W's clients, sales, services and AI agents.",
-      "website": "https://os.luminaw.co",
+      "website": "https://os.luminaw.co/api",
       "stack": [
         "django",
         "django-rest-framework",
@@ -208,7 +208,7 @@
       "kind": "backend",
       "component": "Backend",
       "summary": "multi-tenant Django REST API for farm management in Colombia.",
-      "website": "https://app.terracoreapp.co",
+      "website": "https://app.terracoreapp.co/api/v1",
       "stack": [
         "django",
         "django-rest-framework",
@@ -269,7 +269,7 @@
       "kind": "backend",
       "component": "Backend",
       "summary": "Django API that scans food labels for celiac, diabetic and lactose-intolerant users.",
-      "website": "https://app.okroot.co",
+      "website": "https://app.okroot.co/api",
       "stack": [
         "django",
         "django-rest-framework",
@@ -316,7 +316,7 @@
       "kind": "docs",
       "component": "Docs",
       "summary": "public user guides and product help for OKroot.",
-      "website": "https://okroot.co",
+      "website": "https://docs.okroot.co",
       "stack": [],
       "topics": [
         "nutrition"
@@ -327,7 +327,7 @@
       "kind": "backend",
       "component": "Backend",
       "summary": "REST API and background jobs of the Mi Kairo habit tracker.",
-      "website": "https://app.mikairo.co",
+      "website": "https://app.mikairo.co/api",
       "stack": [
         "django",
         "django-rest-framework",
@@ -373,7 +373,7 @@
       "kind": "docs",
       "component": "Docs",
       "summary": "product scope, architecture, API and user documentation of Mi Kairo.",
-      "website": "https://mikairo.co",
+      "website": "https://docs.mikairo.co",
       "stack": [
         "astro",
         "typescript",
@@ -388,7 +388,7 @@
       "kind": "library",
       "component": "UI",
       "summary": "design tokens, brand assets and React components of Mi Kairo.",
-      "website": "https://mikairo.co",
+      "website": "https://ui.mikairo.co",
       "stack": [
         "react",
         "typescript",

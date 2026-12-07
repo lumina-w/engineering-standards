@@ -4,9 +4,10 @@
 #
 # Only arms auto-merge: branch protection still holds the merge until the
 # required checks pass, so the repo MUST protect `dev` with required checks.
-# Excluded on purpose: fork PRs and dependency bot PRs (author renovate[bot],
-# or dependabot[bot] while a repo still has Dependabot), which wait for a person,
-# and lumina-w-release[bot] PRs, whose auto-merge propagate-release.yml arms with
+# Renovate PRs are armed only from a `renovate/auto-` branch (patch, minor,
+# digest and pin updates, configs/renovate/default.json); its other PRs wait
+# for a person. Excluded on purpose: fork PRs, dependabot[bot] PRs (while a
+# repo still has Dependabot), and lumina-w-release[bot] PRs, whose auto-merge propagate-release.yml arms with
 # that App (the bypass app of the code owner review on workflow changes).
 #
 # Arms auto-merge as the lumina-w-automerge App (AUTOMERGE_APP_PRIVATE_KEY,
@@ -35,7 +36,7 @@ jobs:
       github.event.pull_request.base.ref == 'dev' &&
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login != 'renovate[bot]' &&
+      (github.event.pull_request.user.login != 'renovate[bot]' || startsWith(github.event.pull_request.head.ref, 'renovate/auto-')) &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       github.event.pull_request.user.login != 'lumina-w-release[bot]'
     runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}

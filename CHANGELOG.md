@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.9.0 (2026-12-07)
+
+- **Websites**: every repository has its own, set even before the site is live (1.8.0 used the product's main URL for the ones without a site) (`docs.luminaw.co` pages for tooling, `docs.okroot.co`, `docs.mikairo.co`, `ui.luminaw.co`, `ui.mikairo.co`, the API base URL for backends). The tests fail on a missing website.
+- **Documentation checks**: `shared-docs-check.yml` gets a `content` job (`scripts/docs_check.py`) that checks links and anchors, external URLs (401 fails: staff-only URLs are never links), `.env.example` against the docs, documented `npm`/`pnpm`/`yarn` scripts and `make` targets, the required files of the repository's kind and the README title and description from `rules/repo-metadata.json`, and warns about paragraphs over 6 lines. Warnings only until the caller sets `enforce: true`. New inputs: `enforce`, `link-ignore`, `check-repository`.
+- **Format for reading**: the Documentation Standard and the agent standard prefer tables, numbered lists and bullets to running prose; paragraphs of at most 6 lines.
+- **Renovate**: the preset no longer merges by itself (`platformAutomerge: false`). Patch, minor, digest and pin updates open on a `renovate/auto-` branch, and `automerge-dev.yml` and `automerge-main.yml` arm those PRs as `lumina-w-automerge`; majors and `0.x` minors wait for review. New template `templates/renovate/renovate.json`.
+
+### Adoption
+
+1. Add `renovate.json` from `templates/renovate/renovate.json` (keep repository-specific `customManagers` if it already has one) and delete `.github/dependabot.yml`.
+2. Run `python3 scripts/docs_check.py --enforce` from this release, fix what it reports (missing required files, README title and description, broken links, `.env.example`), then set `enforce: true` on the `shared-docs-check.yml` caller.
+3. Recopy `.agents/agent-standard.md` from this release.
+
+### Owner
+
+1. Install the Renovate GitHub App (`https://github.com/apps/renovate`) on the `lumina-w` organization, all repositories.
+2. If not done yet, the custom properties steps of 1.5.0.
+
 ## 1.8.0 (2026-12-07)
 
 - Topics follow a fixed order: organization (`luminaw`, was `lumina-w`), product, type (`backend`, `frontend`, `library`, `tooling`), category (`api`, `pwa`, `page`, `docs`, `design-system`, or `standards`, `ai-agents`, `config` for tooling), stack, then up to four custom topics. `landing-page`, `documentation` and `ui-library` are replaced by type plus category.

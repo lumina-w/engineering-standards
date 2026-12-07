@@ -139,7 +139,7 @@ class StandardsTests(unittest.TestCase):
         about = scope['about']
         own = about('engineering-standards')
         self.assertEqual(own['description'], 'Lúmina W Engineering Standards: git flow, shared CI/CD workflows, agent rules and project templates.')
-        self.assertEqual(own['homepage'], 'https://luminaw.co')
+        self.assertEqual(own['homepage'], 'https://docs.luminaw.co/standards')
         self.assertEqual(own['topics'][:4], ['luminaw', 'tooling', 'standards', 'github-actions'])
         self.assertEqual(len(own['topics']), len(set(own['topics'])))
         self.assertEqual(own['properties'], {'product': 'luminaw', 'kind': 'tooling', 'flow': 'main-only', 'lifecycle': 'active'})
@@ -172,6 +172,22 @@ class StandardsTests(unittest.TestCase):
                 self.assertEqual(firsts(commits, '| Type | Use it for |'), env['TYPES'].split(','))
                 self.assertEqual(firsts(commits, '| Scope | Area |'), env['SCOPES'].split(','))
                 self.assertIn(f"{env['MAX_HEADER']} characters at most", commits)
+
+    def test_renovate_merges_only_through_the_automerge_app(self):
+        preset = json.loads((ROOT / 'configs/renovate/default.json').read_text())
+        self.assertIs(preset['platformAutomerge'], False)
+        self.assertIs(preset['automerge'], False)
+        auto = [rule for rule in preset['packageRules'] if rule.get('additionalBranchPrefix') == 'auto-']
+        self.assertEqual(len(auto), 1)
+        self.assertEqual(set(auto[0]['matchUpdateTypes']), {'patch', 'minor', 'digest', 'pin', 'pinDigest'})
+        later = preset['packageRules'][preset['packageRules'].index(auto[0]) + 1:]
+        for update in ('major', 'minor'):
+            self.assertTrue(any(update in rule.get('matchUpdateTypes', []) and rule.get('additionalBranchPrefix') == '' for rule in later))
+        for name in ('automerge-dev.yml', 'automerge-main.yml'):
+            workflow = (ROOT / '.github/workflows' / name).read_text()
+            self.assertIn("(github.event.pull_request.user.login != 'renovate[bot]' || startsWith(github.event.pull_request.head.ref, 'renovate/auto-'))", workflow)
+        template = json.loads((ROOT / 'templates/renovate/renovate.json').read_text())
+        self.assertEqual(template['extends'], ['github>lumina-w/engineering-standards//configs/renovate/default.json'])
 
     def test_environment_registry_is_consistent(self):
         registry = json.loads((ROOT / 'rules/environments.json').read_text())
@@ -762,9 +778,47 @@ class StandardsTests(unittest.TestCase):
 
     def test_docs_check_embeds_the_toc_script(self):
         workflow = (ROOT / '.github/workflows/shared-docs-check.yml').read_text()
-        body = workflow.split("<<'DOCS_TOC'\n", 1)[1].split('          DOCS_TOC', 1)[0]
-        embedded = '\n'.join(line[10:] for line in body.split('\n'))
-        self.assertEqual(embedded, (ROOT / 'scripts/docs_toc.py').read_text())
+        for marker, script in (('DOCS_TOC', 'docs_toc.py'), ('DOCS_CHECK', 'docs_check.py')):
+            with self.subTest(script=script):
+                body = workflow.split(f"<<'{marker}'\n", 1)[1].split(f'          {marker}', 1)[0]
+                embedded = '\n'.join(line[10:] for line in body.split('\n'))
+                self.assertEqual(embedded, (ROOT / 'scripts' / script).read_text())
+
+    def test_docs_check_finds_broken_docs(self):
+        files = {
+            'README.md': '# Wrong title\n\nSee [guide](docs/guide.md#missing), [gone](docs/none.md) and [ok](docs/guide.md#a-b).\n\n'
+                         'Run `pnpm run build`, `pnpm lint`, `pnpm install` and `make deploy`.\n\n'
+                         '## Configuration\n\n| Name | Purpose |\n|---|---|\n| `API_URL` | x |\n| `GHOST` | y |\n',
+            'docs/guide.md': '# Guide\n\n## A `b`\n\n' + 'Long prose line.\n' * 8,
+            'CHANGELOG.md': '[dead](nowhere.md)\n',
+            '.env.example': 'API_URL=\nSECRET_KEY=\n',
+            'package.json': '{"scripts": {"build": "x"}}',
+            'Makefile': 'test:\n\techo\n',
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in files.items():
+                (Path(tmp) / name).parent.mkdir(parents=True, exist_ok=True)
+                (Path(tmp) / name).write_text(text)
+            subprocess.run(['git', 'init', '-q'], cwd=tmp, check=True)
+            subprocess.run(['git', 'add', '.'], cwd=tmp, check=True)
+            meta = Path(tmp) / 'meta.json'
+            meta.write_text(json.dumps({'products': {'p': {'name': 'Prod'}},
+                                        'repos': {'r': {'product': 'p', 'kind': 'library', 'component': 'UI', 'summary': 'a thing.'}}}))
+            run = lambda *extra: subprocess.run([sys.executable, str(ROOT / 'scripts/docs_check.py'), '--offline', *extra],
+                                                cwd=tmp, capture_output=True, text=True)
+            soft = run()
+            self.assertEqual(soft.returncode, 0)
+            self.assertNotIn('::error', soft.stdout)
+            out = run('--enforce', '--metadata', str(meta), '--repo', 'r')
+        self.assertEqual(out.returncode, 1)
+        errors = [line for line in out.stdout.splitlines() if line.startswith('::error')]
+        for expected in ('broken anchor: docs/guide.md#missing', 'broken link: docs/none.md', 'script "lint"',
+                         'make target "deploy"', 'SECRET_KEY is not documented', 'GHOST is documented but missing',
+                         'SECURITY.md', 'docs/architecture.md', 'must open with "# Prod UI"', 'Prod UI: a thing.'):
+            self.assertTrue(any(expected in line for line in errors), expected)
+        for unexpected in ('#a-b', 'pnpm run build', '"install"', 'CHANGELOG', 'API_URL'):
+            self.assertFalse(any(unexpected in line for line in errors), unexpected)
+        self.assertIn('::warning file=docs/guide.md,line=5::paragraph of 8 lines', out.stdout)
 
     def test_docs_toc_generates_and_checks_tables(self):
         script = ROOT / 'scripts/docs_toc.py'

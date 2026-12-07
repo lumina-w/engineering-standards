@@ -14,6 +14,10 @@ jobs:
 
   docs:
     uses: ./.github/workflows/shared-docs-check.yml
+    with:
+      enforce: true
+      exclude: '^templates/'
+      check-repository: false
 
   verify:
     runs-on: ubuntu-latest

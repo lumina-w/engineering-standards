@@ -11,7 +11,6 @@ here.
 - [Release propagation beyond workflows](#release-propagation-beyond-workflows)
 - [Automatic release of the flow repositories](#automatic-release-of-the-flow-repositories)
 - [Authenticated DAST](#authenticated-dast)
-- [Renovate's merge identity](#renovates-merge-identity)
 - [Making this repository private](#making-this-repository-private)
 - [This repository and the documentation standard](#this-repository-and-the-documentation-standard)
 - [Checks the documentation standard still lacks](#checks-the-documentation-standard-still-lacks)
@@ -43,14 +42,6 @@ also bumps its own version by hand in each PR; `release.yml` then tags it.
 `shared-dast-zap.yml` scans what an anonymous visitor reaches. Scanning behind
 the login (a test account per environment, its session handed to ZAP) is not
 covered yet.
-
-## Renovate's merge identity
-
-`configs/renovate/default.json` arms platform auto-merge for patch and minor
-updates, which merges as `renovate[bot]`, and no `push_allowlist` admits it,
-so those merges are refused. Before Renovate is installed, decide one: add its
-App to the allowlist of `dev` and main-only `main` in `rules/`, or let the
-auto-merge workflows arm its PRs as `lumina-w-automerge`.
 
 ## Making this repository private
 
@@ -88,10 +79,9 @@ applies here too, and this repository does not meet it yet:
 
 ## Checks the documentation standard still lacks
 
-- `shared-docs-check.yml` checks only tables of contents. The required files
-  and README sections per kind can now read each repository's kind from
-  `rules/repo-metadata.json`.
-- Websites on the product's main URL until a better one exists: the
-  backends, the tooling repos, `luminaw-docs`, `okroot-docs`, `mikairo-docs`
-  and the UI libraries. Each moves to its collaborator docs page under
-  `https://docs.luminaw.co/` (or its published Storybook) once that exists.
+- This repository has no `AGENTS.md` and its README does not open with the
+  standard title and description, so `ci.yml` calls `shared-docs-check.yml`
+  with `check-repository: false` until both are fixed.
+- Websites set before their site exists: `docs.luminaw.co` (and its
+  `/agents`, `/standards`, `/coding-config`, `/organization` pages),
+  `docs.okroot.co`, `docs.mikairo.co`, `ui.luminaw.co` and `ui.mikairo.co`.

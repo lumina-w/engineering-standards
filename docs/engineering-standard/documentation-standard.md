@@ -8,6 +8,7 @@ every Markdown file carries and the templates to start from.
 
 <!-- toc -->
 - [Principles](#principles)
+  - [Format for reading](#format-for-reading)
 - [Required files by repository kind](#required-files-by-repository-kind)
 - [README.md](#readmemd)
 - [AGENTS.md](#agentsmd)
@@ -40,6 +41,24 @@ every Markdown file carries and the templates to start from.
   it in the same pull request.
 - English, no em dash, links from the repository root
   ([Path Standard](path-standard.md)), times for people in Colombia time.
+- **Every link works.** A link a reader cannot open is not written as a
+  link: a staff-only URL (the API reference, an admin page) goes in code
+  formatting, never as a clickable link or a badge.
+
+### Format for reading
+
+Readers scan before they read. Prefer structure to running prose:
+
+| Content | Format |
+|---|---|
+| Values that share fields (variables, commands, files, environments) | Table |
+| Steps in order | Numbered list |
+| Rules, options, facts | Bullet list, one idea per bullet |
+| Commands, paths, identifiers | Code formatting |
+| Context or a reason | Prose, at most 6 lines per paragraph |
+
+- A paragraph longer than 6 lines is split into a list or a table.
+- Each section opens with one sentence saying what it covers.
 
 ## Required files by repository kind
 
@@ -202,7 +221,7 @@ hand on GitHub: repo-sync puts it back.
 | Field | Format | Example |
 |---|---|---|
 | Description | `<Product> <Component>: <summary>`, English, the component in Title Case, the summary one sentence of at most 100 characters ending in a period. The README's summary line repeats it | `TerraCore Backend: multi-tenant Django REST API for farm management in Colombia.` |
-| Website | Required and must answer (HTTP 200). In order of preference: the repository's public output (app, landing, docs site, Storybook); its collaborator docs page under `https://docs.luminaw.co/`; until that page exists, the product's main public URL (a backend uses its app's URL). A URL a visitor cannot open (staff-only Swagger, private preview) is never used | `https://app.terracoreapp.co` |
+| Website | Required, one per repository, its own even before it is live: the repository's public output (app, landing, docs site, Storybook, API base URL), otherwise its collaborator docs page under `https://docs.luminaw.co/`. A staff-only page (the API reference) is never the website | `https://app.terracoreapp.co/api/v1` |
 | Topics | Lowercase kebab-case, generated in this order (see the table below) | `luminaw`, `terracore`, `backend`, `api`, `django`, `python`, `agtech` |
 | Private vulnerability reporting | Always on, so `SECURITY.md` can point to it | |
 | Custom properties | `product`, `kind`, `flow` (`dev-stg-main` or `main-only`), `lifecycle` (`active`, `maintenance`, `archived`) | `product=terracore`, `kind=backend` |
@@ -277,14 +296,31 @@ headings. Headings inside fenced code blocks are not headings.
 
 ## Enforcement
 
-- `shared-docs-check.yml` checks the tables of contents on every pull
-  request and fails with the list of files to fix. Each repository calls it
-  from its PR checks and makes the job required; this repository calls it
-  from `ci.yml`. A repository whose generated or vendored Markdown cannot
-  follow the rule passes the paths in the workflow's `exclude` input.
-- The required files and README sections are checked in review today; the
-  check moves into `shared-docs-check.yml` next, reading each repository's
-  kind from `rules/repo-metadata.json`.
+`shared-docs-check.yml` runs on every pull request. Each repository calls
+it from its PR checks and makes its jobs required; this repository calls it
+from `ci.yml`.
+
+| Check | Fails when | Source of truth |
+|---|---|---|
+| Table of contents | A file with two or more `##` sections has no generated table, or it is out of date | The file's headings |
+| Internal links | A relative link points to an untracked file, or an anchor to a missing heading | The repository tree |
+| External links | A URL returns 404, 410 or 401, or does not answer (403, 429 and 5xx only warn) | The live URL |
+| Environment variables | A `.env.example` key is documented nowhere, or a documented variable is missing from `.env.example` | `.env.example` |
+| Commands | An `npm run`, `pnpm` or `yarn` script or a `make` target written in a doc does not exist | `package.json`, `Makefile` |
+| Required files | A file the repository's kind requires is missing | `rules/repo-metadata.json` |
+| README data | `README.md` does not open with `# <Product> <Component>` or does not repeat the GitHub description | `rules/repo-metadata.json` |
+| Paragraph length | Never fails: warns about paragraphs over 6 lines | |
+
+- The table of contents check always fails. The other checks report
+  warnings until the repository sets `enforce: true`, once its findings are
+  fixed.
+- `CHANGELOG.md` is exempt from every check.
+- Generated or vendored Markdown is skipped with the `exclude` input; link
+  targets that cannot be checked, with `link-ignore`.
+- What no script can verify (whether an explanation is still true) is
+  covered by the review of each pull request and the agents' docs rule.
+- Run it locally: `python3 scripts/docs_check.py --enforce` and
+  `python3 scripts/docs_toc.py --fix` from the installed package.
 - `repo-sync.yml` applies the repository metadata and its daily dry run
   reports any repository that drifts from it.
 
@@ -299,3 +335,5 @@ headings. Headings inside fenced code blocks are not headings.
    or `docs/`.
 3. Set `LICENSE` from the table above.
 4. Run `docs_toc.py --fix`.
+5. Fix what `docs_check.py --enforce` reports, then set `enforce: true` in
+   the `shared-docs-check.yml` caller.

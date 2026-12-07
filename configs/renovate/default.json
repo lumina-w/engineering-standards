@@ -8,7 +8,7 @@
   "automerge": false,
   "packageRules": [
     {
-      "description": "Patch and minor updates merge themselves once the required checks pass and the release is 3 days old",
+      "description": "Patch, minor, digest and pin updates go to a renovate/auto- branch, whose PR the repository's auto-merge workflow arms as the lumina-w-automerge App once the release is 3 days old; the required checks still gate the merge",
       "matchUpdateTypes": [
         "patch",
         "minor",
@@ -16,7 +16,7 @@
         "pin",
         "pinDigest"
       ],
-      "automerge": true
+      "additionalBranchPrefix": "auto-"
     },
     {
       "description": "0.x minor updates may break: they wait for review",
@@ -24,14 +24,14 @@
       "matchUpdateTypes": [
         "minor"
       ],
-      "automerge": false
+      "additionalBranchPrefix": ""
     },
     {
       "description": "Major upgrades require review",
       "matchUpdateTypes": [
         "major"
       ],
-      "automerge": false
+      "additionalBranchPrefix": ""
     },
     {
       "description": "GitHub Actions updates are CI changes",
@@ -45,6 +45,9 @@
   "semanticCommitType": "chore",
   "semanticCommitScope": "deps",
   "minimumReleaseAge": "3 days",
-  "platformAutomerge": true,
-  "automergeType": "pr"
+  "platformAutomerge": false,
+  "labels": [
+    "dependencies"
+  ],
+  "dependencyDashboard": true
 }
