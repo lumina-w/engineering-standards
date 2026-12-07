@@ -1,5 +1,6 @@
 import hashlib
 import json
+import yaml
 import os
 import re
 import shutil
@@ -201,6 +202,14 @@ class StandardsTests(unittest.TestCase):
         self.assertFalse(pending([{'action': 'merge (CLEAN, checks SUCCESS)'}, {'action': 'skip: x'}]))
         release = (ROOT / '.github/workflows/release.yml').read_text()
         self.assertIn('gh workflow run merge-release-upgrades.yml -f wait-minutes=45', release)
+
+    def test_personal_token_failure_does_not_stop_the_org_repos(self):
+        for name in ('merge-release-upgrades.yml', 'propagate-release.yml'):
+            with self.subTest(workflow=name):
+                workflow = yaml.safe_load((ROOT / '.github/workflows' / name).read_text())
+                steps = [s for job in workflow['jobs'].values() for s in job['steps']]
+                personal = next(s for s in steps if s.get('id') == 'personal-token')
+                self.assertTrue(personal.get('continue-on-error'))
 
     def test_docs_toc_keeps_prettier_padding(self):
         with tempfile.TemporaryDirectory() as tmp:
