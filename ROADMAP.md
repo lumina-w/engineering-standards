@@ -13,6 +13,8 @@ here.
 - [Authenticated DAST](#authenticated-dast)
 - [Renovate's merge identity](#renovates-merge-identity)
 - [Making this repository private](#making-this-repository-private)
+- [This repository and the documentation standard](#this-repository-and-the-documentation-standard)
+- [Checks the documentation standard still lacks](#checks-the-documentation-standard-still-lacks)
 <!-- tocstop -->
 
 ## Release propagation beyond workflows
@@ -72,3 +74,23 @@ reusable workflow stored in a private one. When it happens:
    source.
 5. `wavival-coding-config` downloads `docs/claude-instructions.md` without a
    token and needs the App token.
+
+## This repository and the documentation standard
+
+The [Documentation Standard](/docs/engineering-standard/documentation-standard.md)
+applies here too, and this repository does not meet it yet:
+
+- no `AGENTS.md`; `CLAUDE.md` holds repository description that belongs in
+  `AGENTS.md` and the README, not only critical and Claude-specific notes;
+- `README.md` does not follow the template's sections (summary line, badges,
+  Overview, Getting started, Documentation, Security, License);
+- no `CONTRIBUTING.md` section for who reviews what.
+
+## Checks the documentation standard still lacks
+
+- `shared-docs-check.yml` checks only tables of contents. The required files
+  and README sections per kind need each repository's kind, which comes with
+  the repository metadata in repo-sync.
+- Private vulnerability reporting is required on every repository but nothing
+  turns it on yet; repo-sync should enable it with the other repository
+  settings.

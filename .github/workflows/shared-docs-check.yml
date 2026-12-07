@@ -121,12 +121,22 @@ jobs:
 
 
           def render(lines, table):
-              """Lines with the table in place; inserts the section before the first `##`."""
-              if START in lines and END in lines:
+              """Lines with the table in place.
+
+              Refreshes the list between the markers when both are there. Otherwise it
+              replaces a broken `## Contents` section (up to the next `##`) or, when
+              there is none, inserts the section before the first `##` heading.
+              """
+              if START in lines and END in lines and lines.index(START) < lines.index(END):
                   start, end = lines.index(START), lines.index(END)
                   return lines[:start + 1] + table + lines[end:]
-              first = next(i for i, level, _ in headings(lines) if level == 2)
+              level2 = [(i, plain(text).strip()) for i, level, text in headings(lines) if level == 2]
               block = [f'## {TITLE}', '', START, *table, END, '']
+              for n, (i, text) in enumerate(level2):
+                  if text == TITLE:
+                      following = level2[n + 1][0] if n + 1 < len(level2) else len(lines)
+                      return lines[:i] + block + lines[following:]
+              first = level2[0][0]
               return lines[:first] + block + lines[first:]
 
 

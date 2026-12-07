@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 (2026-12-07)
+
+- The Documentation Standard now defines every documentation file, not only the table of contents: the files each kind of repository has (backend, frontend, landing, docs, library, tooling), the sections of `README.md` and `AGENTS.md`, a `CLAUDE.md` that imports only `AGENTS.md`, the agent standard and the git flow and adds only critical and Claude-specific notes, a mandatory `SECURITY.md` per repository with private vulnerability reporting, `CONTRIBUTING.md`, `CHANGELOG.md` and the `docs/` folder (architecture, ADRs, runbooks).
+- License rule: every product repository, its docs and UI libraries are proprietary to Lúmina W (all rights reserved); repositories that are not exclusive to a product (`engineering-standards`, `agents`, `wavival-coding-config`) are MIT.
+- New `templates/docs/`: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `licenses/PROPRIETARY`, `licenses/MIT`, `docs/architecture.md`, `docs/adr/000-template.md` and `docs/runbooks/template.md`. `templates/agents/AGENTS.md` gains the Architecture map, Conventions, Testing and Related repositories sections and the format and table of contents commands; `templates/agents/CLAUDE.md` gains the Critical and Claude Code sections.
+- This repository gets its `SECURITY.md`. What it still lacks against the standard is in `ROADMAP.md`.
+- `scripts/docs_toc.py` repairs a `## Contents` section whose closing marker is missing instead of adding a second one.
+
+### Adoption
+
+1. Follow "Adopting it in a repository" in `docs/engineering-standard/documentation-standard.md`: add the missing required files from `templates/docs/` and `templates/agents/`, move misplaced content (commands into `AGENTS.md`, repeated rules out, `CLAUDE.md` down to critical and Claude-specific notes), and set `LICENSE` from the standard's table.
+2. Run `python3 <engineering-standards>/scripts/docs_toc.py --fix`.
+
 ## 1.2.0 (2026-12-07)
 
 - New `docs/engineering-standard/documentation-standard.md`, for every repository including this one: every tracked Markdown file with two or more `##` sections carries a `## Contents` table right after its introduction, listing its `##` and `###` headings, generated between `<!-- toc -->` and `<!-- tocstop -->` and never written by hand. `CHANGELOG.md` is exempt.
