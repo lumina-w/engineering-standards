@@ -11,6 +11,17 @@ writes its own scanner job: it calls the shared workflow, pinned to a release
 of engineering-standards, like every other shared workflow
 ([`docs/shared-workflows.md`](/docs/shared-workflows.md)).
 
+## Contents
+
+<!-- toc -->
+- [1. Repository types](#1-repository-types)
+- [2. SAST](#2-sast)
+- [3. DAST](#3-dast)
+- [4. Manual permission review](#4-manual-permission-review)
+- [5. Findings](#5-findings)
+- [6. Adoption](#6-adoption)
+<!-- tocstop -->
+
 ## 1. Repository types
 
 | Type | Examples | What it exposes |

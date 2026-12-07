@@ -7,6 +7,18 @@
   [`rules/environments.json`](/rules/environments.json). The template is
   `templates/react-design-system/`.
 
+## Contents
+
+<!-- toc -->
+- [1. Purpose and scope](#1-purpose-and-scope)
+- [2. Validated version matrix](#2-validated-version-matrix)
+- [3. Architecture and boundaries](#3-architecture-and-boundaries)
+- [4. Quality and accessibility gates](#4-quality-and-accessibility-gates)
+- [5. Branch, release and registry model](#5-branch-release-and-registry-model)
+- [6. Containers and local development](#6-containers-and-local-development)
+- [7. Adoption](#7-adoption)
+<!-- tocstop -->
+
 ## 1. Purpose and scope
 
 Two kinds of library exist, and every Lúmina W interface is built from one of them:

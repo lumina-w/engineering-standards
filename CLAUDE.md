@@ -7,6 +7,16 @@ Private npm package with the git conventions of the Lúmina W product repos.
 it and which repos have it. `CONTRIBUTING.md` has the workflow and the
 verification steps. Read both before changing a rule.
 
+## Contents
+
+<!-- toc -->
+- [What this repo is](#what-this-repo-is)
+- [What it is not](#what-it-is-not)
+- [Shared workflows](#shared-workflows)
+- [Rules for changes](#rules-for-changes)
+- [Verifying](#verifying)
+<!-- tocstop -->
+
 ## What this repo is
 
 - The single source of truth for the commit format, the protected branches
@@ -82,6 +92,11 @@ verification steps. Read both before changing a rule.
 - No parent-relative paths, here or in the starters
   (`docs/engineering-standard/path-standard.md`); CI runs
   `shared-no-parent-paths.yml` on this repo too.
+- Every Markdown file with two or more `##` sections has a generated table of
+  contents: run `python3 scripts/docs_toc.py --fix` after editing headings
+  (`docs/engineering-standard/documentation-standard.md`). The copy of
+  `scripts/docs_toc.py` embedded in `shared-docs-check.yml` must stay
+  identical; a test checks it.
 - A rule, installer or adoption change updates `README.md` in the same PR.
 - No workflow uses a personal token: each automation mints its own GitHub App
   token (`lumina-w-automerge`, `lumina-w-release`, `lumina-w-repo-sync`) and

@@ -5,6 +5,16 @@ standards is that repository's own work, done against
 [`docs/adoption-checklist.md`](/docs/adoption-checklist.md) and not tracked
 here.
 
+## Contents
+
+<!-- toc -->
+- [Release propagation beyond workflows](#release-propagation-beyond-workflows)
+- [Automatic release of the flow repositories](#automatic-release-of-the-flow-repositories)
+- [Authenticated DAST](#authenticated-dast)
+- [Renovate's merge identity](#renovates-merge-identity)
+- [Making this repository private](#making-this-repository-private)
+<!-- tocstop -->
+
 ## Release propagation beyond workflows
 
 `propagate-release.yml` upgrades only the `uses:` references in a consumer's

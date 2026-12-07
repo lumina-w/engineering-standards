@@ -23,6 +23,8 @@ approves exceptions. These standards define their subjects in detail:
   `@lumina-w/*-ui` libraries, their version matrix and publication.
 - [Path Standard](path-standard.md): imports through the `@/` alias and
   links from the repository root, never a parent-relative path.
+- [Documentation Standard](documentation-standard.md): how Markdown is
+  written in every repository, starting with the generated table of contents.
 - [Security Testing Standard](security-testing-standard.md): SAST and DAST
   by repository type, the manual permission review before a release, and how
   findings are handled.

@@ -15,6 +15,27 @@ they are more specific, they win.
 The terms **must**, **should** and **may** express requirements,
 recommendations and options.
 
+## Contents
+
+<!-- toc -->
+- [1. Profiles](#1-profiles)
+- [2. Technology targets](#2-technology-targets)
+- [3. Architecture](#3-architecture)
+- [4. Development](#4-development)
+- [5. Testing and integration gates](#5-testing-and-integration-gates)
+  - [Coverage](#coverage)
+  - [Accessibility and browsers](#accessibility-and-browsers)
+- [6. Security](#6-security)
+- [7. Dependencies](#7-dependencies)
+- [8. Releases and versions](#8-releases-and-versions)
+- [9. Infrastructure and operations](#9-infrastructure-and-operations)
+- [10. Documentation](#10-documentation)
+- [11. Product lifecycle](#11-product-lifecycle)
+- [12. Technology lifecycle](#12-technology-lifecycle)
+- [13. Authority and exceptions](#13-authority-and-exceptions)
+- [Related standards](#related-standards)
+<!-- tocstop -->
+
 ## 1. Profiles
 
 | Profile | Stack | Checks that apply |
@@ -209,7 +230,9 @@ documents its purpose, setup, supported runtime, commands, configuration names
 without values, testing and release or deployment process. Architecture,
 APIs, ADRs, operational procedures, changelogs and component behavior are
 documented where relevant and kept in sync with the change that affects them.
-Public user guides live in the product's `*-docs` repository.
+Public user guides live in the product's `*-docs` repository. How Markdown
+files are structured is in the
+[Documentation Standard](documentation-standard.md).
 
 ## 11. Product lifecycle
 

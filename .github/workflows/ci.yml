@@ -12,6 +12,9 @@ jobs:
   paths:
     uses: ./.github/workflows/shared-no-parent-paths.yml
 
+  docs:
+    uses: ./.github/workflows/shared-docs-check.yml
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10

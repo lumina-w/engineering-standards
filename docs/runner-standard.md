@@ -8,6 +8,27 @@ agents) is how a repo applies it.
 
 Last updated: 2026-12-06.
 
+## Contents
+
+<!-- toc -->
+- [Scope](#scope)
+- [Runner kinds](#runner-kinds)
+- [Registration level: organization, never repository](#registration-level-organization-never-repository)
+- [Runner groups](#runner-groups)
+- [Rules by kind](#rules-by-kind)
+  - [Light and heavy slots](#light-and-heavy-slots)
+  - [Shared `web` pool](#shared-web-pool)
+  - [Deploy runner](#deploy-runner)
+  - [Build runner](#build-runner)
+  - [Image runner](#image-runner)
+  - [Capacity](#capacity)
+- [Public and private repos](#public-and-private-repos)
+- [Naming](#naming)
+- [Workflow side](#workflow-side)
+- [Registering a runner](#registering-a-runner)
+- [Adoption](#adoption)
+<!-- tocstop -->
+
 ## Scope
 
 - **Applies to** every repo listed in

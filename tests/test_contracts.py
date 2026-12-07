@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -669,6 +670,61 @@ class StandardsTests(unittest.TestCase):
         script = '\n'.join(line[10:] for line in workflow.split('run: |\n', 1)[1].splitlines())
         run = subprocess.run(['bash', '-c', script], cwd=ROOT, capture_output=True, text=True,
                              env=dict(os.environ, EXCLUDE='', GITHUB_STEP_SUMMARY=os.devnull))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_docs_check_embeds_the_toc_script(self):
+        workflow = (ROOT / '.github/workflows/shared-docs-check.yml').read_text()
+        body = workflow.split("<<'DOCS_TOC'\n", 1)[1].split('          DOCS_TOC', 1)[0]
+        embedded = '\n'.join(line[10:] for line in body.split('\n'))
+        self.assertEqual(embedded, (ROOT / 'scripts/docs_toc.py').read_text())
+
+    def test_docs_toc_generates_and_checks_tables(self):
+        script = ROOT / 'scripts/docs_toc.py'
+        files = {
+            'guide.md': '# Guide\n\nIntro.\n\n## First `step`\n\n### Detail\n\n```md\n## Not a heading\n```\n\n## First `step`\n\n## Ünïcode, (yes)!\n',
+            'short.md': '# Short\n\n## Only one\n',
+            'CHANGELOG.md': '# Changelog\n\n## 1.0.0\n\n## 0.9.0\n',
+            'gen/out.md': '# Gen\n\n## A\n\n## B\n',
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name, text in files.items():
+                (tmp / name).parent.mkdir(parents=True, exist_ok=True)
+                (tmp / name).write_text(text)
+            subprocess.run(['git', 'init', '-q'], cwd=tmp, check=True)
+            subprocess.run(['git', 'add', '-A'], cwd=tmp, check=True)
+            env = dict(os.environ, GITHUB_ACTIONS='true')
+            check = [sys.executable, str(script), '--exclude', '^gen/']
+            run = subprocess.run(check, cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+            self.assertIn('::error file=guide.md::Table of contents missing', run.stdout)
+            self.assertNotIn('short.md', run.stdout)
+            self.assertNotIn('CHANGELOG.md', run.stdout)
+            self.assertNotIn('gen/out.md', run.stdout)
+
+            subprocess.run(check + ['--fix'], cwd=tmp, check=True, capture_output=True)
+            self.assertEqual((tmp / 'guide.md').read_text(), (
+                '# Guide\n\nIntro.\n\n## Contents\n\n<!-- toc -->\n'
+                '- [First `step`](#first-step)\n'
+                '  - [Detail](#detail)\n'
+                '- [First `step`](#first-step-1)\n'
+                '- [Ünïcode, (yes)!](#ünïcode-yes)\n'
+                '<!-- tocstop -->\n\n'
+                '## First `step`\n\n### Detail\n\n```md\n## Not a heading\n```\n\n'
+                '## First `step`\n\n## Ünïcode, (yes)!\n'))
+            self.assertEqual(subprocess.run(check, cwd=tmp, capture_output=True).returncode, 0)
+
+            text = (tmp / 'guide.md').read_text().replace('### Detail', '### Renamed')
+            (tmp / 'guide.md').write_text(text)
+            run = subprocess.run(check, cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertIn('Table of contents out of date', run.stdout)
+            subprocess.run(check + ['--fix'], cwd=tmp, check=True, capture_output=True)
+            self.assertIn('  - [Renamed](#renamed)\n', (tmp / 'guide.md').read_text())
+            self.assertNotIn('[Detail]', (tmp / 'guide.md').read_text())
+
+    def test_this_repo_has_tables_of_contents(self):
+        run = subprocess.run([sys.executable, str(ROOT / 'scripts/docs_toc.py')], cwd=ROOT,
+                             capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
     def test_main_only_release_computes_the_version(self):

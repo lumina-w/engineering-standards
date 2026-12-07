@@ -13,6 +13,13 @@
 - **Alternatives:** Cloudflare Access service token (rejected: Mikairo's DNS is not on Cloudflare, it costs a plan, and the call would leave the host for nothing); joining Lúmina OS to each product's edge network (rejected: products trust `X-Real-IP` from that subnet, so Lúmina OS could spoof client addresses); a staging integration (rejected by the owner).
 - **Consequences:** each product's production stack attaches its proxy to `luminaw-os-<product>` and adds the subnet allow rule; the edge site of each product carries the `/internal/` deny; a product that leaves the VPS needs a new edge layer (ADR-005 alternatives) before it can stay integrated.
 
+## Contents
+
+<!-- toc -->
+- [Amendment: encryption at rest (2026-12-02)](#amendment-encryption-at-rest-2026-12-02)
+- [Amendment: staging integration (2026-12-05)](#amendment-staging-integration-2026-12-05)
+<!-- tocstop -->
+
 ## Amendment: encryption at rest (2026-12-02)
 
 The VPS offers no managed encrypted volume, and a LUKS volume would add an

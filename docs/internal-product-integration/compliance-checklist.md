@@ -10,6 +10,16 @@ Status at 2026-12-01 comes from the audit of that date (refs: terracore-back
 `517f3a6`). Legend: `[x]` met, `[~]` partially met or reusable building block
 exists, `[ ]` not met, `n/a` not applicable.
 
+## Contents
+
+<!-- toc -->
+- [Producer requirements](#producer-requirements)
+- [Consumer requirements (Lúmina OS)](#consumer-requirements-lúmina-os)
+- [Edge mechanism per product (IPI-SEC-08)](#edge-mechanism-per-product-ipi-sec-08)
+- [Exceptions](#exceptions)
+- [Evidence](#evidence)
+<!-- tocstop -->
+
 ## Producer requirements
 
 | ID | Section | Requirement (short) | TerraCore | OKRoot | Mikairo (pilot) |

@@ -16,6 +16,45 @@ in this repo, so it works from here as soon as the `lumina-w-repo-sync` App
 credentials are available to this
 repo (see [Repo sync](#repo-sync)).
 
+## Contents
+
+<!-- toc -->
+- [Catalog](#catalog)
+- [Calling a workflow](#calling-a-workflow)
+  - [Runner selection (`runner-label`)](#runner-selection-runner-label)
+  - [Secrets by workflow](#secrets-by-workflow)
+- [Flow workflows](#flow-workflows)
+  - [`automerge-dev.yml`](#automerge-devyml)
+  - [`automerge-main.yml`](#automerge-mainyml)
+  - [`shared-release-main-only.yml`](#shared-release-main-onlyyml)
+  - [`shared-update-behind-prs.yml`](#shared-update-behind-prsyml)
+  - [`delete-merged-branches.yml`](#delete-merged-branchesyml)
+  - [Release propagation (`propagate-release.yml`)](#release-propagation-propagate-releaseyml)
+  - [Repo sync](#repo-sync)
+- [Shared CI/CD workflows (`shared-*.yml`)](#shared-cicd-workflows-shared-yml)
+  - [`shared-commitlint.yml`](#shared-commitlintyml)
+  - [`shared-pr-title.yml`](#shared-pr-titleyml)
+  - [`shared-validate-pr-base.yml`](#shared-validate-pr-baseyml)
+  - [`shared-promote-dev-to-stg.yml`](#shared-promote-dev-to-stgyml)
+  - [`shared-ci-vite-react.yml`](#shared-ci-vite-reactyml)
+  - [`shared-codeql.yml`](#shared-codeqlyml)
+  - [`shared-security-audit-node.yml`](#shared-security-audit-nodeyml)
+  - [`shared-security-audit-python.yml`](#shared-security-audit-pythonyml)
+  - [`shared-ci-django.yml`](#shared-ci-djangoyml)
+  - [`shared-no-parent-paths.yml`](#shared-no-parent-pathsyml)
+  - [`shared-docs-check.yml`](#shared-docs-checkyml)
+  - [`shared-gitleaks.yml`](#shared-gitleaksyml)
+  - [`shared-cd-docker-publish.yml`](#shared-cd-docker-publishyml)
+  - [`shared-ci-astro.yml`](#shared-ci-astroyml)
+  - [`shared-lighthouse.yml`](#shared-lighthouseyml)
+  - [`shared-release.yml`](#shared-releaseyml)
+  - [`shared-ci-design-system.yml`](#shared-ci-design-systemyml)
+  - [`shared-release-design-system.yml`](#shared-release-design-systemyml)
+- [Actions](#actions)
+  - [`start-postgres`](#start-postgres)
+- [Versioning](#versioning)
+<!-- tocstop -->
+
 ## Catalog
 
 | Workflow | Purpose |
@@ -35,6 +74,7 @@ repo (see [Repo sync](#repo-sync)).
 | `shared-security-audit-python.yml` | `pip-audit` (blocking by default) and `bandit` (informational by default). |
 | `shared-ci-django.yml` | Django backend CI: ruff/black lint, pytest against a throwaway PostgreSQL, migration check, Docker build. |
 | `shared-gitleaks.yml` | Secret scan of the PR diff or the pushed commits. |
+| `shared-docs-check.yml` | Documentation standard check: every Markdown file with two or more `##` sections has an up-to-date generated table of contents (`CHANGELOG.md` exempt). |
 | `shared-no-parent-paths.yml` | Path standard check on every tracked file: no parent-relative path, no relative import in JavaScript-family and stylesheet files, no relative Python import; `allow-parent-path` marks a justified line. |
 | `shared-dast-zap.yml` | OWASP ZAP DAST of a deployed URL: `mode: baseline` (passive) or `mode: full` (active, refused unless `non-production: true`), optional Cloudflare bypass header, findings in an issue. |
 | `shared-cd-docker-publish.yml` | Builds a Docker image, scans it with Trivy, pushes it to GHCR and optionally sends a `repository_dispatch`. |
@@ -145,6 +185,7 @@ takes the image runner through `runner-label`.
 | `shared-security-audit-python.yml` | none | | |
 | `shared-gitleaks.yml` | `GITLEAKS_LICENSE` | no in the schema, needed in practice | The action requires it for organization repos. It must also exist in the Dependabot secret store |
 | `shared-no-parent-paths.yml` | none | | Read-only checkout |
+| `shared-docs-check.yml` | none | | Read-only checkout |
 | `shared-dast-zap.yml` | `DAST_BYPASS_HEADER` | no, but needed behind Cloudflare | Organization secret. Sent as `X-Lumina-Security-Scan`; each zone's WAF skip rule matches it, so rate limits and Bot Fight Mode let the scanner through |
 | `shared-cd-docker-publish.yml` | `BUILD_ARGS` | no | Secret build args, `KEY=value` per line |
 | | `DISPATCH_TOKEN` | no (yes when dispatching to another repo) | Token for the `repository_dispatch` |
@@ -796,6 +837,23 @@ expression of extra paths to skip, `''`), `runner-label` (`''`). Caller job:
 ```yaml
   paths:
     uses: lumina-w/engineering-standards/.github/workflows/shared-no-parent-paths.yml@vX.Y.Z
+```
+
+### `shared-docs-check.yml`
+
+Enforces the table of contents rule of the
+[Documentation Standard](/docs/engineering-standard/documentation-standard.md)
+on every tracked Markdown file of the caller: a file with two or more `##`
+sections needs a `## Contents` table generated between `<!-- toc -->` and
+`<!-- tocstop -->`, matching its `##` and `###` headings. `CHANGELOG.md` is
+exempt. The job embeds `scripts/docs_toc.py`; fix a failure locally with
+`python3 <engineering-standards>/scripts/docs_toc.py --fix`. Inputs: `exclude`
+(regular expression of extra Markdown paths to skip, `''`), `runner-label`
+(`''`). Caller job:
+
+```yaml
+  docs:
+    uses: lumina-w/engineering-standards/.github/workflows/shared-docs-check.yml@vX.Y.Z
 ```
 
 ### `shared-gitleaks.yml`

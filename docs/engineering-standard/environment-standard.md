@@ -20,6 +20,30 @@ runs. This standard covers the first three. The
 how it is built and started, and the [Versioning Standard](versioning-standard.md)
 covers versions.
 
+## Contents
+
+<!-- toc -->
+- [Single source of truth](#single-source-of-truth)
+- [Environments](#environments)
+- [Roles](#roles)
+- [Local and dev hostnames and ports](#local-and-dev-hostnames-and-ports)
+- [Hosted domains (stg and prod)](#hosted-domains-stg-and-prod)
+- [Environment files](#environment-files)
+- [Running every environment in Docker](#running-every-environment-in-docker)
+- [Operating every environment](#operating-every-environment)
+  - [Product network](#product-network)
+  - [Environment name](#environment-name)
+  - [External services](#external-services)
+  - [Data](#data)
+  - [Backups](#backups)
+  - [Observability](#observability)
+  - [Parity](#parity)
+  - [Container settings](#container-settings)
+- [Hosting, routing and security](#hosting-routing-and-security)
+- [Compliance](#compliance)
+  - [`check-environment`](#check-environment)
+<!-- tocstop -->
+
 ## Single source of truth
 
 [`rules/environments.json`](/rules/environments.json) is the registry of
