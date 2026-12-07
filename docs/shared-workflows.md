@@ -420,6 +420,27 @@ fail. The daily dry run reports description, website, topics and private
 vulnerability reporting that differ as drift; custom properties only as a
 note.
 
+`personal_repos` in the same config file lists flow repos that stay in the
+owner's personal account, written `owner/name` (`wavival/wavival.dev`,
+`wavival/nullbreach`):
+
+- They must share one owner, where the `lumina-w-repo-sync` App is installed
+  for them: repo-sync mints a second token for that installation and fails if
+  it cannot.
+- Same settings and protection as the other flow repos, without the push
+  allowlist, the review bypass for apps and the custom properties
+  (organization-only features). Their About is not managed and they need no
+  entry in `rules/repo-metadata.json`.
+- A later step copies the organization's shared Actions secrets and variables
+  into them (`AUTOMERGE_APP_*`, `RELEASE_APP_*`, `STANDARDS_READ_APP_*`,
+  `NPM_PACKAGES_TOKEN`, `AGENT_TRUSTED_BOTS`) on the runs that write the
+  protection. A dry run lists what it would copy; a value this repo cannot
+  see is reported and never written empty.
+- After rotating one of them in the organization, dispatch repo-sync with
+  `dry_run` false to copy it.
+- `propagate-release.yml` and `merge-release-upgrades.yml` cover them too,
+  with a `lumina-w-release` token minted for the same account.
+
 `main_only_repos` in the same config file lists the repos with no `dev` or
 `stg` (`agents`, `engineering-standards`, `wavival-coding-config`, `w-ui`,
 `mikairo-ui`, `.github`). For them it applies `rules/main-only.json` instead:

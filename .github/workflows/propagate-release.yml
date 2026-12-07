@@ -77,12 +77,34 @@ jobs:
           permission-issues: write
           permission-workflows: write
 
+
+      # personal_repos live in the owner's personal account, where the same
+      # App has its own installation: their calls use a token minted for it.
+      - name: Read the personal account
+        id: personal
+        run: |
+          owner=$(yq -r '(.personal_repos // [])[0] // ""' .github/repo-sync.config.yml | cut -d/ -f1)
+          echo "owner=$owner" >> "$GITHUB_OUTPUT"
+
+      - name: Get a release app token for the personal account
+        id: personal-token
+        if: steps.personal.outputs.owner != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ steps.personal.outputs.owner }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-workflows: write
       - name: Propagate to every consumer
         id: propagate
         shell: python
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG: ${{ inputs.tag }}
+          PERSONAL_GH_TOKEN: ${{ steps.personal-token.outputs.token }}
           REPOS: ${{ inputs.repos }}
           DRY_RUN: ${{ inputs.dry-run }}
           OWNER: ${{ github.repository_owner }}
@@ -225,7 +247,7 @@ jobs:
               for line in config.splitlines():
                   if re.match(r"^[a-z_]+:", line):
                       key = line.split(":")[0]
-                  elif key in ("repos", "main_only_repos"):
+                  elif key in ("repos", "main_only_repos", "personal_repos"):
                       item = re.match(r"^\s+-\s+(\S+)", line)
                       if item:
                           names.append(item.group(1))
@@ -233,19 +255,38 @@ jobs:
               return [n for n in names if not wanted or n in wanted]
 
 
-          def gh(*args, data=None, check=True):
+          def full_name(repo, owner):
+              """personal_repos are written owner/name; the rest belong to owner."""
+              return repo if "/" in repo else f"{owner}/{repo}"
+
+
+          def token_env(full):
+              """The environment for a call on repo `full`: a repo outside this
+              organization uses the token of the App's personal installation."""
+              if full.split("/")[0] == os.environ["OWNER"]:
+                  return None
+              token = os.environ.get("PERSONAL_GH_TOKEN", "")
+              if not token:
+                  raise RuntimeError(f"no personal account token for {full}")
+              return {**os.environ, "GH_TOKEN": token}
+
+
+          def gh(*args, data=None, check=True, env=None):
               cmd = ["gh", "api", *args]
               if data is not None:
                   cmd += ["--input", "-"]
+              path = args[0].split("?")[0].split("/")
+              if env is None and len(path) > 2 and path[0] == "repos":
+                  env = token_env(f"{path[1]}/{path[2]}")
               run = subprocess.run(cmd, input=json.dumps(data) if data is not None else None,
-                                   capture_output=True, text=True)
+                                   capture_output=True, text=True, env=env)
               if check and run.returncode != 0:
                   raise RuntimeError(f"gh api {' '.join(args)}: {run.stderr.strip()}")
               return json.loads(run.stdout) if run.returncode == 0 and run.stdout.strip() else None
 
 
           def propagate(repo, tag, owner, source, notes, adoption, breaking, dry_run):
-              full = f"{owner}/{repo}"
+              full = full_name(repo, owner)
               base = "dev" if gh(f"repos/{full}/branches/dev", check=False) else "main"
               files = gh(f"repos/{full}/contents/.github/workflows?ref={base}", check=False) or []
               changes, consumer, crosses_major = {}, False, False
@@ -295,7 +336,7 @@ jobs:
                       gh(f"repos/{full}/contents/{path}", "-X", "PUT", data={
                           "message": title, "branch": branch, "sha": current["sha"],
                           "content": base64.b64encode(content.encode()).decode()})
-                  existing = gh(f"repos/{full}/pulls?head={owner}:{branch}&state=open") or []
+                  existing = gh(f"repos/{full}/pulls?head={full.split('/')[0]}:{branch}&state=open") or []
                   if existing:
                       pr = existing[0]
                   else:
@@ -310,7 +351,7 @@ jobs:
                   result["pr"] = pr["html_url"]
                   if not breaking:
                       subprocess.run(["gh", "pr", "merge", pr["html_url"], "--merge", "--auto"],
-                                     capture_output=True, text=True)
+                                     capture_output=True, text=True, env=token_env(full))
 
               if adoption:
                   title = f"Adopt engineering-standards {tag}"
@@ -348,7 +389,7 @@ jobs:
               dry_run = os.environ["DRY_RUN"] == "true"
               rows, failures = [], []
               for repo in repos:
-                  if f"{os.environ['OWNER']}/{repo}" == os.environ["SOURCE"]:
+                  if full_name(repo, os.environ["OWNER"]) == os.environ["SOURCE"]:
                       continue
                   try:
                       rows.append(propagate(repo, tag, os.environ["OWNER"], os.environ["SOURCE"],
