@@ -51,7 +51,7 @@
 
 ### Owner
 
-1. Create the organization custom properties schema (Settings, Custom properties, or the command below), all single select and not required:
+1. Create the organization custom properties schema (Settings, Custom properties, or the command below), all single select and not required (GitHub refuses a default value on a property that is not required; repo-sync sets `lifecycle` on every repository):
 
    ```sh
    gh api --method PATCH orgs/lumina-w/properties/schema --input - <<'JSON'
@@ -59,7 +59,7 @@
      {"property_name": "product", "value_type": "single_select", "allowed_values": ["luminaw", "os", "terracore", "okroot", "mikairo"]},
      {"property_name": "kind", "value_type": "single_select", "allowed_values": ["backend", "frontend", "landing", "docs", "library", "tooling"]},
      {"property_name": "flow", "value_type": "single_select", "allowed_values": ["dev-stg-main", "main-only"]},
-     {"property_name": "lifecycle", "value_type": "single_select", "allowed_values": ["active", "maintenance", "archived"], "default_value": "active"}
+     {"property_name": "lifecycle", "value_type": "single_select", "allowed_values": ["active", "maintenance", "archived"]}
    ]}
    JSON
    ```
