@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- **Automatic release of the flow repositories.** New `shared-release-flow.yml`: on each push to `stg` it publishes the pre-release `vX.Y.Z-rc.N` computed from the titles of the PRs merged into `dev`; on each push to `main` it publishes `vX.Y.Z`, the version of the last pre-release, and opens `chore(release): vX.Y.Z` into `dev` with the changelog section and the version file. It refuses a release on `main` without a pre-release on `stg`, and before the first `1.x` release the version is `1.0.0`, as the release standard says.
+- **Scheduled workflows no longer depend on GitHub's schedule.** New `schedulers/dispatch/`: systemd timers on the build host dispatch the daily repo-sync dry run and the hourly `merge-release-upgrades.yml` as the new `lumina-w-scheduler` App (Actions only, this repository only). A dispatched full dry run now updates the drift issue like the scheduled one; the drift issue lists `merge-release-upgrades.yml` when it last succeeded more than 3 hours ago, and its new `watch-repo-sync` job fails when repo-sync last succeeded more than 26 hours ago. On 2026-12-07 GitHub ran the 20-minute schedule twice and the daily dry run not at all.
+- **Websites are set only when they respond.** repo-sync leaves a repository's website unchanged while the URL in `rules/repo-metadata.json` does not answer, and lists it in the drift issue, so no About links to a site that is not published.
+- **This repository meets its own documentation standard.** New `AGENTS.md`; `README.md` follows the template (title, description, badges, Overview, Stack, Getting started, Documentation, Security, License); `CONTRIBUTING.md` says who reviews what; `ci.yml` checks the repository (`check-repository: true`). `ROADMAP.md` keeps only this repository's pending work.
+
+### Adoption
+
+Flow repositories (`dev -> stg -> main`) replace their manual `shared-release.yml` caller with a `release.yml` that runs on push to `stg` and `main` and calls `shared-release-flow.yml` at this tag, passing `RELEASE_APP_PRIVATE_KEY` (caller in `docs/shared-workflows.md`, "shared-release-flow.yml"). Main-only repositories have nothing to do.
+
+### Build host
+
+The owner creates the `lumina-w-scheduler` App and installs the timers as root: `schedulers/dispatch/README.md`, "Installing".
+
 ## 1.11.3 (2026-12-07)
 
 - Docs: callers in the personal account repos (`personal_repos`) pass secrets by name, never with `secrets: inherit`, which GitHub only honours within one organization: `nullbreach`'s auto-merge failed with the key missing although repo-sync had copied it.
