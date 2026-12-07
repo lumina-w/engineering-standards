@@ -51,6 +51,7 @@ adoption is that repository's own work and is not tracked here.
   - [`rules/commit-format.env`](#rulescommit-formatenv)
   - [`rules/environments.json`](#rulesenvironmentsjson)
   - [`rules/flow.json`](#rulesflowjson)
+  - [`rules/repo-metadata.json`](#rulesrepo-metadatajson)
   - [`rules/main-only.json`](#rulesmain-onlyjson)
   - [Earlier governance model](#earlier-governance-model)
 - [Access: the repo is public](#access-the-repo-is-public)
@@ -207,8 +208,8 @@ The adapters apply the rules even when the command uses `--no-verify`, which ski
 
 ## Rules data files
 
-`rules/commit-format.env`, `rules/flow.json`, `rules/main-only.json` and
-`rules/environments.json` are the machine-readable
+`rules/commit-format.env`, `rules/flow.json`, `rules/main-only.json`,
+`rules/repo-metadata.json` and `rules/environments.json` are the machine-readable
 single source of the policy this package and its shared workflows enforce. A
 consumer or a workflow reads one of these files; it never keeps its own copy
 of the values in it.
@@ -285,6 +286,17 @@ Two things worth knowing before reading it:
   check whose shared workflow isn't called there. The `required_baseline_checks`
   list is the minimum required per branch; synchronization skips a branch
   until every check in that list is detected.
+
+### `rules/repo-metadata.json`
+
+The GitHub About of every managed repo and its custom properties, applied by
+`repo-sync.yml` with each release that changes it: the description
+(`<Product> <Component>: <summary>`), the website, the topics (`lumina-w`,
+the product, the kind, the stack and up to four more from a closed
+vocabulary), private vulnerability reporting (always on) and the custom
+properties `product`, `kind`, `flow` and `lifecycle`. A `null` website is
+pending and the live value is left alone. Rules and format:
+[Documentation Standard, "Repository metadata"](/docs/engineering-standard/documentation-standard.md#repository-metadata).
 
 ### `rules/main-only.json`
 

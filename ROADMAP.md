@@ -89,8 +89,10 @@ applies here too, and this repository does not meet it yet:
 ## Checks the documentation standard still lacks
 
 - `shared-docs-check.yml` checks only tables of contents. The required files
-  and README sections per kind need each repository's kind, which comes with
-  the repository metadata in repo-sync.
-- Private vulnerability reporting is required on every repository but nothing
-  turns it on yet; repo-sync should enable it with the other repository
-  settings.
+  and README sections per kind can now read each repository's kind from
+  `rules/repo-metadata.json`.
+- Websites still pending in `rules/repo-metadata.json`: the backends, the
+  tooling repos, `luminaw-docs`, `okroot-docs` and `mikairo-docs` (no public
+  site yet), and the UI libraries (no published Storybook). Each gets its
+  collaborator docs page under `https://docs.luminaw.co/` once that site
+  exists.

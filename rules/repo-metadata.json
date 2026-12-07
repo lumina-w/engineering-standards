@@ -1,0 +1,391 @@
+{
+  "$comment": "GitHub About metadata of every repository repo-sync manages (docs/engineering-standard/documentation-standard.md, 'Repository metadata'). repo-sync builds the description as '<product name> <component>: <summary>' and the topics as lumina-w, the product topic, the kind topic, the stack and the extra topics, and sets them with the website, private vulnerability reporting and the custom properties product, kind, flow and lifecycle. A null website is pending: neither the repository's public output nor its collaborator docs page under https://docs.luminaw.co/ exists yet, and the live value is left untouched.",
+  "version": 1,
+  "products": {
+    "luminaw": {
+      "name": "Lúmina W",
+      "topic": "luminaw"
+    },
+    "os": {
+      "name": "Lúmina W OS",
+      "topic": "luminaw-os"
+    },
+    "terracore": {
+      "name": "TerraCore",
+      "topic": "terracore"
+    },
+    "okroot": {
+      "name": "OKroot",
+      "topic": "okroot"
+    },
+    "mikairo": {
+      "name": "Mi Kairo",
+      "topic": "mikairo"
+    }
+  },
+  "kinds": {
+    "backend": "backend",
+    "frontend": "frontend",
+    "landing": "landing-page",
+    "docs": "documentation",
+    "library": "ui-library",
+    "tooling": "tooling"
+  },
+  "stack_topics": [
+    "astro",
+    "django",
+    "django-rest-framework",
+    "github-actions",
+    "nextjs",
+    "postgresql",
+    "pwa",
+    "python",
+    "react",
+    "storybook",
+    "tailwindcss",
+    "typescript",
+    "vite"
+  ],
+  "lifecycles": [
+    "active",
+    "maintenance",
+    "archived"
+  ],
+  "max_summary_length": 100,
+  "max_extra_topics": 4,
+  "repos": {
+    "agents": {
+      "product": "luminaw",
+      "kind": "tooling",
+      "component": "Agents",
+      "summary": "reusable GitHub workflows for the Claude dev, QA, code review and docs sync agents.",
+      "website": null,
+      "stack": [
+        "github-actions"
+      ],
+      "topics": [
+        "ai-agents",
+        "claude-code"
+      ]
+    },
+    "engineering-standards": {
+      "product": "luminaw",
+      "kind": "tooling",
+      "component": "Engineering Standards",
+      "summary": "git flow, shared CI/CD workflows, agent rules and project templates.",
+      "website": null,
+      "stack": [
+        "github-actions",
+        "python"
+      ],
+      "topics": [
+        "standards",
+        "ci-cd",
+        "git-hooks",
+        "ai-agents"
+      ]
+    },
+    "wavival-coding-config": {
+      "product": "luminaw",
+      "kind": "tooling",
+      "component": "Coding Config",
+      "summary": "the owner's versioned Claude Code configuration, rules and hooks.",
+      "website": null,
+      "stack": [],
+      "topics": [
+        "claude-code",
+        "dotfiles"
+      ]
+    },
+    ".github": {
+      "product": "luminaw",
+      "kind": "tooling",
+      "component": "Organization Profile",
+      "summary": "default community files and profile of the lumina-w organization.",
+      "website": null,
+      "stack": [],
+      "topics": []
+    },
+    "w-ui": {
+      "product": "luminaw",
+      "kind": "library",
+      "component": "UI",
+      "summary": "shared React design system with tokens, brand assets and components.",
+      "website": null,
+      "stack": [
+        "react",
+        "typescript",
+        "storybook",
+        "tailwindcss"
+      ],
+      "topics": [
+        "design-system"
+      ]
+    },
+    "luminaw-page": {
+      "product": "luminaw",
+      "kind": "landing",
+      "component": "Landing Page",
+      "summary": "marketing site of the Lúmina W software studio.",
+      "website": "https://luminaw.co",
+      "stack": [
+        "astro",
+        "typescript",
+        "tailwindcss"
+      ],
+      "topics": []
+    },
+    "luminaw-docs": {
+      "product": "luminaw",
+      "kind": "docs",
+      "component": "Docs",
+      "summary": "public guides and help for Lúmina W customers and partners.",
+      "website": null,
+      "stack": [],
+      "topics": []
+    },
+    "blog-w": {
+      "product": "luminaw",
+      "kind": "landing",
+      "component": "Blog",
+      "summary": "the Lúmina W blog about AI, design and software.",
+      "website": "https://blog.luminaw.co",
+      "stack": [
+        "nextjs",
+        "typescript",
+        "tailwindcss"
+      ],
+      "topics": [
+        "blog"
+      ]
+    },
+    "luminaw-os-back": {
+      "product": "os",
+      "kind": "backend",
+      "component": "Backend",
+      "summary": "Django API that runs Lúmina W's clients, sales, services and AI agents.",
+      "website": null,
+      "stack": [
+        "django",
+        "django-rest-framework",
+        "python",
+        "postgresql"
+      ],
+      "topics": []
+    },
+    "luminaw-os-front": {
+      "product": "os",
+      "kind": "frontend",
+      "component": "Frontend",
+      "summary": "offline-first React app for operating Lúmina W.",
+      "website": "https://os.luminaw.co",
+      "stack": [
+        "react",
+        "typescript",
+        "vite",
+        "pwa",
+        "tailwindcss"
+      ],
+      "topics": []
+    },
+    "terracore-back": {
+      "product": "terracore",
+      "kind": "backend",
+      "component": "Backend",
+      "summary": "multi-tenant Django REST API for farm management in Colombia.",
+      "website": null,
+      "stack": [
+        "django",
+        "django-rest-framework",
+        "python",
+        "postgresql"
+      ],
+      "topics": [
+        "agtech"
+      ]
+    },
+    "terracore-front": {
+      "product": "terracore",
+      "kind": "frontend",
+      "component": "Frontend",
+      "summary": "offline-first React app for farm operations, livestock, crops and finance.",
+      "website": "https://app.terracoreapp.co",
+      "stack": [
+        "react",
+        "typescript",
+        "vite",
+        "pwa",
+        "tailwindcss"
+      ],
+      "topics": [
+        "agtech"
+      ]
+    },
+    "terracore-page": {
+      "product": "terracore",
+      "kind": "landing",
+      "component": "Landing Page",
+      "summary": "marketing site of the TerraCore farm management platform.",
+      "website": "https://terracoreapp.co",
+      "stack": [
+        "astro",
+        "typescript",
+        "tailwindcss"
+      ],
+      "topics": [
+        "agtech"
+      ]
+    },
+    "terracore-docs": {
+      "product": "terracore",
+      "kind": "docs",
+      "component": "Docs",
+      "summary": "public user guide of TerraCore.",
+      "website": "https://docs.terracoreapp.co",
+      "stack": [
+        "astro",
+        "typescript"
+      ],
+      "topics": [
+        "agtech"
+      ]
+    },
+    "okroot-back": {
+      "product": "okroot",
+      "kind": "backend",
+      "component": "Backend",
+      "summary": "Django API that scans food labels for celiac, diabetic and lactose-intolerant users.",
+      "website": null,
+      "stack": [
+        "django",
+        "django-rest-framework",
+        "python",
+        "postgresql"
+      ],
+      "topics": [
+        "nutrition"
+      ]
+    },
+    "okroot-front": {
+      "product": "okroot",
+      "kind": "frontend",
+      "component": "Frontend",
+      "summary": "React PWA for personalized nutrition and food label scanning.",
+      "website": "https://app.okroot.co",
+      "stack": [
+        "react",
+        "typescript",
+        "vite",
+        "pwa",
+        "tailwindcss"
+      ],
+      "topics": [
+        "nutrition"
+      ]
+    },
+    "okroot-page": {
+      "product": "okroot",
+      "kind": "landing",
+      "component": "Landing Page",
+      "summary": "marketing site of the OKroot personalized nutrition app.",
+      "website": "https://okroot.co",
+      "stack": [
+        "astro",
+        "typescript",
+        "tailwindcss"
+      ],
+      "topics": [
+        "nutrition"
+      ]
+    },
+    "okroot-docs": {
+      "product": "okroot",
+      "kind": "docs",
+      "component": "Docs",
+      "summary": "public user guides and product help for OKroot.",
+      "website": null,
+      "stack": [],
+      "topics": [
+        "nutrition"
+      ]
+    },
+    "mikairo-back": {
+      "product": "mikairo",
+      "kind": "backend",
+      "component": "Backend",
+      "summary": "REST API and background jobs of the Mi Kairo habit tracker.",
+      "website": null,
+      "stack": [
+        "django",
+        "django-rest-framework",
+        "python",
+        "postgresql"
+      ],
+      "topics": [
+        "habit-tracker"
+      ]
+    },
+    "mikairo-front": {
+      "product": "mikairo",
+      "kind": "frontend",
+      "component": "Frontend",
+      "summary": "offline-first habit tracking PWA for mobile and desktop.",
+      "website": "https://app.mikairo.co",
+      "stack": [
+        "react",
+        "typescript",
+        "vite",
+        "pwa",
+        "tailwindcss"
+      ],
+      "topics": [
+        "habit-tracker"
+      ]
+    },
+    "mikairo-page": {
+      "product": "mikairo",
+      "kind": "landing",
+      "component": "Landing Page",
+      "summary": "marketing site of the Mi Kairo habit tracker.",
+      "website": "https://mikairo.co",
+      "stack": [
+        "astro",
+        "typescript"
+      ],
+      "topics": [
+        "habit-tracker"
+      ]
+    },
+    "mikairo-docs": {
+      "product": "mikairo",
+      "kind": "docs",
+      "component": "Docs",
+      "summary": "product scope, architecture, API and user documentation of Mi Kairo.",
+      "website": null,
+      "stack": [
+        "astro",
+        "typescript",
+        "tailwindcss"
+      ],
+      "topics": [
+        "habit-tracker"
+      ]
+    },
+    "mikairo-ui": {
+      "product": "mikairo",
+      "kind": "library",
+      "component": "UI",
+      "summary": "design tokens, brand assets and React components of Mi Kairo.",
+      "website": null,
+      "stack": [
+        "react",
+        "typescript",
+        "storybook",
+        "tailwindcss"
+      ],
+      "topics": [
+        "design-system"
+      ]
+    }
+  }
+}

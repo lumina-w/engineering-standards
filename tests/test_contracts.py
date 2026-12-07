@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -84,6 +85,66 @@ class StandardsTests(unittest.TestCase):
         for repo in flow_repos:
             with self.subTest(repo=repo):
                 self.assertRegex(repo, r'-(back|front|page|docs)$|^blog-w$|^luminaw-os-(back|front)$')
+
+    def _managed_repos(self):
+        lists, current = {}, None
+        for line in (ROOT / '.github/repo-sync.config.yml').read_text().splitlines():
+            if line and not line.startswith((' ', '#')):
+                current = line.rstrip(':')
+                lists.setdefault(current, [])
+            elif current and line.startswith('  - '):
+                lists[current].append(line[4:].strip())
+        return lists['repos'], lists['main_only_repos']
+
+    def test_repo_metadata_is_consistent(self):
+        meta = json.loads((ROOT / 'rules/repo-metadata.json').read_text())
+        flow_repos, main_only = self._managed_repos()
+        self.assertEqual(set(meta['repos']), set(flow_repos) | set(main_only))
+        topic = re.compile(r'^[a-z0-9][a-z0-9-]{0,49}$')
+        for repo, entry in meta['repos'].items():
+            with self.subTest(repo=repo):
+                self.assertIn(entry['product'], meta['products'])
+                self.assertIn(entry['kind'], meta['kinds'])
+                self.assertIn(entry.get('lifecycle', 'active'), meta['lifecycles'])
+                self.assertTrue(set(entry['stack']) <= set(meta['stack_topics']), entry['stack'])
+                self.assertLessEqual(len(entry['topics']), meta['max_extra_topics'])
+                for word in entry['component'].split():
+                    self.assertTrue(word[0].isupper(), entry['component'])
+                summary = entry['summary']
+                self.assertLessEqual(len(summary), meta['max_summary_length'])
+                self.assertTrue(summary.endswith('.'), summary)
+                self.assertNotIn(chr(0x2014), summary)
+                if entry['website'] is not None:
+                    self.assertTrue(entry['website'].startswith('https://'))
+                topics = ['lumina-w', meta['products'][entry['product']]['topic'], meta['kinds'][entry['kind']],
+                          *entry['stack'], *entry['topics']]
+                self.assertLessEqual(len(topics), 20)
+                for name in topics:
+                    self.assertRegex(name, topic)
+
+    def test_repo_sync_builds_the_about_metadata(self):
+        workflow = (ROOT / '.github/workflows/repo-sync.yml').read_text()
+        block = workflow.split('          def about(repo):\n', 1)[1].split('          def sync_metadata(repo):', 1)[0]
+        source = 'def about(repo):\n' + '\n'.join(line[10:] for line in block.splitlines())
+        scope = {
+            'metadata': json.loads((ROOT / 'rules/repo-metadata.json').read_text()),
+            'main_only_repos': {'engineering-standards'},
+        }
+        exec(source, scope)
+        about = scope['about']
+        own = about('engineering-standards')
+        self.assertEqual(own['description'], 'Lúmina W Engineering Standards: git flow, shared CI/CD workflows, agent rules and project templates.')
+        self.assertIsNone(own['homepage'])
+        self.assertEqual(own['topics'][:3], ['lumina-w', 'luminaw', 'tooling'])
+        self.assertEqual(len(own['topics']), len(set(own['topics'])))
+        self.assertEqual(own['properties'], {'product': 'luminaw', 'kind': 'tooling', 'flow': 'main-only', 'lifecycle': 'active'})
+        back = about('terracore-back')
+        self.assertTrue(back['description'].startswith('TerraCore Backend: '))
+        self.assertEqual(back['properties']['flow'], 'dev-stg-main')
+        self.assertEqual(about('luminaw-os-front')['homepage'], 'https://os.luminaw.co')
+        self.assertIsNone(about('not-a-repo'))
+        self.assertIn('private-vulnerability-reporting", method="PUT"', workflow)
+        self.assertIn('properties/values", method="PATCH"', workflow)
 
     def test_environment_registry_is_consistent(self):
         registry = json.loads((ROOT / 'rules/environments.json').read_text())
@@ -467,7 +528,7 @@ class StandardsTests(unittest.TestCase):
     def test_release_applies_repo_sync_only_when_the_policy_changes(self):
         release = (ROOT / '.github/workflows/release.yml').read_text()
         self.assertIn('git diff --quiet "$previous" "$TAG" --', release)
-        for path in ('rules/flow.json', 'rules/main-only.json', '.github/repo-sync.config.yml', '.github/workflows/repo-sync.yml'):
+        for path in ('rules/flow.json', 'rules/main-only.json', 'rules/repo-metadata.json', '.github/repo-sync.config.yml', '.github/workflows/repo-sync.yml'):
             self.assertIn(path, release)
         self.assertIn('[ "$EVENT" != workflow_dispatch ]', release)
         self.assertIn('gh workflow run repo-sync.yml --ref "$TAG" -f dry_run=false', release)

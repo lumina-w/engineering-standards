@@ -2,7 +2,12 @@
 # .github/repo-sync.config.yml, and rules/main-only.json to every repo under
 # `main_only_repos`: branch protection (required checks, the up-to-date
 # requirement, review count, deletion/force-push) and the repo-level
-# settings (default branch, merge methods). It applies on its own only when
+# settings (default branch, merge methods), and rules/repo-metadata.json to
+# all of them: the About description, website and topics, private
+# vulnerability reporting and the custom properties (product, kind, flow,
+# lifecycle). Custom properties need the organization schema and the App's
+# "Custom properties" permission; until both exist they are reported in the
+# summary and never fail the run. It applies on its own only when
 # a release tag vX.Y.Z is pushed (owner decision of 2026-12-05): the policy
 # it applies is then a released one, reviewed in its PR. A person can also
 # apply it with a manual dispatch and dry_run false; dispatch it from a
@@ -95,6 +100,7 @@ on:
     paths:
       - rules/flow.json
       - rules/main-only.json
+      - rules/repo-metadata.json
       - .github/repo-sync.config.yml
       - .github/workflows/repo-sync.yml
   schedule:
@@ -198,6 +204,7 @@ jobs:
             echo "Policy: rules/flow.json at $tag"
             git show "$tag:rules/flow.json" | jq . > "$RUNNER_TEMP/flow.json"
             git show "$tag:rules/main-only.json" 2>/dev/null | jq . > "$RUNNER_TEMP/main-only.json" || echo '{}' > "$RUNNER_TEMP/main-only.json"
+            git show "$tag:rules/repo-metadata.json" 2>/dev/null | jq . > "$RUNNER_TEMP/repo-metadata.json" || echo '{}' > "$RUNNER_TEMP/repo-metadata.json"
           else
             echo "Policy: rules/flow.json and rules/main-only.json at $GITHUB_REF_NAME"
             jq . rules/flow.json > "$RUNNER_TEMP/flow.json"
@@ -206,6 +213,7 @@ jobs:
             else
               echo '{}' > "$RUNNER_TEMP/main-only.json"
             fi
+            jq . rules/repo-metadata.json > "$RUNNER_TEMP/repo-metadata.json"
           fi
 
       - name: Plan and apply
@@ -234,6 +242,7 @@ jobs:
           extra_checks = json.load(open(f"{RUNNER_TEMP}/extra-checks.json"))
           main_only = json.load(open(f"{RUNNER_TEMP}/main-only.json"))
           main_only_repos = set(json.load(open(f"{RUNNER_TEMP}/main-only-repos.json")))
+          metadata = json.load(open(f"{RUNNER_TEMP}/repo-metadata.json"))
           all_methods = {m for ms in repo_settings["allowed_merge_methods"].values() for m in ms}
 
           # Which shared workflow, if called anywhere in a branch's
@@ -285,6 +294,78 @@ jobs:
                       return None
                   raise RuntimeError(proc.stderr.strip() or f"gh api {path} failed")
               return json.loads(proc.stdout) if proc.stdout.strip() else None
+
+          def about(repo):
+              """The About metadata and custom properties wanted for a repo, or None."""
+              meta = (metadata.get("repos") or {}).get(repo)
+              if not meta:
+                  return None
+              product = metadata["products"][meta["product"]]
+              topics = ["lumina-w", product["topic"], metadata["kinds"][meta["kind"]],
+                        *meta.get("stack", []), *meta.get("topics", [])]
+              return {
+                  "description": f"{product['name']} {meta['component']}: {meta['summary']}",
+                  "homepage": meta.get("website"),
+                  "topics": list(dict.fromkeys(topics)),
+                  "properties": {
+                      "product": meta["product"],
+                      "kind": meta["kind"],
+                      "flow": "main-only" if repo in main_only_repos else "dev-stg-main",
+                      "lifecycle": meta.get("lifecycle", "active"),
+                  },
+              }
+
+          def sync_metadata(repo):
+              """Plan or apply a repo's About metadata; returns the summary row."""
+              wanted = about(repo)
+              if wanted is None:
+                  if not metadata:
+                      return {"repo": repo, "branch": "(metadata)", "action": "skipped (policy has no rules/repo-metadata.json)", "detail": ""}
+                  errors.append(f"{repo}: no entry in rules/repo-metadata.json")
+                  return {"repo": repo, "branch": "(metadata)", "action": "error: no entry in rules/repo-metadata.json", "detail": ""}
+              patch = {"description": wanted["description"]}
+              notes = []
+              if wanted["homepage"]:
+                  patch["homepage"] = wanted["homepage"]
+              else:
+                  notes.append("website pending")
+              action = "dry-run" if DRY_RUN else "applied"
+              try:
+                  if DRY_RUN:
+                      live = gh_api(f"repos/{ORG}/{repo}") or {}
+                      diffs = [f"{k}: {live.get(k)!r} (want {v!r})" for k, v in patch.items() if (live.get(k) or None) != v]
+                      if sorted(live.get("topics") or []) != sorted(wanted["topics"]):
+                          diffs.append(f"topics: {live.get('topics')} (want {wanted['topics']})")
+                      if not (gh_api(f"repos/{ORG}/{repo}/private-vulnerability-reporting") or {}).get("enabled"):
+                          diffs.append("private vulnerability reporting: off (want on)")
+                      if diffs:
+                          drift.append((repo, "(metadata)", diffs))
+                  else:
+                      gh_api(f"repos/{ORG}/{repo}", method="PATCH", input_json=patch)
+                      gh_api(f"repos/{ORG}/{repo}/topics", method="PUT", input_json={"names": wanted["topics"]})
+                      gh_api(f"repos/{ORG}/{repo}/private-vulnerability-reporting", method="PUT")
+              except RuntimeError as e:
+                  errors.append(f"{repo}: metadata: {e}")
+                  action = f"error: {e}"
+              # The custom properties need the organization schema and the
+              # App's permission, both set by the owner; until then a failure
+              # is a note, not an error.
+              try:
+                  if DRY_RUN:
+                      live_props = {p["property_name"]: p["value"] for p in (gh_api(f"repos/{ORG}/{repo}/properties/values") or [])}
+                      differ = [f"{k}: {live_props.get(k)!r} (want {v!r})" for k, v in wanted["properties"].items() if live_props.get(k) != v]
+                      if differ:
+                          notes.append("custom properties differ: " + "; ".join(differ))
+                  else:
+                      gh_api(f"repos/{ORG}/{repo}/properties/values", method="PATCH", input_json={
+                          "properties": [{"property_name": k, "value": v} for k, v in wanted["properties"].items()],
+                      })
+              except RuntimeError as e:
+                  notes.append(f"custom properties skipped: {e}")
+              detail = f"description: {wanted['description']} | website: {wanted['homepage'] or '(pending)'} | topics: {', '.join(wanted['topics'])}"
+              if notes:
+                  detail += " | " + "; ".join(notes)
+              return {"repo": repo, "branch": "(metadata)", "action": action, "detail": detail}
 
           def flag(value):
               return bool((value or {}).get("enabled", False))
@@ -438,6 +519,7 @@ jobs:
                       errors.append(f"{repo}: repo settings: {e}")
                       action = f"error: {e}"
               rows.append({"repo": repo, "branch": "(repo settings)", "action": action, "detail": json.dumps(repo_patch)})
+              rows.append(sync_metadata(repo))
 
               for branch, cfg, required_checks, baseline in branch_plan:
                   try:
