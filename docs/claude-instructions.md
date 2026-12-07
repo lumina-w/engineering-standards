@@ -43,6 +43,12 @@ The em-dash (U+2014) is banned **everywhere**: chat replies, code, comments, UI 
 - **Questions always go at the end of the message, never in the middle.** Structure every reply as two separate blocks: first one complete block with all the information, then one block with all the questions. Never interleave them.
 - **Never repeat** a question or a piece of information within the same message or across consecutive messages. Say each thing once.
 
+## Times and dates
+
+- Every time or date you give me is in Colombia time (`America/Bogota`, UTC-5, no daylight saving), with the zone written next to it: `14:30 (hora Colombia)` in chat, `14:30 COT` in English text. This covers chat replies, issue and PR comments, reports and summaries.
+- Convert what tools return in UTC (GitHub API timestamps, `gh run list`, CI logs, server logs) before showing it to me. Never hand me a bare UTC time.
+- UTC stays only where a machine reads it: cron expressions, code, logs and stored timestamps. A cron schedule shown to me carries its Colombia equivalent (`0 10 * * *` = 05:00 COT).
+
 ## Code comments
 
 Only comment when it explains something the code does not say by itself. No comments that restate the next line.

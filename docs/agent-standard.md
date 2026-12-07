@@ -51,6 +51,12 @@ make an agent stricter, never looser: it cannot lift a rule of this file.
 - Never use the em-dash (U+2014), anywhere. Use a comma, colon, period or
   parentheses.
 - Comment only what the code does not say by itself.
+- A time or date written for people (issue and PR comments, PR bodies,
+  reports, docs) is in Colombia time (`America/Bogota`, UTC-5) with the zone
+  next to it, for example `05:00 COT`. Convert UTC values from tools and logs
+  before writing them. UTC stays only where a machine reads it: cron
+  expressions, code, logs and stored timestamps; a cron schedule in prose
+  carries its Colombia equivalent.
 - Never write a parent-relative path: imports go through the `@/` alias and
   links start at the repository root
   ([Path Standard](/docs/engineering-standard/path-standard.md)).
