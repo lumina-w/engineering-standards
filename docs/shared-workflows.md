@@ -362,7 +362,9 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    owner's review on `.github/workflows/`, auto-merge waits for that review
    even though `lumina-w-release` is its bypass app: GitHub honours the
    bypass only when the app merges the PR itself. `merge-release-upgrades.yml`
-   does that every 20 minutes: it merges each non-breaking upgrade PR of
+   does that: `release.yml` dispatches it right after each release with
+   `wait-minutes: 45` (a pass every 2 minutes while a PR waits for checks),
+   and a 20-minute schedule backs it up: it merges each non-breaking upgrade PR of
    `lumina-w-release[bot]` once every check is green, after updating a branch
    that is behind, and skips any PR whose diff is more than those changes:
    refs changing version, copies equal to the tag's source, a `renovate.json`
@@ -373,8 +375,9 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    subsection, it adds that text as the `vX.Y.Z` section of the repo's single
    open issue `Adopt engineering-standards` (label `dev-ft-ready`, created if
    missing), and folds any other open adoption issue, including the older
-   per-release ones, into it before closing them. A repo never carries more
-   than one adoption issue. The dev agent
+   per-release ones, into it before closing them. Every release folds stray
+   adoption issues, even one without `### Adoption`, so a repo never carries
+   more than one. The dev agent
    of `lumina-w/agents` applies the new features as they fit the repo, in a
    PR to its base branch. A repo without the agent caller (`claude.yml`)
    keeps the issue for a person.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.1 (2026-12-07)
+
+- `release.yml` dispatches `merge-release-upgrades.yml` right after each release with the new `wait-minutes` input (45): it passes over the repos every 2 minutes while an upgrade PR still waits for its checks. The 20-minute schedule stays as a fallback; GitHub ran it twice in 24 hours on 2026-12-07, so the v1.11.0 upgrade PRs sat green and unmerged.
+- Every release folds stray adoption issues into the single `Adopt engineering-standards` issue, not only a release with `### Adoption` (v1.11.0 had none, so the per-release issues stayed open).
+- `docs/agent-standard.md` and `docs/claude-git-flow.md` are Prettier-clean, and CI checks it: their verbatim copies failed `format:check` in w-ui and mikairo-ui, which run Prettier over every Markdown file.
+- `scripts/docs_toc.py` (and its copy in `shared-docs-check.yml`) keeps the blank line Prettier puts on each side of the table of contents, so both tools accept the same file.
+
 ## 1.11.0 (2026-12-07)
 
 Closes the refinement of the standards flow: source and versioning, release, propagation, adoption, copies, instruction sync, enforcement and identities.

@@ -8,7 +8,11 @@
 # auto-merge armed by the app still waits for the review (luminaw-os-back#131
 # and luminaw-os-front#87, 2026-12-06).
 #
-# Every 20 minutes, for every repo in .github/repo-sync.config.yml, it looks at
+# release.yml dispatches it right after each release with wait-minutes 45, so
+# it keeps passing every 2 minutes while the upgrade PRs run their checks; the
+# 20-minute schedule is only a fallback (GitHub drops scheduled runs under
+# load: on 2026-12-07 it ran twice in 24 hours). Each pass, for every repo in
+# .github/repo-sync.config.yml, it looks at
 # the open PRs opened by lumina-w-release[bot] that it generated itself: the
 # `chore/engineering-standards-v*` upgrades, and the
 # `chore/sync-global-instructions` PR in wavival-coding-config (the owner's
@@ -43,6 +47,10 @@ on:
         description: Comma-separated repos to limit the run to. Empty is every repo in .github/repo-sync.config.yml
         type: string
         default: ''
+      wait-minutes:
+        description: Keep passing over the repos every 2 minutes, for up to this long, while a PR still waits for its checks. release.yml dispatches it with 45 right after each release
+        type: number
+        default: 0
       dry-run:
         description: Report what would be merged without writing anything
         type: boolean
@@ -58,7 +66,7 @@ concurrency:
 jobs:
   merge:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -107,6 +115,7 @@ jobs:
           REPOS: ${{ inputs.repos }}
           PERSONAL_GH_TOKEN: ${{ steps.personal-token.outputs.token }}
           DRY_RUN: ${{ inputs.dry-run }}
+          WAIT_MINUTES: ${{ inputs.wait-minutes || 0 }}
           OWNER: ${{ github.repository_owner }}
           SOURCE: ${{ github.repository }}
         run: |
@@ -308,18 +317,30 @@ jobs:
               return rows
 
 
+          def pending(rows):
+              """Whether a later pass could still change something."""
+              return not rows or any(r["action"].startswith(("wait", "update")) for r in rows)
+
+
           if __name__ == "__main__":
+              import time
               repos = repo_list(open(".github/repo-sync.config.yml").read(), os.environ["REPOS"])
               dry_run = os.environ["DRY_RUN"] == "true"
-              rows, failures = [], []
-              for repo in repos:
-                  if full_name(repo, os.environ["OWNER"]) == os.environ["SOURCE"]:
-                      continue
-                  try:
-                      rows += merge_upgrades(repo, os.environ["OWNER"], dry_run)
-                  except Exception as error:  # one repo failing must not stop the others
-                      failures.append(repo)
-                      print(f"::error::{repo}: {error}")
+              # The App token lives one hour: the passes stop well before it expires.
+              deadline = time.monotonic() + min(float(os.environ.get("WAIT_MINUTES") or 0), 45) * 60
+              while True:
+                  rows, failures = [], []
+                  for repo in repos:
+                      if full_name(repo, os.environ["OWNER"]) == os.environ["SOURCE"]:
+                          continue
+                      try:
+                          rows += merge_upgrades(repo, os.environ["OWNER"], dry_run)
+                      except Exception as error:  # one repo failing must not stop the others
+                          failures.append(repo)
+                          print(f"::error::{repo}: {error}")
+                  if dry_run or not pending(rows) or time.monotonic() + 120 > deadline:
+                      break
+                  time.sleep(120)
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
                   summary.write(f"## Release upgrade PRs{' (dry run)' if dry_run else ''}\n\n")
                   summary.write("| Repo | PR | Action |\n|---|---|---|\n")

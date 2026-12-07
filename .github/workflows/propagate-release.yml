@@ -343,6 +343,12 @@ jobs:
               return found
 
 
+          def needs_folding(open_adoptions):
+              """More than one open adoption issue, or any per-release one."""
+              return (len(open_adoptions) > 1
+                      or any(i["title"] != ADOPTION_TITLE for i in open_adoptions))
+
+
           def adoption_body(source, sections, base, agent):
               """One issue per repo carries every pending adoption, oldest release first."""
               ordered = sorted(sections, key=lambda t: version(t) or (0, 0, 0))
@@ -472,15 +478,18 @@ jobs:
                       subprocess.run(["gh", "pr", "merge", pr["html_url"], "--merge", "--auto"],
                                      capture_output=True, text=True, env=token_env(full))
 
-              if adoption:
-                  issues = gh(f"repos/{full}/issues?state=open&per_page=100", check=False) or []
-                  open_adoptions = [i for i in issues if "pull_request" not in i
-                                    and i["title"].startswith(ADOPTION_TITLE)]
+              issues = gh(f"repos/{full}/issues?state=open&per_page=100", check=False) or []
+              open_adoptions = [i for i in issues if "pull_request" not in i
+                                and i["title"].startswith(ADOPTION_TITLE)]
+              # Every release folds stray adoption issues (older per-release ones
+              # included) into the single one, even without its own `### Adoption`.
+              if adoption or needs_folding(open_adoptions):
                   rolling = next((i for i in open_adoptions if i["title"] == ADOPTION_TITLE), None)
                   sections = {}
                   for issue in open_adoptions:
                       sections.update(adoption_sections(issue["title"], issue.get("body") or ""))
-                  sections[tag] = adoption
+                  if adoption:
+                      sections[tag] = adoption
                   agent = any(e["name"] == "claude.yml" for e in files)
                   body = adoption_body(source, sections, base, agent)
                   if not gh(f"repos/{full}/labels/dev-ft-ready", check=False):
@@ -489,9 +498,10 @@ jobs:
                           "description": "Triggers the dev agent"})
                   if rolling:
                       gh(f"repos/{full}/issues/{rolling['number']}", "-X", "PATCH", data={"body": body})
+                  if rolling and adoption:
                       gh(f"repos/{full}/issues/{rolling['number']}/comments", "-X", "POST", data={
                           "body": f"[{tag}](https://github.com/{source}/releases/tag/{tag}) adds adoption steps: see the `{tag}` section above."})
-                  else:
+                  elif not rolling:
                       rolling = gh(f"repos/{full}/issues", "-X", "POST", data={
                           "title": ADOPTION_TITLE, "body": body, "labels": ["dev-ft-ready"]})
                   for issue in open_adoptions:

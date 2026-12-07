@@ -150,7 +150,11 @@ jobs:
               """
               if START in lines and END in lines and lines.index(START) < lines.index(END):
                   start, end = lines.index(START), lines.index(END)
-                  return lines[:start + 1] + table + lines[end:]
+                  # Prettier pads the list with a blank line on each side; keep that
+                  # padding when the file has it, so both tools agree on the file.
+                  padded = lines[start + 1:start + 2] == [''] and lines[end - 1:end] == ['']
+                  pad = [''] if padded and table else []
+                  return lines[:start + 1] + pad + table + pad + lines[end:]
               level2 = [(i, plain(text).strip()) for i, level, text in headings(lines) if level == 2]
               block = [f'## {TITLE}', '', START, *table, END, '']
               for n, (i, text) in enumerate(level2):
