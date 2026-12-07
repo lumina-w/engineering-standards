@@ -192,37 +192,35 @@ when the change touches those paths.
 
 ## Releasing
 
-This repository releases itself. When `Standards verification` passes on a
-push to `main` and `package.json` carries a version with no tag yet,
-`release.yml` tags that commit `vX.Y.Z`, creates the GitHub release and
-dispatches `repo-sync.yml` from the new tag with `dry_run: false`, so the
-released `rules/flow.json` and `rules/main-only.json` reach every managed
-repo. Since 0.30.1 it only dispatches repo-sync when the release changes
-`rules/flow.json`, `rules/main-only.json`, `.github/repo-sync.config.yml` or
-`repo-sync.yml` since the previous tag, so docs-only releases do not spend the
-repo-sync App's hourly API quota; a manual dispatch of `release.yml` always
-applies. Then it dispatches `propagate-release.yml`, which opens the upgrade PR in
-every repo that calls these workflows and, when the release asks for it, the
-adoption issue for the dev agent ([Shared
-workflows](docs/shared-workflows.md#release-propagation-propagate-releaseyml)).
-A merge that does not bump the version releases nothing. The
-[release standard](docs/release-standard.md#main-only-repositories) still
-plans to compute the version from the PR titles; until then the version is
-bumped by hand in the PR.
+Every merged PR is a release, published automatically. Nothing about the
+version is done by hand.
 
-Each release is an immutable git tag `vX.Y.Z` on a merge commit of `main`,
-with the same version in `package.json` and `package-lock.json`. The private package is consumed from immutable Git tags, not an npm registry.
-The first tag is `v0.2.0`; `0.1.0` was never tagged.
-
-| Kind of change | Examples | Version |
+| Step | Who | What happens |
 |---|---|---|
-| Fix that accepts and rejects the same messages and pushes | A bug in a hook, a message wording, docs that ship in the package | patch (`0.2.0` -> `0.2.1`) |
-| Rule or feature that only accepts more | A new scope or type, a relaxed length check, a new option in `setup.sh` | minor (`0.2.0` -> `0.3.0`) |
-| Rule that rejects something that used to pass | A removed scope, a stricter check | minor while the version is `0.x`, major from `1.0.0`; it needs a matching PR in each consumer |
+| 1. Write the change | You | Changelog entries go under `## Unreleased` at the top of `CHANGELOG.md` |
+| 2. Open the PR | `version.yml` | Computes the version from the PR title and the latest tag, writes it to `package.json`, `package-lock.json` and the changelog heading, and commits it to the branch as `lumina-w-release`. It runs again when the title changes or `main` moves |
+| 3. Merge | `release.yml` | Tags `vX.Y.Z`, creates the GitHub release and, when the policy changed, applies repo-sync |
+| 4. Propagate | `propagate-release.yml` | Opens one upgrade PR per consumer: workflow refs, the verbatim copies, the Renovate preset pinned in `renovate.json` (created when missing), `STANDARDS_REF` of the dev container and the removal of `.github/dependabot.yml`. `merge-release-upgrades.yml` merges it when green unless it is breaking. A release with `### Adoption` adds its section to the repo's single `Adopt engineering-standards` issue |
+| 5. Package | Renovate | Upgrades `github:lumina-w/engineering-standards#vX.Y.Z` in `package.json` (only the two OS repos use the package) |
 
-- Bump the version in the same PR as the change:
-  `npm version X.Y.Z --no-git-tag-version` updates both files, and move the
-  changelog's entries under a `## X.Y.Z (date)` heading.
+| PR title | Version |
+|---|---|
+| `<type>(<scope>)!: ...`, or a `BREAKING CHANGE:` footer line in the PR body | major (`1.9.1` -> `2.0.0`) |
+| `feat(...)` | minor (`1.9.1` -> `1.10.0`) |
+| Any other type (`fix`, `docs`, `ci`, `chore`, ...) | patch (`1.9.1` -> `1.9.2`) |
+
+- One PR per part of the standards being refined. Every change of that part
+  goes into it, and it merges once, when the part is done: one release and
+  one round of upgrade PRs in the consumers, not one per change.
+- After `version.yml` commits, pull the branch before pushing again.
+- A breaking change (one that rejects what used to pass, or that callers
+  must adapt to) is a major version: mark the PR title with `!`.
+- Run it locally: `python3 scripts/next_version.py --title "<PR title>"`.
+- Each release is an immutable git tag `vX.Y.Z` on a merge commit of `main`.
+  Tags are never moved or deleted; to roll back, consumers install the
+  previous tag. The package is consumed from Git tags, not an npm registry.
+- If `release.yml` failed, re-run it with
+  `gh workflow run release.yml -f tag=vX.Y.Z`.
 - When a change under `runners/` (the shared `listener.sh`, `image-runner/`
   or `build-runner/`) must be installed on the build
   host, add a `### Build host` subsection to the version's changelog section
@@ -237,17 +235,6 @@ The first tag is `v0.2.0`; `0.1.0` was never tagged.
   instructions an agent can follow. A change that breaks callers says
   `BREAKING` in its entry, which keeps its upgrade PRs from merging on their
   own.
-- After the merge, nothing is manual: `release.yml` validates the version
-  (matching `package.json` and `package-lock.json`, ancestry, a successful CI
-  run on `main`), tags, releases and applies repo-sync. If it failed, re-run
-  it with `gh workflow run release.yml -f tag=vX.Y.Z`.
-- Tags are never moved or deleted. To roll back, consumers install the
-  previous tag.
-- Package consumers (the git hooks) depend on
-  `github:lumina-w/engineering-standards#vX.Y.Z`, and their
-  `package-lock.json` pins the tag's commit; the propagation does not touch
-  them. A release reaches a package consumer only when it runs `npm install --save-dev github:lumina-w/engineering-standards#vX.Y.Z`
-  and commits both files, and then each developer re-runs `setup.sh`.
 - A change that can block commits or pushes that used to pass needs a
   matching PR in each consumer, so the consumer's own commits and branches
   keep passing after the update.

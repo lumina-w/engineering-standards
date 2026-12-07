@@ -119,8 +119,8 @@ From [Container dependencies standard](engineering-standard/container-dependenci
 - [ ] Labeling an issue `dev-ft-ready` starts the dev agent, which opens a PR
   into `dev` from a correctly named branch.
 - [ ] Labeling `testing-qa-ready` starts the QA agent.
-- [ ] An `### Adoption` release opens the `Adopt engineering-standards vX.Y.Z`
-  issue and the dev agent picks it up.
+- [ ] An `### Adoption` release adds its section to the single
+  `Adopt engineering-standards` issue and the dev agent picks it up.
 
 ### 9. Release propagation
 

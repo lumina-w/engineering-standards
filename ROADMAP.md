@@ -8,26 +8,12 @@ here.
 ## Contents
 
 <!-- toc -->
-- [Release propagation beyond workflows](#release-propagation-beyond-workflows)
 - [Automatic release of the flow repositories](#automatic-release-of-the-flow-repositories)
 - [Authenticated DAST](#authenticated-dast)
 - [Making this repository private](#making-this-repository-private)
 - [This repository and the documentation standard](#this-repository-and-the-documentation-standard)
 - [Checks the documentation standard still lacks](#checks-the-documentation-standard-still-lacks)
 <!-- tocstop -->
-
-## Release propagation beyond workflows
-
-`propagate-release.yml` upgrades only the `uses:` references in a consumer's
-`.github/workflows/`. A release does not yet reach:
-
-- the package pin, `github:lumina-w/engineering-standards#vX.Y.Z` in
-  `package.json` and its lockfile;
-- `STANDARDS_REF` in `.devcontainer/install-standards.sh`;
-- the copied texts, `.claude/shared-git-flow.md` and
-  `.agents/agent-standard.md`.
-
-Until it does, a release that changes them carries an `### Adoption` item.
 
 ## Automatic release of the flow repositories
 
