@@ -1533,6 +1533,116 @@ print(json.dumps(json.load(open('{repo.parent / 'prs.json'}'))[number]))
         self.assertNotIn('${{ github.event', text)
 
 
+class ReleaseImageTagsTests(unittest.TestCase):
+    """shared-release-image-tags.yml: version tags on the staging digests."""
+
+    workflow = ROOT / '.github/workflows/shared-release-image-tags.yml'
+
+    def step(self, name):
+        doc = yaml.safe_load(self.workflow.read_text())
+        return next(s for s in doc['jobs']['tag']['steps'] if s.get('name') == name)
+
+    def git(self, repo, *args):
+        env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@t')
+        return subprocess.run(['git', *args], cwd=repo, check=True, capture_output=True, text=True, env=env).stdout.strip()
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.repo = self.tmp / 'repo'
+        self.repo.mkdir()
+        self.git(self.repo, 'init', '-q', '-b', 'stg')
+        self.git(self.repo, 'commit', '-q', '--allow-empty', '-m', 'one')
+        self.git(self.repo, 'tag', 'v1.3.0-rc.1')
+        self.git(self.repo, 'commit', '-q', '--allow-empty', '-m', 'two')
+        self.sha2 = self.git(self.repo, 'rev-parse', 'HEAD')
+        self.git(self.repo, 'tag', 'v1.3.0-rc.2')
+        self.git(self.repo, 'commit', '-q', '--allow-empty', '-m', 'merge on main')
+        self.git(self.repo, 'tag', 'v1.3.0')
+        bin_dir = self.tmp / 'bin'
+        bin_dir.mkdir()
+        # Stub docker: inspect answers from registry.json, create records.
+        (bin_dir / 'docker').write_text(f"""#!/usr/bin/env python3
+import json, sys
+registry = json.load(open('{self.tmp / 'registry.json'}'))
+args = sys.argv[1:]
+if args[:3] == ['buildx', 'imagetools', 'inspect']:
+    ref = args[3]
+    if ref not in registry:
+        sys.exit(1)
+    print(json.dumps({{'digest': registry[ref]}}))
+elif args[:3] == ['buildx', 'imagetools', 'create']:
+    open('{self.tmp / 'created'}', 'a').write(' '.join(args[3:]) + '\\n')
+""")
+        (bin_dir / 'docker').chmod(0o755)
+        (bin_dir / 'sleep').write_text('#!/bin/sh\nexit 0\n')
+        (bin_dir / 'sleep').chmod(0o755)
+        self.path = f'{bin_dir}:{os.environ["PATH"]}'
+
+    def run_step(self, name, env):
+        out = self.tmp / 'out'
+        out.write_text('')
+        full = dict(os.environ, PATH=self.path, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(self.tmp / 'summary'),
+                    GITHUB_REPOSITORY='lumina-w/Repo', **env)
+        run = subprocess.run(['bash', '-c', self.step(name)['run']], cwd=self.repo, env=full, capture_output=True, text=True)
+        return run, dict(line.split('=', 1) for line in out.read_text().splitlines() if '=' in line)
+
+    def test_release_finds_the_last_prerelease_commit(self):
+        run, out = self.run_step('Find the staging commit', {'TAG': 'v1.3.0'})
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((out['kind'], out['sha']), ('release', self.sha2))
+        run, out = self.run_step('Find the staging commit', {'TAG': 'v1.3.0-rc.2'})
+        self.assertEqual((out['kind'], out['sha']), ('prerelease', self.sha2))
+        run, _ = self.run_step('Find the staging commit', {'TAG': 'v2.0.0'})
+        self.assertNotEqual(run.returncode, 0)
+        run, _ = self.run_step('Find the staging commit', {'TAG': 'main'})
+        self.assertNotEqual(run.returncode, 0)
+
+    def tag(self, registry, kind='release', tag='v1.3.0', images=''):
+        (self.tmp / 'registry.json').write_text(json.dumps(registry))
+        return self.run_step('Add the version tag to each image', {
+            'TAG': tag, 'IMAGES': images, 'PREFIX': 'stg', 'SHA': self.sha2, 'KIND': kind, 'WAIT_MINUTES': '0'})
+
+    def test_tags_the_staging_digest(self):
+        run, out = self.tag({f'ghcr.io/lumina-w/repo:stg-{self.sha2}': 'sha256:aaa'})
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((self.tmp / 'created').read_text(), '--tag ghcr.io/lumina-w/repo:v1.3.0 ghcr.io/lumina-w/repo@sha256:aaa\n')
+        self.assertEqual(out['tagged'], 'ghcr.io/lumina-w/repo:v1.3.0')
+
+    def test_several_images_and_an_existing_same_tag(self):
+        registry = {f'ghcr.io/lumina-w/a:stg-{self.sha2}': 'sha256:a', f'ghcr.io/lumina-w/b:stg-{self.sha2}': 'sha256:b',
+                    'ghcr.io/lumina-w/b:v1.3.0': 'sha256:b'}
+        run, out = self.tag(registry, images='ghcr.io/lumina-w/a\n  ghcr.io/lumina-w/b  \n')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((self.tmp / 'created').read_text(), '--tag ghcr.io/lumina-w/a:v1.3.0 ghcr.io/lumina-w/a@sha256:a\n')
+        self.assertEqual(out['tagged'], 'ghcr.io/lumina-w/a:v1.3.0 ghcr.io/lumina-w/b:v1.3.0')
+
+    def test_never_moves_a_version_tag(self):
+        run, _ = self.tag({f'ghcr.io/lumina-w/repo:stg-{self.sha2}': 'sha256:new', 'ghcr.io/lumina-w/repo:v1.3.0': 'sha256:old'})
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('never moved', run.stdout)
+        self.assertFalse((self.tmp / 'created').exists())
+
+    def test_missing_staging_image_fails(self):
+        run, _ = self.tag({})
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('does not exist', run.stdout)
+        run, _ = self.tag({}, kind='prerelease', tag='v1.3.0-rc.2')
+        self.assertNotEqual(run.returncode, 0)
+
+    def test_rejects_tagged_image_names(self):
+        run, _ = self.tag({}, images='ghcr.io/lumina-w/repo:latest')
+        self.assertIn('without a tag or digest', run.stdout)
+        run, _ = self.tag({}, images='docker.io/x/y')
+        self.assertNotEqual(run.returncode, 0)
+
+    def test_permissions(self):
+        doc = yaml.safe_load(self.workflow.read_text())
+        self.assertEqual(doc['permissions'], {})
+        self.assertEqual(doc['jobs']['tag']['permissions'], {'contents': 'read', 'packages': 'write'})
+        self.assertNotIn('${{ inputs', ''.join(s.get('run', '') for s in doc['jobs']['tag']['steps']))
+
+
 class SchedulerTests(unittest.TestCase):
     """schedulers/dispatch stands in for GitHub's schedule."""
 

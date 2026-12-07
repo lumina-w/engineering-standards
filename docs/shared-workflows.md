@@ -28,6 +28,7 @@ repo (see [Repo sync](#repo-sync)).
   - [`automerge-main.yml`](#automerge-mainyml)
   - [`shared-release-main-only.yml`](#shared-release-main-onlyyml)
   - [`shared-release-flow.yml`](#shared-release-flowyml)
+  - [`shared-release-image-tags.yml`](#shared-release-image-tagsyml)
   - [`shared-update-behind-prs.yml`](#shared-update-behind-prsyml)
   - [`delete-merged-branches.yml`](#delete-merged-branchesyml)
   - [Release propagation (`propagate-release.yml`)](#release-propagation-propagate-releaseyml)
@@ -64,6 +65,7 @@ repo (see [Repo sync](#repo-sync)).
 | `automerge-dev.yml` | Arms merge-commit auto-merge on every non-draft PR into `dev` (not forks, not dependency bots). |
 | `automerge-main.yml` | Arms merge-commit auto-merge on every ready PR into `main` of a main-only repo (no `dev` branch), not forks, not dependency bots; refuses to arm in a flow repo or when `main` has no required checks. |
 | `shared-release-flow.yml` | Releases a `dev -> stg -> main` repo: on each push to `stg` a pre-release `vX.Y.Z-rc.N` computed from the titles of the PRs merged into `dev`, on each push to `main` the release `vX.Y.Z` of the last pre-release, then the `chore(release)` PR into `dev`. |
+| `shared-release-image-tags.yml` | Gives a release's version tag to the images staging ran: `vX.Y.Z-rc.N` to the `stg` images of that commit, `vX.Y.Z` to the same digests on `main`, without rebuilding. |
 | `shared-release-main-only.yml` | Releases a main-only repo on every push to `main`: computes the next version from the titles of the PRs merged since the last `vX.Y.Z` tag, creates the tag and the GitHub release, and optionally moves the major tag. |
 | `shared-update-behind-prs.yml` | Updates every open PR that is behind its base after each push to it, and a PR when it is opened, as `lumina-w-automerge`; skips drafts, forks and `no-auto-update`. |
 | `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. |
@@ -196,6 +198,7 @@ takes the image runner through `runner-label`.
 | `shared-lighthouse.yml` | none | | |
 | `shared-release.yml` | none | | Uses the workflow token (`contents: write`) to create the tag and the release |
 | `shared-release-flow.yml` | `RELEASE_APP_PRIVATE_KEY` | yes | Key of the `lumina-w-release` App, which opens the `chore(release)` PR into `dev` so its checks run. The tag and the release use the workflow token (`contents: write`) |
+| `shared-release-image-tags.yml` | none | | Uses the workflow token (`packages: write`) to add tags in GHCR |
 | `shared-release-main-only.yml` | `RELEASE_APP_PRIVATE_KEY` | yes (since 1.0.0) | Key of the `lumina-w-release` App (client id in the organization variable `RELEASE_APP_CLIENT_ID`), which creates the tag and the release, so tag workflows run, and opens the `chore(release)` PR |
 | `repo-sync.yml` | `REPO_SYNC_APP_PRIVATE_KEY` | yes | Key of the `lumina-w-repo-sync` App (client id in the organization variable `REPO_SYNC_APP_CLIENT_ID`), which reads and writes branch protection and repo settings on every managed repo with its own API quota |
 
@@ -300,6 +303,17 @@ jobs:
     uses: lumina-w/engineering-standards/.github/workflows/shared-release-flow.yml@vX.Y.Z
     secrets:
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  # Only in a repository that publishes images with shared-cd-docker-publish.yml.
+  images:
+    needs: release
+    if: needs.release.outputs.tag != ''
+    permissions:
+      contents: read
+      packages: write
+    uses: lumina-w/engineering-standards/.github/workflows/shared-release-image-tags.yml@vX.Y.Z
+    with:
+      tag: ${{ needs.release.outputs.tag }}
 ```
 
 On a push to `stg` it lists the PRs merged into `dev` that the pushed commit
@@ -318,8 +332,33 @@ Inputs: `dry-run` (`false`), `runner-label` (`''`), `changelog-file`
 (`'CHANGELOG.md'`, empty skips), `version-file` (`'package.json'`, empty
 skips). Outputs: `tag`, `release-pr`.
 
-Not covered yet: tagging the `stg` image `vX.Y.Z-rc.N` and adding `vX.Y.Z`
-to the same digest, which the release standard asks of the CD workflows.
+The images get their version tags from
+[`shared-release-image-tags.yml`](#shared-release-image-tagsyml), the second
+job of the caller.
+
+### `shared-release-image-tags.yml`
+
+Implements point 5 of "Automatic release" in the
+[release standard](release-standard.md). Called after
+`shared-release-flow.yml` with its `tag` output, it tags the images the `stg`
+CD pushed as `<image>:<stg-tag-prefix>-<sha>`:
+
+- for `vX.Y.Z-rc.N`, the images of the `stg` commit that pre-release is on.
+  The CD build of the same push may still be running, so it waits up to
+  `wait-minutes` for them;
+- for `vX.Y.Z`, the images of the commit of the last `vX.Y.Z-rc.N`, so
+  production gets exactly the digest staging ran. Nothing is rebuilt.
+
+`docker buildx imagetools create` adds the tag to the existing manifest. A
+version tag that already points at another digest is never moved: the run
+fails. The caller job grants `contents: read` and `packages: write`. Inputs:
+`tag` (required), `images` (one GHCR image per line, `''` is the repository
+image), `stg-tag-prefix` (`'stg'`), `wait-minutes` (`30`), `runner-label`
+(`''`). Output: `tagged`.
+
+A production deploy that should run the released digest reads it from
+`<image>:vX.Y.Z`; the `main-<sha>` image the `main` CD builds stays for
+repositories that have not moved their deploy to the version tag.
 
 ### `shared-update-behind-prs.yml`
 
