@@ -9,6 +9,22 @@
   documentation sites, internal tools, and the shared workflows in
   `lumina-w/engineering-standards` (in `lumina-w/agents` until 2026-12-05)
 
+## Contents
+
+<!-- toc -->
+- [Principle](#principle)
+- [Rules](#rules)
+  - [1. One Dockerfile, layered by how often things change](#1-one-dockerfile-layered-by-how-often-things-change)
+  - [2. Locked, reproducible installs](#2-locked-reproducible-installs)
+  - [3. A hardened runtime image](#3-a-hardened-runtime-image)
+  - [4. Nothing installs at start](#4-nothing-installs-at-start)
+  - [5. Local development](#5-local-development)
+  - [6. CI](#6-ci)
+  - [7. Sites deployed on Vercel and libraries](#7-sites-deployed-on-vercel-and-libraries)
+- [Verification](#verification)
+- [Adoption](#adoption)
+<!-- tocstop -->
+
 ## Principle
 
 Dependencies are installed once, when the image is built, from a lockfile.

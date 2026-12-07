@@ -2,6 +2,16 @@
 
 Instructions for any AI coding agent working in this repository.
 
+## Contents
+
+<!-- toc -->
+- [Mandatory standard](#mandatory-standard)
+- [Project](#project)
+- [Commands](#commands)
+- [Architecture](#architecture)
+- [Constraints](#constraints)
+<!-- tocstop -->
+
 ## Mandatory standard
 
 Before any change, read `.agents/agent-standard.md` and follow it. It is the

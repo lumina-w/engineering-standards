@@ -25,6 +25,30 @@ there; `check-instructions.sh` in that repo fails while the two differ.
 
 Default rules for every repo. A project's own `CLAUDE.md` always takes precedence over this file.
 
+## Contents
+
+<!-- toc -->
+- [Language](#language)
+- [Never use em-dashes](#never-use-em-dashes)
+- [Response style](#response-style)
+- [Times and dates](#times-and-dates)
+- [Code comments](#code-comments)
+- [Git: one branch per task](#git-one-branch-per-task)
+- [Git: dev/stg/main flow (repos that use it)](#git-devstgmain-flow-repos-that-use-it)
+- [Git: main-only repos](#git-main-only-repos)
+  - [Issue labels](#issue-labels)
+  - [Issue templates (`.github/ISSUE_TEMPLATE/`)](#issue-templates-githubissue_template)
+- [Git: check for collisions before every commit](#git-check-for-collisions-before-every-commit)
+- [Git: check for collisions before every push](#git-check-for-collisions-before-every-push)
+- [Git: push and PR automatically, merge per repo kind](#git-push-and-pr-automatically-merge-per-repo-kind)
+- [Git: merged branches and worktrees are deleted (mandatory)](#git-merged-branches-and-worktrees-are-deleted-mandatory)
+- [Git: commit messages](#git-commit-messages)
+- [Pull requests](#pull-requests)
+- [Testing](#testing)
+- [Documentation](#documentation)
+- [Per-project CLAUDE.md](#per-project-claudemd)
+<!-- tocstop -->
+
 ## Language
 
 - Reply to me in chat in Spanish.

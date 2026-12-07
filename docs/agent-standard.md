@@ -13,6 +13,25 @@ user-level config and are not part of this standard. The owner's personal
 config is in [`claude-instructions.md`](claude-instructions.md); where it is
 stricter than this file, it applies to the owner's sessions only.
 
+## Contents
+
+<!-- toc -->
+- [How a repository carries it](#how-a-repository-carries-it)
+- [Language and writing](#language-and-writing)
+- [Before the first change](#before-the-first-change)
+- [Develop inside the container](#develop-inside-the-container)
+- [Commits](#commits)
+- [Verification before commit and push](#verification-before-commit-and-push)
+- [Collisions](#collisions)
+- [Pull requests](#pull-requests)
+- [Merging](#merging)
+- [Cleanup](#cleanup)
+- [Documentation](#documentation)
+- [Asking for confirmation](#asking-for-confirmation)
+- [How it is enforced](#how-it-is-enforced)
+- [Setting up a collaborator's machine](#setting-up-a-collaborators-machine)
+<!-- tocstop -->
+
 ## How a repository carries it
 
 Every product repository has, committed:
@@ -183,7 +202,9 @@ models, endpoints, routes, environment variables, commands, CI or the app
 structure, the agent fixes what the change made false in `AGENTS.md`,
 `CLAUDE.md`, the README and `.env.example`, in the same PR, and nothing else.
 A repo without `AGENTS.md` gets one, from the template, before real work
-starts.
+starts. After adding or renaming a heading in a Markdown file, the agent
+regenerates its table of contents with `docs_toc.py --fix`
+([Documentation Standard](/docs/engineering-standard/documentation-standard.md)).
 
 ## Asking for confirmation
 

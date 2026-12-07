@@ -8,6 +8,25 @@ from `lumina-w/agents` on 2026-12-05) implements it, and each product repo calls
 Last updated: 2026-12-05. Releases are automatic: nobody picks a version or runs
 a workflow by hand.
 
+## Contents
+
+<!-- toc -->
+- [Scope](#scope)
+- [Tag and release](#tag-and-release)
+- [Version format](#version-format)
+- [Choosing the next version](#choosing-the-next-version)
+- [Automatic release](#automatic-release)
+  - [First release](#first-release)
+  - [Main-only repositories](#main-only-repositories)
+  - [Hotfix](#hotfix)
+  - [Rollback](#rollback)
+- [Changelog](#changelog)
+- [Version file](#version-file)
+- [What the workflow enforces](#what-the-workflow-enforces)
+- [Permissions and security](#permissions-and-security)
+- [Adoption](#adoption)
+<!-- tocstop -->
+
 ## Scope
 
 - **Applies to** every product repository listed in

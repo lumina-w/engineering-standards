@@ -5,6 +5,15 @@ never by climbing out of the current directory. A path that starts with two
 dots and a slash breaks as soon as a file moves, hides where it points, and
 reads differently from every file. <!-- allow-parent-path -->
 
+## Contents
+
+<!-- toc -->
+- [The rule](#the-rule)
+- [The `@/` alias](#the--alias)
+- [Exceptions](#exceptions)
+- [Enforcement](#enforcement)
+<!-- tocstop -->
+
 ## The rule
 
 | Where | Write | Never |

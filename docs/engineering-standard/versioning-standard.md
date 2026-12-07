@@ -14,6 +14,15 @@ choosing the next version, the changelog and the `Release` workflow) are in
 the [release standard](/docs/release-standard.md), which applies to every
 repository in this scope.
 
+## Contents
+
+<!-- toc -->
+- [Products: deployable repositories](#products-deployable-repositories)
+- [APIs](#apis)
+- [Libraries](#libraries)
+- [Everything else that is versioned](#everything-else-that-is-versioned)
+<!-- tocstop -->
+
 ## Products: deployable repositories
 
 Backends, frontends, pages and documentation sites.

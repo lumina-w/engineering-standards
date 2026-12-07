@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 (2026-12-07)
+
+- New `docs/engineering-standard/documentation-standard.md`, for every repository including this one: every tracked Markdown file with two or more `##` sections carries a `## Contents` table right after its introduction, listing its `##` and `###` headings, generated between `<!-- toc -->` and `<!-- tocstop -->` and never written by hand. `CHANGELOG.md` is exempt.
+- New `scripts/docs_toc.py` (Python standard library only) writes the tables with `--fix` and checks them without it; it ships in the package (`scripts/` added to `files`).
+- New `shared-docs-check.yml` runs the check on every tracked Markdown file and fails with the files to fix; it embeds `scripts/docs_toc.py`, and a test fails when the two differ. This repo's `ci.yml` calls it.
+- Every Markdown file of this repository with two or more sections has its table, `docs/agent-standard.md` and `docs/claude-instructions.md` included, so the copies in the consumers and in `wavival-coding-config` get it too. The agent standard tells agents to regenerate the table after changing a heading.
+
+### Adoption
+
+1. Add a `docs` job calling `shared-docs-check.yml` to the repo's PR checks (pass `exclude` for generated or vendored Markdown) and make it required. Copy the caller from `docs/shared-workflows.md`, "`shared-docs-check.yml`".
+2. Run `python3 <engineering-standards>/scripts/docs_toc.py --fix` from the repository root (`node_modules/@lumina-w/dev-standards` or `.lumina/engineering-standards`, as installed) and commit the tables it writes.
+3. Recopy `.agents/agent-standard.md` from this release.
+
 ## 1.1.0 (2026-12-07)
 
 - Times and dates for people are in Colombia time. `docs/claude-instructions.md` gets a "Times and dates" section: every time given to the owner (chat, issue and PR comments, reports) is in `America/Bogota` (UTC-5) with the zone written next to it, UTC values from tools and logs are converted first, and UTC stays only in cron expressions, code, logs and stored timestamps. `docs/agent-standard.md`, "Language and writing", makes the same rule a team rule for anything written for people in a repository. Agents reported times in UTC, which the owner had to convert by hand.

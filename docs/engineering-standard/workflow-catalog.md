@@ -18,6 +18,14 @@ whether it already meets the standards it serves.
 | legacy | Exists and still works, but a standard replaces it; kept until the replacement is released |
 | planned | Required by a standard and not built yet |
 
+## Contents
+
+<!-- toc -->
+- [Shared workflows](#shared-workflows)
+- [Workflows of this repository](#workflows-of-this-repository)
+- [Workflows outside this repository](#workflows-outside-this-repository)
+<!-- tocstop -->
+
 ## Shared workflows
 
 | Workflow | Purpose | Status |
@@ -38,6 +46,7 @@ whether it already meets the standards it serves.
 | `shared-gitleaks.yml` | Secret scanning | released |
 | `shared-security-audit-node.yml`, `shared-security-audit-python.yml` | Dependency audits | released |
 | `shared-codeql.yml` | Code analysis | released |
+| `shared-docs-check.yml` | Fails when a Markdown file with two or more `##` sections has no generated table of contents or an outdated one ([Documentation Standard](documentation-standard.md)) | released: called by this repo's `ci.yml` |
 | `shared-no-parent-paths.yml` | Fails on a parent-relative path in any tracked file, a relative import in JavaScript-family and stylesheet files and a relative Python import ([Path Standard](path-standard.md)) | released: called by this repo's `ci.yml` |
 | `shared-dast-zap.yml` | DAST with OWASP ZAP: passive baseline or active full scan, refuses an active scan without `non-production: true` ([Security Testing Standard](security-testing-standard.md)) | released: not yet called by any repo |
 | `shared-cd-docker-publish.yml` | Builds the `runtime` image with the layer cache, scans it with Trivy (fails on fixable `CRITICAL` and `HIGH`, exceptions in `.trivyignore` with an expiry), pushes it to GHCR and returns its digest | released |

@@ -39,6 +39,30 @@ adoption is that repository's own work and is not tracked here.
   registry; the repository is public (see
   [Access](#access-the-repo-is-public)).
 
+## Contents
+
+<!-- toc -->
+- [What it contains](#what-it-contains)
+- [The rules](#the-rules)
+  - [Commit messages (`commitlint/index.js` and `hooks/guard_commit_format.sh`)](#commit-messages-commitlintindexjs-and-hooksguard_commit_formatsh)
+  - [Branches (`hooks/`)](#branches-hooks)
+- [Architecture](#architecture)
+- [Rules data files](#rules-data-files)
+  - [`rules/commit-format.env`](#rulescommit-formatenv)
+  - [`rules/environments.json`](#rulesenvironmentsjson)
+  - [`rules/flow.json`](#rulesflowjson)
+  - [`rules/main-only.json`](#rulesmain-onlyjson)
+  - [Earlier governance model](#earlier-governance-model)
+- [Access: the repo is public](#access-the-repo-is-public)
+- [Installing it in a product repo](#installing-it-in-a-product-repo)
+  - [Repos without a root `package.json` (devcontainer install)](#repos-without-a-root-packagejson-devcontainer-install)
+  - [Updating a repo to a newer version](#updating-a-repo-to-a-newer-version)
+- [Shared CLAUDE.md text](#shared-claudemd-text)
+- [Relationship with `lumina-w/agents`](#relationship-with-lumina-wagents)
+- [Replaced global hooks](#replaced-global-hooks)
+- [Contributing](#contributing)
+<!-- tocstop -->
+
 ## What it contains
 
 | Path | What it is |
@@ -56,6 +80,7 @@ adoption is that repository's own work and is not tracked here.
 | `templates/agents/` | `AGENTS.md` and `CLAUDE.md` templates for product repos: `AGENTS.md` points every agent to `.agents/agent-standard.md` and holds the repo's own commands; `CLAUDE.md` imports both and the shared git flow. |
 | `docs/claude-git-flow.md` | Canonical text of the `CLAUDE.md` "Shared git flow" section, prose for a human or an agent, not machine-readable. See [Shared CLAUDE.md text](#shared-claudemd-text). |
 | `docs/engineering-standard/path-standard.md` | The path rule every repo follows, this one included: imports through the `@/` alias, Markdown links from the repository root, never a parent-relative path; enforced by `shared-no-parent-paths.yml` and the ESLint configs. |
+| `docs/engineering-standard/documentation-standard.md` | How Markdown is written in every repo, this one included: every Markdown file with two or more `##` sections carries a generated `## Contents` table (`CHANGELOG.md` exempt), written by `scripts/docs_toc.py --fix` and checked by `shared-docs-check.yml`. |
 | `docs/adoption-checklist.md` | What to test in a repository to call it adopted: the end-to-end flows per area (agent text, enforcement layers, paths, PR flow, promotion, delivery, containers, agents, propagation, environment, runners). Prose, not machine-readable. |
 | `docs/release-standard.md` | Canonical release standard of the product repos: automatic releases computed from the PR titles that reach each branch (`vX.Y.Z-rc.N` on `stg`, `vX.Y.Z` on `main`), tag and version format, the generated changelog and the workflow checks. Implemented by a reusable release workflow in this repo's `.github/workflows/`; repos that have not adopted it keep the manual `shared-release.yml@v4`. Prose, not machine-readable. |
 | `docs/runner-standard.md` | Canonical GitHub Actions runner standard: organization-level runner groups per product, build and deploy runner rules, public versus private repos, naming, registration and the adoption state. Applied through the `runner-label` input of the `lumina-w/agents` workflows. Prose, not machine-readable. |

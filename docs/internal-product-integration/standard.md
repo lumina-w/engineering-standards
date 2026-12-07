@@ -20,6 +20,54 @@ RFC 2119. Requirement IDs are stable: they are referenced by the compliance
 checklist and by the contract test kit, and are never reused for a different
 requirement.
 
+## Contents
+
+<!-- toc -->
+- [1. Scope](#1-scope)
+- [2. Principles](#2-principles)
+- [3. Versioning](#3-versioning)
+  - [3.1 This standard](#31-this-standard)
+  - [3.2 The contract](#32-the-contract)
+- [4. Interface requirements](#4-interface-requirements)
+  - [4.1 Mandatory for every producer](#41-mandatory-for-every-producer)
+  - [4.2 Optional](#42-optional)
+  - [4.3 Reduced profile (blog and lead store)](#43-reduced-profile-blog-and-lead-store)
+- [5. Mandatory security requirements](#5-mandatory-security-requirements)
+  - [5.1 Service authentication](#51-service-authentication)
+  - [5.2 Authorization](#52-authorization)
+  - [5.3 Network isolation](#53-network-isolation)
+  - [5.4 Abuse protection](#54-abuse-protection)
+  - [5.5 Audit, environments and secrets](#55-audit-environments-and-secrets)
+  - [5.6 Recommended](#56-recommended)
+- [6. Data requirements](#6-data-requirements)
+  - [6.1 Vocabulary](#61-vocabulary)
+  - [6.2 Subscription status](#62-subscription-status)
+  - [6.3 Payment status](#63-payment-status)
+  - [6.4 Event types](#64-event-types)
+  - [6.5 Authorized data](#65-authorized-data)
+  - [6.6 Data rules](#66-data-rules)
+- [7. Data dictionary](#7-data-dictionary)
+- [8. Scopes](#8-scopes)
+- [9. Synchronization](#9-synchronization)
+- [10. Consumer requirements (Lúmina OS storage and security)](#10-consumer-requirements-lúmina-os-storage-and-security)
+- [11. Derived indicators](#11-derived-indicators)
+- [12. Compliance](#12-compliance)
+- [13. Adoption](#13-adoption)
+- [14. Reference architecture](#14-reference-architecture)
+- [15. Operations](#15-operations)
+  - [15.1 Observability](#151-observability)
+  - [15.2 Error handling](#152-error-handling)
+  - [15.3 Credential compromise procedure](#153-credential-compromise-procedure)
+- [16. Events and webhooks](#16-events-and-webhooks)
+- [17. Testing requirements](#17-testing-requirements)
+- [18. Acceptance criteria](#18-acceptance-criteria)
+- [19. Onboarding a new product](#19-onboarding-a-new-product)
+- [20. Maintenance and evolution](#20-maintenance-and-evolution)
+  - [20.1 Changes to this standard or the contract](#201-changes-to-this-standard-or-the-contract)
+  - [20.2 Deprecation](#202-deprecation)
+- [Change history](#change-history)
+<!-- tocstop -->
+
 ## 1. Scope
 
 - **Producers:** every Lúmina W product that has users or customers. Today:

@@ -8,6 +8,18 @@
   [`rules/environments.json`](/rules/environments.json) that exposes an
   HTTP API.
 
+## Contents
+
+<!-- toc -->
+- [1. Purpose and scope](#1-purpose-and-scope)
+- [2. The contract](#2-the-contract)
+- [3. Where the reference is served](#3-where-the-reference-is-served)
+- [4. Who can read it](#4-who-can-read-it)
+- [5. Django services](#5-django-services)
+- [6. Next.js applications](#6-nextjs-applications)
+- [7. Adoption](#7-adoption)
+<!-- tocstop -->
+
 ## 1. Purpose and scope
 
 Every Lúmina W backend publishes a machine-readable OpenAPI reference and a

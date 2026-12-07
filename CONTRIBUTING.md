@@ -7,6 +7,16 @@ This package decides the git rules of every product repo that installs it, so
 a change here is a change to how those repos commit, push and merge. Read the
 README first, in particular the architecture and the adoption status.
 
+## Contents
+
+<!-- toc -->
+- [Workflow](#workflow)
+- [Where each rule lives](#where-each-rule-lives)
+- [Verifying a change](#verifying-a-change)
+- [Releasing](#releasing)
+- [Access](#access)
+<!-- tocstop -->
+
 ## Workflow
 
 1. Branch from `main`: `<type>/<short-kebab-case-description>`.

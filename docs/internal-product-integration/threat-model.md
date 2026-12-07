@@ -7,6 +7,16 @@ and its 2026-12-05 amendment brought staging integrations back, isolated
 from production.
 Controls reference requirement IDs of `standard.md`.
 
+## Contents
+
+<!-- toc -->
+- [1. Assets](#1-assets)
+- [2. Trust boundaries and flows](#2-trust-boundaries-and-flows)
+- [3. Threats and controls](#3-threats-and-controls)
+- [4. Residual risks accepted](#4-residual-risks-accepted)
+- [5. Credential compromise procedure](#5-credential-compromise-procedure)
+<!-- tocstop -->
+
 ## 1. Assets
 
 | ID | Asset | Location | Sensitivity |

@@ -4,6 +4,16 @@ Normative part of LW-STD-IPI 1.2.0 (standard section 6.5). Decision: ADR-015.
 It states which data may move from a product to Lúmina OS, under which
 conditions, and how that data is governed once it is there.
 
+## Contents
+
+<!-- toc -->
+- [1. Purpose](#1-purpose)
+- [2. Classification](#2-classification)
+- [3. Rules](#3-rules)
+- [4. Retention](#4-retention)
+- [5. Legal requirements (Colombia)](#5-legal-requirements-colombia)
+<!-- tocstop -->
+
 ## 1. Purpose
 
 The only purpose of the integration is commercial analytics and account
