@@ -322,6 +322,8 @@ The personal repos stay in the owner's account:
 - `repo-sync.yml` copies the organization's shared Actions secrets and
   variables into them, since those never reach a repo outside the
   organization.
+- Their callers pass secrets by name, never with `secrets: inherit`, which
+  only works within one organization (see `docs/shared-workflows.md`).
 
 Every long-lived branch is always protected: `dev`, `stg` and `main` of a flow
 repo, `main` of a main-only repo. `main` of a main-only repo requires a pull
