@@ -138,14 +138,19 @@ production on a `0.x` version moves to `v1.0.0` with its next release on
 ### Main-only repositories
 
 `lumina-w/agents` and `lumina-w/engineering-standards` have no `dev` or
-`stg`. Every merge into `main` runs the same computation over the PR titles
-merged since the previous tag and, if a change is versionable, creates the tag
-`vX.Y.Z` and its release, then opens the `chore(release): vX.Y.Z` PR with the
-changelog and the version file, with auto-merge. There are no pre-releases.
-Nobody bumps a version in the PR that makes the change. Callers of the shared
-workflows in this repository pin the exact `vX.Y.Z` and Renovate proposes the
-upgrade; in `lumina-w/agents` the workflow also moves the major tag (`v4`)
-that the AI agent callers pin, the one tag that is allowed to move.
+`stg`. There are no pre-releases, and nobody picks a version by hand.
+
+- `lumina-w/agents`: every merge into `main` runs the same computation over
+  the PR titles merged since the previous tag and, if a change is versionable,
+  creates the tag `vX.Y.Z` and its release, then opens the
+  `chore(release): vX.Y.Z` PR with the changelog and the version file, with
+  auto-merge. The workflow also moves the major tag (`v4`) that the AI agent
+  callers pin, the one tag that is allowed to move.
+- `lumina-w/engineering-standards`: every merged PR is a release, `docs`
+  included, because its documents are what the consumers copy. Its version is
+  set inside the PR from the PR title (see "Releasing" in its
+  `CONTRIBUTING.md`) and `release.yml` tags it after the merge. One PR covers
+  one whole part of the standards, so one part means one release.
 
 ### Hotfix
 

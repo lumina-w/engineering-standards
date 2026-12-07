@@ -1,0 +1,65 @@
+# Sets the version of a pull request into main from its title, so nobody
+# bumps it by hand (CONTRIBUTING.md, "Releasing"): `!` or BREAKING CHANGE is
+# major, `feat` minor, anything else patch, counted from the latest release
+# tag. scripts/next_version.py writes package.json, package-lock.json and the
+# top CHANGELOG.md heading (`## Unreleased` becomes `## X.Y.Z (date)`), and
+# this job commits the result to the PR branch as the lumina-w-release App,
+# whose push starts CI again. It runs again when the title changes or main
+# moves (the branch must be up to date), so the number always follows the
+# latest tag. release.yml publishes that version after the merge.
+#
+# Skipped for fork PRs and for Renovate, whose dependency updates of this
+# repo's own tooling release nothing.
+
+name: Version from the PR title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'renovate[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Mint the lumina-w-release App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+      - name: Set the version and commit it
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet --tags origin
+          version=$(python3 scripts/next_version.py --write --title "$TITLE" --body "$BODY")
+          if git diff --quiet; then
+            echo "Version $version already set."
+          else
+            git config user.name 'lumina-w-release[bot]'
+            git config user.email 'lumina-w-release[bot]@users.noreply.github.com'
+            git commit --quiet -am "chore(release): set version $version"
+            git push --quiet origin "HEAD:${GITHUB_HEAD_REF}"
+            echo "Version set to $version."
+          fi
+          python3 scripts/next_version.py --title "$TITLE" --body "$BODY"

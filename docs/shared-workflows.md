@@ -1184,8 +1184,8 @@ steps:
 ## Versioning
 
 These workflows ship with the package: a change to one of them is a change
-to this repo, bumps the version in the same PR and is tagged after the
-merge, exactly as "Releasing" in `CONTRIBUTING.md` describes. A workflow
+to this repo, versioned from its PR title and tagged after the merge, exactly
+as "Releasing" in `CONTRIBUTING.md` describes. A workflow
 change that a caller must adapt to (a new required input or secret, a
 renamed or removed input, a check name that changes) is a breaking change:
 say so in the changelog and open the matching PR in each caller.

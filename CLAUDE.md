@@ -75,7 +75,9 @@ verification steps. Read both before changing a rule.
   scope mandatory, 72 characters max (a trailing ` (#<number>)` from a squash
   merge does not count). Check a message with
   `bash hooks/guard_commit_format.sh <file>`.
-- Branch from `main`, one PR per task, never push to `main`.
+- Branch from `main`, never push to `main`. One PR per part of the
+  standards being refined: every change of that part accumulates in it and
+  it merges once, so a part is one release and one round of upgrade PRs.
 - Branch rules go in `hooks/` only. `claude-hooks/` calls them and translates
   the exit code; its only own rules are the working tree ones in
   `guard_branch_scoped_git.sh`. Adapters never emit `allow`; `deny` wins over
@@ -83,9 +85,10 @@ verification steps. Read both before changing a rule.
 - The type and scope lists, the header limit and the ` (#<number>)` suffix
   pattern exist twice, in `commitlint/index.js` and in
   `hooks/guard_commit_format.sh`. Change both or neither.
-- A change bumps the version in the same PR; `release.yml` tags and releases
-  it after the merge and applies repo-sync (see "Releasing" in
-  `CONTRIBUTING.md`).
+- Never bump the version by hand: write changelog entries under
+  `## Unreleased`; `version.yml` sets the version from the PR title and
+  commits it to the branch (pull before pushing again). `release.yml` tags and
+  releases it after the merge (see "Releasing" in `CONTRIBUTING.md`).
 - `setup.sh` must stay idempotent and must not replace hooks it did not
   create.
 - Scripts target bash and must keep working standalone. Layer 2 needs `jq`.

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **Source and versioning** (part 2 of the standards refinement).
+  - The version is no longer bumped by hand: the new `version.yml` sets it in each PR into `main` from the PR title (`!` or `BREAKING CHANGE` major, `feat` minor, anything else patch) with `scripts/next_version.py`, and commits it as `lumina-w-release`. Changelog entries go under `## Unreleased`.
+  - One PR per part of the standards: every change of a part accumulates in it and merges once, so each part is one release and one round of upgrade PRs.
+  - `propagate-release.yml` also refreshes the verbatim copies in its upgrade PR: `.agents/agent-standard.md` (created when missing) and `.claude/shared-git-flow.md` (where it exists).
+  - Renovate preset: the `engineering-standards` package and the preset's own tag are upgraded in one grouped PR, as soon as released; its workflow refs stay with `propagate-release.yml` (which the code owner review lets through). `templates/renovate/renovate.json` pins the preset to a tag.
+  - CONTRIBUTING "Releasing", the release standard and `CLAUDE.md` describe the new flow; the outdated "minor while 0.x" table is gone.
+
+### Adoption
+
+1. In `renovate.json`, pin the preset to this release: `github>lumina-w/engineering-standards//configs/renovate/default.json#<this release tag>`. Renovate keeps it current afterwards.
+
 ## 1.10.0 (2026-12-07)
 
 - **Personal account repos**: `.github/repo-sync.config.yml` gets `personal_repos`, flow repos that stay in the owner's personal account (`wavival/wavival.dev`, `wavival/nullbreach`). `repo-sync.yml`, `propagate-release.yml` and `merge-release-upgrades.yml` cover them with tokens minted for the Apps' installation on that account. Organization-only features are left out for them: push allowlist, review bypass for apps, custom properties and the managed About.
