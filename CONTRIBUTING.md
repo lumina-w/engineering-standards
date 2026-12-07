@@ -205,7 +205,7 @@ version is done by hand.
 
 | PR title | Version |
 |---|---|
-| `<type>(<scope>)!: ...`, or `BREAKING CHANGE` in the PR body | major (`1.9.1` -> `2.0.0`) |
+| `<type>(<scope>)!: ...`, or a `BREAKING CHANGE:` footer line in the PR body | major (`1.9.1` -> `2.0.0`) |
 | `feat(...)` | minor (`1.9.1` -> `1.10.0`) |
 | Any other type (`fix`, `docs`, `ci`, `chore`, ...) | patch (`1.9.1` -> `1.9.2`) |
 

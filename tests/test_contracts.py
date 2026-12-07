@@ -209,7 +209,9 @@ class StandardsTests(unittest.TestCase):
             run = lambda title, *extra: subprocess.run([sys.executable, str(script), '--title', title, *extra],
                                                        cwd=work, capture_output=True, text=True)
             cases = (('fix(ci): a', '', '1.10.1'), ('docs(docs): a', '', '1.10.1'), ('feat(config): a', '', '1.11.0'),
-                     ('feat(config)!: a', '', '2.0.0'), ('fix(ci): a', 'BREAKING CHANGE: x', '2.0.0'))
+                     ('feat(config)!: a', '', '2.0.0'), ('fix(ci): a', 'BREAKING CHANGE: x', '2.0.0'),
+                     ('fix(ci): a', 'intro\nBREAKING-CHANGE: x', '2.0.0'),
+                     ('feat(ci): a', 'explains `!` / `BREAKING CHANGE` major', '1.11.0'))
             for title, body, expected in cases:
                 with self.subTest(title=title, body=body):
                     reset('## Unreleased')

@@ -4,7 +4,8 @@
 The version follows the PR title (Conventional Commits) against the latest
 release tag vX.Y.Z:
 
-- `<type>(<scope>)!: ...`, or `BREAKING CHANGE` in the PR body: major;
+- `<type>(<scope>)!: ...`, or a `BREAKING CHANGE:` footer line in the PR
+  body: major;
 - `feat`: minor;
 - any other type: patch.
 
@@ -28,6 +29,9 @@ import sys
 from pathlib import Path
 
 TITLE = re.compile(r'^(?P<type>[a-z]+)(\([^)]*\))?(?P<bang>!)?: ')
+# A Conventional Commits footer, at the start of a line; prose that only
+# mentions the words does not count.
+BREAKING = re.compile(r'^BREAKING[ -]CHANGE: ', re.M)
 STABLE = re.compile(r'^v(\d+)\.(\d+)\.(\d+)$')
 SECTION = re.compile(r'^## (Unreleased|\d+\.\d+\.\d+)( \(\d{4}-\d{2}-\d{2}\))?[ \t]*$', re.M)
 
@@ -43,7 +47,7 @@ def next_version(title, body, current):
     if not match:
         raise SystemExit(f'PR title is not a Conventional Commit: {title!r}')
     major, minor, patch = current
-    if match.group('bang') or 'BREAKING CHANGE' in body:
+    if match.group('bang') or BREAKING.search(body):
         return (major + 1, 0, 0)
     if match.group('type') == 'feat':
         return (major, minor + 1, 0)
