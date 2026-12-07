@@ -479,6 +479,12 @@ owner's personal account, written `owner/name` (`wavival/wavival.dev`,
   `dry_run` false to copy it.
 - `propagate-release.yml` and `merge-release-upgrades.yml` cover them too,
   with a `lumina-w-release` token minted for the same account.
+- Their callers pass every secret by name (`AUTOMERGE_APP_PRIVATE_KEY: ${{
+  secrets.AUTOMERGE_APP_PRIVATE_KEY }}`), never with `secrets: inherit`:
+  GitHub only inherits secrets into reusable workflows of the same
+  organization or enterprise, so an inherited secret arrives empty and a
+  required one fails the run with "Secret ... is required, but not provided
+  while calling" (wavival/nullbreach#81).
 
 `main_only_repos` in the same config file lists the repos with no `dev` or
 `stg` (`agents`, `engineering-standards`, `wavival-coding-config`, `w-ui`,
