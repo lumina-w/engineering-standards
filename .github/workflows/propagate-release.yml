@@ -9,7 +9,8 @@
 #    (.agents/agent-standard.md, created when missing, and
 #    .claude/shared-git-flow.md where it exists) from the tag, pins the Renovate
 #    preset in renovate.json to the tag (creating renovate.json from
-#    templates/renovate/ when missing), deletes .github/dependabot.yml (Renovate
+#    templates/renovate/ when missing), moves STANDARDS_REF in
+#    .devcontainer/install-standards.sh to the tag, deletes .github/dependabot.yml (Renovate
 #    replaces it), and opens the PR
 #    `ci(ci): use engineering-standards vX.Y.Z` on the branch
 #    `chore/engineering-standards-vX-Y-Z`. From 1.0.0 on it also adapts the
@@ -136,6 +137,9 @@ jobs:
           PRESET = re.compile(r'(?P<path>github>lumina-w/engineering-standards//configs/renovate/default\.json)'
                               r'(?:#(?P<ref>v\d+\.\d+\.\d+))?"')
           DEPENDABOT = ".github/dependabot.yml"
+          # The tag the dev container installs the git hooks from.
+          INSTALLER = ".devcontainer/install-standards.sh"
+          STANDARDS_REF = re.compile(r'(?P<path>STANDARDS_REF="\$\{STANDARDS_REF:-)(?P<ref>v\d+\.\d+\.\d+)\}"')
           COPIES = {
               ".agents/agent-standard.md": ("docs/agent-standard.md", True),
               ".claude/shared-git-flow.md": ("docs/claude-git-flow.md", False),
@@ -314,6 +318,15 @@ jobs:
               return PRESET.sub(repl, text)
 
 
+          def pin_standards_ref(text, tag):
+              """Moves the dev container's STANDARDS_REF default to `tag`, never back."""
+              def repl(match):
+                  if version(match.group("ref")) >= version(tag):
+                      return match.group(0)
+                  return f'{match.group("path")}{tag}}}"'
+              return STANDARDS_REF.sub(repl, text)
+
+
           ADOPTION_TITLE = "Adopt engineering-standards"
           SECTION = re.compile(r"<!-- adoption:(v\d+\.\d+\.\d+) -->\n(.*?)\n<!-- /adoption -->", re.S)
 
@@ -381,6 +394,11 @@ jobs:
                                            check=False))
                       if template:
                           changes["renovate.json"] = (pin_preset(template.replace("#vX.Y.Z", ""), tag), None)
+                  installer = gh(f"repos/{full}/contents/{INSTALLER}?ref={base}", check=False)
+                  if installer:
+                      bumped = pin_standards_ref(decode(installer), tag)
+                      if bumped != decode(installer):
+                          changes[INSTALLER] = (bumped, installer["sha"])
                   # Renovate replaces Dependabot: both open the same updates.
                   dependabot = gh(f"repos/{full}/contents/{DEPENDABOT}?ref={base}", check=False)
                   if dependabot:

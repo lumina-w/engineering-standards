@@ -200,7 +200,7 @@ version is done by hand.
 | 1. Write the change | You | Changelog entries go under `## Unreleased` at the top of `CHANGELOG.md` |
 | 2. Open the PR | `version.yml` | Computes the version from the PR title and the latest tag, writes it to `package.json`, `package-lock.json` and the changelog heading, and commits it to the branch as `lumina-w-release`. It runs again when the title changes or `main` moves |
 | 3. Merge | `release.yml` | Tags `vX.Y.Z`, creates the GitHub release and, when the policy changed, applies repo-sync |
-| 4. Propagate | `propagate-release.yml` | Opens one upgrade PR per consumer: workflow refs, the verbatim copies, the Renovate preset pinned in `renovate.json` (created when missing) and the removal of `.github/dependabot.yml`. `merge-release-upgrades.yml` merges it when green unless it is breaking. A release with `### Adoption` adds its section to the repo's single `Adopt engineering-standards` issue |
+| 4. Propagate | `propagate-release.yml` | Opens one upgrade PR per consumer: workflow refs, the verbatim copies, the Renovate preset pinned in `renovate.json` (created when missing), `STANDARDS_REF` of the dev container and the removal of `.github/dependabot.yml`. `merge-release-upgrades.yml` merges it when green unless it is breaking. A release with `### Adoption` adds its section to the repo's single `Adopt engineering-standards` issue |
 | 5. Package | Renovate | Upgrades `github:lumina-w/engineering-standards#vX.Y.Z` in `package.json` (only the two OS repos use the package) |
 
 | PR title | Version |

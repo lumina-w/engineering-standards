@@ -468,8 +468,8 @@ The script clones the pinned tag into `.lumina/engineering-standards`, inside
 the repository, and runs its `setup.sh --claude`, so the hook symlinks are
 relative and work both in the container and on the host. The `dev` image needs
 `git` and `bash`, and `jq` for the layer 2 registration. A developer without
-the dev container runs the same script by hand once per clone. The upgrade PRs
-of `propagate-release.yml` do not bump `STANDARDS_REF` yet ([`ROADMAP.md`](ROADMAP.md)).
+the dev container runs the same script by hand once per clone. The upgrade PR
+of each release moves `STANDARDS_REF` to the new tag.
 
 ### Updating a repo to a newer version
 

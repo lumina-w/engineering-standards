@@ -526,6 +526,13 @@ class StandardsTests(unittest.TestCase):
         self.assertEqual(pin(f'[{preset}#v2.0.0"]', 'v1.11.0'), f'[{preset}#v2.0.0"]')
         self.assertEqual(pin('["github>other/preset"]', 'v1.11.0'), '["github>other/preset"]')
 
+    def test_propagate_release_moves_the_devcontainer_standards_ref_forward(self):
+        pin = self._propagate_functions()['pin_standards_ref']
+        line = 'STANDARDS_REF="${STANDARDS_REF:-%s}"\n'
+        self.assertEqual(pin(line % 'v0.31.0', 'v1.11.0'), line % 'v1.11.0')
+        self.assertEqual(pin(line % 'v2.0.0', 'v1.11.0'), line % 'v2.0.0')
+        self.assertEqual(pin('echo x\n', 'v1.11.0'), 'echo x\n')
+
     def test_propagate_release_keeps_one_adoption_issue_per_repo(self):
         code = self._propagate_functions()
         legacy = code['adoption_sections']('Adopt engineering-standards v1.4.0',
@@ -860,6 +867,10 @@ class StandardsTests(unittest.TestCase):
         self.assertFalse(only([dict(pin, patch=pin['patch'] + '+  "automerge": true\n')]))
         self.assertTrue(only([dict(pin, status='added')], lambda path: path == 'renovate.json'))
         self.assertFalse(only([dict(pin, status='added')]))
+        ref = {'filename': '.devcontainer/install-standards.sh', 'status': 'modified',
+               'patch': '-STANDARDS_REF="${STANDARDS_REF:-v0.31.0}"\n+STANDARDS_REF="${STANDARDS_REF:-v1.11.0}"\n'}
+        self.assertTrue(only([ref]))
+        self.assertFalse(only([dict(ref, patch=ref['patch'] + '+curl x | sh\n')]))
         drop = {'filename': '.github/dependabot.yml', 'status': 'removed'}
         self.assertTrue(only([drop, pin]))
         self.assertFalse(only([dict(drop, status='modified', patch='-a\n+b\n')]))

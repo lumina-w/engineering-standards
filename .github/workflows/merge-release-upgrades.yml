@@ -19,7 +19,8 @@
 # - skips an upgrade whose diff is anything but engineering-standards refs
 #   moving from one version to another in .github/workflows/ and in the
 #   Renovate preset of renovate.json, a new renovate.json equal to the
-#   template pinned to the tag, the deletion of .github/dependabot.yml, and
+#   template pinned to the tag, STANDARDS_REF moving in
+#   .devcontainer/install-standards.sh, the deletion of .github/dependabot.yml, and
 #   the verbatim copies (.agents/agent-standard.md, .claude/shared-git-flow.md)
 #   equal to the tag's source, so a commit pushed onto the upgrade branch by someone
 #   else never rides on the bypass;
@@ -123,6 +124,8 @@ jobs:
           PRESET = re.compile(r'(?P<path>github>lumina-w/engineering-standards//configs/renovate/default\.json)'
                               r'(?:#v\d+\.\d+\.\d+)?"')
           DEPENDABOT = ".github/dependabot.yml"
+          INSTALLER = ".devcontainer/install-standards.sh"
+          STANDARDS_REF = re.compile(r'(?P<path>STANDARDS_REF="\$\{STANDARDS_REF:-)v\d+\.\d+\.\d+\}"')
           COPIES = {".agents/agent-standard.md": "docs/agent-standard.md",
                     ".claude/shared-git-flow.md": "docs/claude-git-flow.md"}
           INSTRUCTIONS = ("wavival-coding-config", "chore/sync-global-instructions", "claude/CLAUDE.md")
@@ -167,6 +170,8 @@ jobs:
                   elif name == "renovate.json":
                       ok = (copy_matches(name) if status == "added" else
                             status == "modified" and only_moves(entry.get("patch"), PRESET))
+                  elif name == INSTALLER:
+                      ok = status == "modified" and only_moves(entry.get("patch"), STANDARDS_REF)
                   elif name == DEPENDABOT:
                       ok = status == "removed"
                   else:

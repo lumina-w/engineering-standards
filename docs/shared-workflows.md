@@ -348,6 +348,7 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    | `.agents/agent-standard.md` | Recopied from the tag's `docs/agent-standard.md`; created when missing |
    | `.claude/shared-git-flow.md` | Recopied from the tag's `docs/claude-git-flow.md`, where it exists |
    | `renovate.json` | The Renovate preset pinned to the tag (forward only); created from `templates/renovate/` when missing |
+   | `.devcontainer/install-standards.sh` | `STANDARDS_REF` moved to the tag (forward only), where the file exists |
    | `.github/dependabot.yml` | Deleted: Renovate replaces it |
  When the
    upgrade reaches 1.0.0 or later it also adapts the `secrets:` of every job

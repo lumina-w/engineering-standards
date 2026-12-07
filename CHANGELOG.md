@@ -13,6 +13,7 @@ Closes the refinement of the standards flow: source and versioning, release, pro
   | `.agents/agent-standard.md` | Recopied from the tag; created when missing |
   | `.claude/shared-git-flow.md` | Recopied from the tag where it exists |
   | `renovate.json` | Renovate preset pinned to the tag (forward only); created from the template when missing, which makes the Renovate onboarding PRs unnecessary |
+  | `.devcontainer/install-standards.sh` | `STANDARDS_REF` moved to the tag (forward only) |
   | `.github/dependabot.yml` | Deleted: Renovate replaces it and both opened the same updates |
 
 - **Merging generated PRs.** `merge-release-upgrades.yml` accepts exactly those changes (each verified against the tag) and also merges the `chore/sync-global-instructions` PR of `wavival-coding-config` while it touches only `claude/CLAUDE.md`, since automerge leaves `lumina-w-release` PRs alone.
