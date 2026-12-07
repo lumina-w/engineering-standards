@@ -82,6 +82,14 @@
 # gitleaks, since dev-standards 0.5.0) actually loses it here, rather than
 # it lingering forever as "kept" from before that change.
 #
+# Personal repos: personal_repos in the config lists flow repos that stay in
+# the owner's personal account (owner/name). They get the same settings and
+# branch protection, minus what GitHub offers to organizations only (push
+# allowlist, review bypass for apps, custom properties; their About is not
+# managed either), through a second token minted for the App's installation
+# on that account. A later step copies the organization's shared Actions
+# secrets and variables into them, since those never reach a personal repo.
+#
 # dry_run defaults to true. A dry run never calls a write API: it only
 # prints, per repo and branch, the exact protection payload it would send,
 # or why a branch was skipped. Review that output before a real run, and
@@ -164,6 +172,25 @@ jobs:
           set -euo pipefail
           yq -o=json '.repos' .github/repo-sync.config.yml > "$RUNNER_TEMP/flow-repos.json"
           yq -o=json '.main_only_repos // []' .github/repo-sync.config.yml > "$RUNNER_TEMP/main-only-repos.json"
+          # personal_repos are flow repos outside the organization, owner/name.
+          yq -o=json '.personal_repos // []' .github/repo-sync.config.yml > "$RUNNER_TEMP/personal-repos.json"
+          malformed=$(jq -c '[.[] | select(test("^[^/]+/[^/]+$") | not)]' "$RUNNER_TEMP/personal-repos.json")
+          if [ "$(jq 'length' <<<"$malformed")" -gt 0 ]; then
+            echo "::error::personal_repos entries must be owner/name: $malformed"
+            exit 1
+          fi
+          owners=$(jq -c '[.[] | split("/")[0]] | unique' "$RUNNER_TEMP/personal-repos.json")
+          if [ "$(jq 'length' <<<"$owners")" -gt 1 ]; then
+            echo "::error::personal_repos must share one owner (one token is minted for it): $owners"
+            exit 1
+          fi
+          if [ "$(jq -r '.[0] // ""' <<<"$owners")" = "$GITHUB_REPOSITORY_OWNER" ]; then
+            echo "::error::personal_repos lists repos of $GITHUB_REPOSITORY_OWNER; put them under repos instead"
+            exit 1
+          fi
+          echo "personal_owner=$(jq -r '.[0] // ""' <<<"$owners")" >> "$GITHUB_OUTPUT"
+          jq -s 'add' "$RUNNER_TEMP/flow-repos.json" "$RUNNER_TEMP/personal-repos.json" > "$RUNNER_TEMP/flow-and-personal.json"
+          mv "$RUNNER_TEMP/flow-and-personal.json" "$RUNNER_TEMP/flow-repos.json"
           jq -s 'add' "$RUNNER_TEMP/flow-repos.json" "$RUNNER_TEMP/main-only-repos.json" > "$RUNNER_TEMP/all-repos.json"
           both=$(jq -c --slurpfile m "$RUNNER_TEMP/main-only-repos.json" '[.[] | select(. as $r | $m[0] | index($r))]' "$RUNNER_TEMP/flow-repos.json")
           if [ "$(jq 'length' <<<"$both")" -gt 0 ]; then
@@ -188,6 +215,18 @@ jobs:
             cp "$RUNNER_TEMP/all-repos.json" "$RUNNER_TEMP/target-repos.json"
           fi
           echo "Targets: $(jq -c . "$RUNNER_TEMP/target-repos.json")"
+
+      # The personal account has its own installation of the same App, so
+      # its repos need a token minted for that owner. Fails when the App is
+      # not installed there, instead of skipping those repos silently.
+      - name: Mint the repo-sync App token for the personal account
+        id: personal-app
+        if: steps.repos.outputs.personal_owner != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.REPO_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REPO_SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ steps.repos.outputs.personal_owner }}
 
       # The schedule runs from main, so it reads the policy from the latest
       # release tag instead: drift is measured against released policy only.
@@ -229,6 +268,7 @@ jobs:
         env:
           SCOPE: ${{ inputs.scope || 'all' }}
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          PERSONAL_GH_TOKEN: ${{ steps.personal-app.outputs.token }}
           # Writes only on a release tag push or a manual dispatch with
           # dry_run false; the schedule and pushes to main are dry runs.
           DRY_RUN: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)) && 'true' || 'false' }}
@@ -242,6 +282,24 @@ jobs:
           METADATA_ONLY = os.environ.get("SCOPE", "all") == "metadata"
           drift = []
           ORG = "lumina-w"
+          PERSONAL_TOKEN = os.environ.get("PERSONAL_GH_TOKEN", "")
+
+          def full(repo):
+              # personal_repos are written owner/name; the rest are in ORG.
+              return repo if "/" in repo else f"{ORG}/{repo}"
+
+          def is_personal(repo):
+              return "/" in repo
+
+          def env_for(path):
+              # A request for a repo outside ORG goes with the token of the
+              # App's installation on that personal account.
+              parts = path.split("/")
+              if len(parts) > 2 and parts[0] == "repos" and parts[1] != ORG:
+                  if not PERSONAL_TOKEN:
+                      raise RuntimeError(f"no personal account token for {path}")
+                  return {**os.environ, "GH_TOKEN": PERSONAL_TOKEN}
+              return None
 
           flow = json.load(open(f"{RUNNER_TEMP}/flow.json"))
           targets = json.load(open(f"{RUNNER_TEMP}/target-repos.json"))
@@ -307,13 +365,13 @@ jobs:
               print(f"API rate limit reached; waiting {pause} s for the reset", flush=True)
               time.sleep(pause)
 
-          def run_gh(cmd, data=None):
+          def run_gh(cmd, data=None, env=None):
               for _ in range(3):
                   api_stats["calls"] += 1
                   if data is None:
-                      proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                      proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env)
                   else:
-                      proc = subprocess.run(cmd, input=data, capture_output=True, text=True)
+                      proc = subprocess.run(cmd, input=data, capture_output=True, text=True, env=env)
                   if "rate limit exceeded" not in (proc.stderr + proc.stdout).lower():
                       return proc
                   wait_for_quota()
@@ -327,7 +385,7 @@ jobs:
               if input_json is not None:
                   cmd += ["--input", "-"]
                   data = json.dumps(input_json)
-              proc = run_gh(cmd, data)
+              proc = run_gh(cmd, data, env_for(path))
               if proc.returncode != 0:
                   if ok404 and "HTTP 404" in proc.stderr:
                       return None
@@ -344,7 +402,7 @@ jobs:
               cmd = ["gh", "api", "-i", path]
               if cached:
                   cmd += ["-H", f"If-None-Match: {cached['etag']}"]
-              proc = run_gh(cmd)
+              proc = run_gh(cmd, env=env_for(path))
               head, _, body = proc.stdout.replace("\r\n", "\n").partition("\n\n")
               status = head.split(" ", 2)[1] if head.startswith("HTTP/") else ""
               if status == "304" and cached:
@@ -389,6 +447,8 @@ jobs:
 
           def sync_metadata(repo):
               """Plan or apply a repo's About metadata; returns the summary row."""
+              if is_personal(repo):
+                  return {"repo": repo, "branch": "(metadata)", "action": "skipped (personal account: About and custom properties are not managed)", "detail": ""}
               wanted = about(repo)
               if wanted is None:
                   if not metadata:
@@ -404,18 +464,18 @@ jobs:
               action = "dry-run" if DRY_RUN else "applied"
               try:
                   if DRY_RUN:
-                      live = gh_api(f"repos/{ORG}/{repo}") or {}
+                      live = gh_api(f"repos/{full(repo)}") or {}
                       diffs = [f"{k}: {live.get(k)!r} (want {v!r})" for k, v in patch.items() if (live.get(k) or None) != v]
                       if sorted(live.get("topics") or []) != sorted(wanted["topics"]):
                           diffs.append(f"topics: {live.get('topics')} (want {wanted['topics']})")
-                      if not (gh_api(f"repos/{ORG}/{repo}/private-vulnerability-reporting") or {}).get("enabled"):
+                      if not (gh_api(f"repos/{full(repo)}/private-vulnerability-reporting") or {}).get("enabled"):
                           diffs.append("private vulnerability reporting: off (want on)")
                       if diffs:
                           drift.append((repo, "(metadata)", diffs))
                   else:
-                      gh_api(f"repos/{ORG}/{repo}", method="PATCH", input_json=patch)
-                      gh_api(f"repos/{ORG}/{repo}/topics", method="PUT", input_json={"names": wanted["topics"]})
-                      gh_api(f"repos/{ORG}/{repo}/private-vulnerability-reporting", method="PUT")
+                      gh_api(f"repos/{full(repo)}", method="PATCH", input_json=patch)
+                      gh_api(f"repos/{full(repo)}/topics", method="PUT", input_json={"names": wanted["topics"]})
+                      gh_api(f"repos/{full(repo)}/private-vulnerability-reporting", method="PUT")
               except RuntimeError as e:
                   errors.append(f"{repo}: metadata: {e}")
                   action = f"error: {e}"
@@ -424,12 +484,12 @@ jobs:
               # is a note, not an error.
               try:
                   if DRY_RUN:
-                      live_props = {p["property_name"]: p["value"] for p in (gh_api(f"repos/{ORG}/{repo}/properties/values") or [])}
+                      live_props = {p["property_name"]: p["value"] for p in (gh_api(f"repos/{full(repo)}/properties/values") or [])}
                       differ = [f"{k}: {live_props.get(k)!r} (want {v!r})" for k, v in wanted["properties"].items() if live_props.get(k) != v]
                       if differ:
                           notes.append("custom properties differ: " + "; ".join(differ))
                   else:
-                      gh_api(f"repos/{ORG}/{repo}/properties/values", method="PATCH", input_json={
+                      gh_api(f"repos/{full(repo)}/properties/values", method="PATCH", input_json={
                           "properties": [{"property_name": k, "value": v} for k, v in wanted["properties"].items()],
                       })
               except RuntimeError as e:
@@ -465,7 +525,7 @@ jobs:
               # CODEOWNERS gives .github/workflows/ to someone; GitHub reads the
               # first of these paths that exists.
               for path in CODEOWNERS_PATHS:
-                  blob = gh_api(f"repos/{ORG}/{repo}/contents/{path}?ref={branch}", ok404=True)
+                  blob = gh_api(f"repos/{full(repo)}/contents/{path}?ref={branch}", ok404=True)
                   if blob:
                       text = base64.b64decode(blob.get("content", "")).decode("utf-8", "replace")
                       return any(
@@ -520,7 +580,7 @@ jobs:
               return out
 
           def workflow_texts(repo, branch):
-              entries = gh_api(f"repos/{ORG}/{repo}/contents/.github/workflows?ref={branch}", ok404=True)
+              entries = gh_api(f"repos/{full(repo)}/contents/.github/workflows?ref={branch}", ok404=True)
               if not entries:
                   return []
               parts = []
@@ -534,7 +594,7 @@ jobs:
                       continue
                   # By blob sha: a file identical on dev, stg and main is
                   # read once.
-                  blob = gh_api(f"repos/{ORG}/{repo}/git/blobs/{entry['sha']}", ok404=True)
+                  blob = gh_api(f"repos/{full(repo)}/git/blobs/{entry['sha']}", ok404=True)
                   if blob and blob.get("content"):
                       parts.append(base64.b64decode(blob["content"]).decode("utf-8", "replace"))
               return parts
@@ -583,7 +643,7 @@ jobs:
               action = "dry-run" if DRY_RUN else "applied"
               if DRY_RUN:
                   try:
-                      live = gh_api(f"repos/{ORG}/{repo}") or {}
+                      live = gh_api(f"repos/{full(repo)}") or {}
                       diffs = [f"{k}: {live.get(k)} (want {v})" for k, v in repo_patch.items() if live.get(k) != v]
                       if diffs:
                           drift.append((repo, "(repo settings)", diffs))
@@ -591,7 +651,7 @@ jobs:
                       errors.append(f"{repo}: read repo settings: {e}")
               if not DRY_RUN:
                   try:
-                      gh_api(f"repos/{ORG}/{repo}", method="PATCH", input_json=repo_patch)
+                      gh_api(f"repos/{full(repo)}", method="PATCH", input_json=repo_patch)
                   except RuntimeError as e:
                       errors.append(f"{repo}: repo settings: {e}")
                       action = f"error: {e}"
@@ -637,7 +697,7 @@ jobs:
                   # produce, so a branch that stops requiring a managed check
                   # actually loses it, instead of it lingering as "kept".
                   try:
-                      current = gh_api(f"repos/{ORG}/{repo}/branches/{branch}/protection", ok404=True)
+                      current = gh_api(f"repos/{full(repo)}/branches/{branch}/protection", ok404=True)
                   except RuntimeError as e:
                       errors.append(f"{repo}@{branch}: read current protection: {e}")
                       rows.append({"repo": repo, "branch": branch, "action": f"error: {e}", "detail": ""})
@@ -676,10 +736,15 @@ jobs:
                           owned = False
                       if owned:
                           review_rule["require_code_owner_reviews"] = True
-                          review_rule["bypass_pull_request_allowances"] = {
-                              "users": [], "teams": [], "apps": sorted(cfg.get("pull_request_bypass_apps") or []),
-                          }
                           code_owners = "required"
+                          # Review bypass for apps is an organization feature:
+                          # in a personal repo the owner reviews those PRs.
+                          if is_personal(repo):
+                              code_owners += " (no app bypass: personal account)"
+                          else:
+                              review_rule["bypass_pull_request_allowances"] = {
+                                  "users": [], "teams": [], "apps": sorted(cfg.get("pull_request_bypass_apps") or []),
+                              }
                       else:
                           code_owners = "waiting for a CODEOWNERS that covers /.github/workflows/"
                   payload = {
@@ -692,7 +757,8 @@ jobs:
                           ((current or {}).get("enforce_admins") or {}).get("enabled", False),
                       ),
                       "required_pull_request_reviews": review_rule,
-                      "restrictions": push_restrictions(cfg),
+                      # The push allowlist is an organization feature too.
+                      "restrictions": None if is_personal(repo) else push_restrictions(cfg),
                       "allow_deletions": not cfg["restrict_deletion"],
                       "allow_force_pushes": not cfg["restrict_force_push"],
                   }
@@ -703,7 +769,7 @@ jobs:
                           drift.append((repo, branch, diffs))
                   if not DRY_RUN:
                       try:
-                          gh_api(f"repos/{ORG}/{repo}/branches/{branch}/protection", method="PUT", input_json=payload)
+                          gh_api(f"repos/{full(repo)}/branches/{branch}/protection", method="PUT", input_json=payload)
                       except RuntimeError as e:
                           errors.append(f"{repo}@{branch}: protection: {e}")
                           action = f"error: {e}"
@@ -752,6 +818,80 @@ jobs:
               print("Errors:\n" + "\n".join(errors), file=sys.stderr)
               sys.exit(1)
           PY
+
+      # GitHub shares organization secrets and variables only with the
+      # organization's own repos, and a personal account has no Actions
+      # secrets of its own, so the shared ones are copied into each personal
+      # repo. A workflow reads a secret only by its literal name, hence the
+      # fixed list below; add a name here when a shared workflow starts to
+      # need it. It writes on the same runs as the protection (release tag
+      # apply, manual dispatch with dry_run false, scope all): after rotating
+      # one in the organization, dispatch repo-sync to copy it. A dry run
+      # only lists what it would copy. A name this repo cannot see (empty)
+      # is reported and left alone, never written empty.
+      - name: Copy the shared secrets and variables to the personal repos
+        if: ${{ !cancelled() && steps.personal-app.outcome == 'success' && (inputs.scope || 'all') == 'all' }}
+        env:
+          GH_TOKEN: ${{ steps.personal-app.outputs.token }}
+          DRY_RUN: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)) && 'true' || 'false' }}
+          SECRET_AUTOMERGE_APP_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+          SECRET_RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          SECRET_STANDARDS_READ_APP_PRIVATE_KEY: ${{ secrets.STANDARDS_READ_APP_PRIVATE_KEY }}
+          SECRET_NPM_PACKAGES_TOKEN: ${{ secrets.NPM_PACKAGES_TOKEN }}
+          VAR_AUTOMERGE_APP_CLIENT_ID: ${{ vars.AUTOMERGE_APP_CLIENT_ID }}
+          VAR_RELEASE_APP_CLIENT_ID: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          VAR_STANDARDS_READ_APP_CLIENT_ID: ${{ vars.STANDARDS_READ_APP_CLIENT_ID }}
+          VAR_AGENT_TRUSTED_BOTS: ${{ vars.AGENT_TRUSTED_BOTS }}
+        run: |
+          set -euo pipefail
+          targets=$(jq -r '.[] | select(contains("/"))' "$RUNNER_TEMP/target-repos.json")
+          if [ -z "$targets" ]; then
+            echo "No personal repo in this run's targets."
+            exit 0
+          fi
+          mode=$([ "$DRY_RUN" = "true" ] && echo "dry run, nothing changed" || echo "applied")
+          {
+            echo
+            echo "## Shared secrets and variables in the personal repos ($mode)"
+            echo
+            echo "| Repo | Kind | Name | Action |"
+            echo "|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          for repo in $targets; do
+            for kind in SECRET VAR; do
+              for env_name in $(compgen -e | grep "^${kind}_" | sort); do
+                name=${env_name#"${kind}_"}
+                value=${!env_name}
+                if [ -z "$value" ]; then
+                  action="skipped: not visible to this repo"
+                  echo "::warning::$name is empty here; check that the organization shares it with engineering-standards"
+                elif [ "$DRY_RUN" = "true" ]; then
+                  if [ "$kind" = "VAR" ]; then
+                    live=$(gh variable get "$name" --repo "$repo" 2>/dev/null || true)
+                    action=$([ "$live" = "$value" ] && echo "up to date" || echo "would set")
+                  else
+                    action="would set"
+                  fi
+                elif [ "$kind" = "SECRET" ]; then
+                  if printf '%s' "$value" | gh secret set "$name" --repo "$repo" >/dev/null; then
+                    action="set"
+                  else
+                    action="error"; failed=1
+                  fi
+                else
+                  if gh variable set "$name" --repo "$repo" --body "$value" >/dev/null; then
+                    action="set"
+                  else
+                    action="error"; failed=1
+                  fi
+                fi
+                echo "| $repo | $([ "$kind" = SECRET ] && echo secret || echo variable) | $name | $action |" >> "$GITHUB_STEP_SUMMARY"
+                echo "$repo | $kind | $name | $action"
+              done
+            done
+          done
+          exit "$failed"
 
       - name: Save the API response cache
         if: always() && hashFiles(format('{0}/api-cache.json', runner.temp)) != ''

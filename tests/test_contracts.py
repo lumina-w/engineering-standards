@@ -58,7 +58,7 @@ class StandardsTests(unittest.TestCase):
         instructions = (ROOT / 'docs/claude-instructions.md').read_text()
         self.assertNotIn('You may merge the PR yourself', instructions)
         sync = (ROOT / '.github/workflows/repo-sync.yml').read_text()
-        self.assertIn('"restrictions": push_restrictions(cfg)', sync)
+        self.assertIn('"restrictions": None if is_personal(repo) else push_restrictions(cfg)', sync)
 
     def test_main_only_policy_and_repo_lists(self):
         policy = json.loads((ROOT / 'rules/main-only.json').read_text())
@@ -655,6 +655,60 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('w-ui', repos)
         self.assertNotIn('dev', repos)
         self.assertEqual(repo_list(config, 'w-ui, okroot-back'), ['okroot-back', 'w-ui'])
+
+    def test_personal_repos_are_owner_name_with_one_owner(self):
+        lists, current = {}, None
+        for line in (ROOT / '.github/repo-sync.config.yml').read_text().splitlines():
+            if line and not line.startswith((' ', '#')):
+                current = line.rstrip(':')
+                lists.setdefault(current, [])
+            elif current and line.startswith('  - '):
+                lists[current].append(line[4:].strip())
+        personal = lists['personal_repos']
+        self.assertEqual(personal, ['wavival/wavival.dev', 'wavival/nullbreach'])
+        for repo in personal:
+            with self.subTest(repo=repo):
+                self.assertRegex(repo, r'^[^/]+/[^/]+$')
+        self.assertEqual({repo.split('/')[0] for repo in personal}, {'wavival'})
+        self.assertFalse(set(personal) & (set(lists['repos']) | set(lists['main_only_repos'])))
+
+    def test_release_workflows_route_personal_repos_to_their_own_token(self):
+        config = (ROOT / '.github/repo-sync.config.yml').read_text()
+        for functions in (self._propagate_functions(), self._merge_upgrade_functions()):
+            full_name, token_env, repo_list = functions['full_name'], functions['token_env'], functions['repo_list']
+            self.assertEqual(full_name('okroot-back', 'lumina-w'), 'lumina-w/okroot-back')
+            self.assertEqual(full_name('wavival/nullbreach', 'lumina-w'), 'wavival/nullbreach')
+            self.assertIn('wavival/wavival.dev', repo_list(config, ''))
+            self.assertEqual(repo_list(config, 'wavival/nullbreach'), ['wavival/nullbreach'])
+            saved = dict(os.environ)
+            try:
+                os.environ['OWNER'] = 'lumina-w'
+                os.environ.pop('PERSONAL_GH_TOKEN', None)
+                self.assertIsNone(token_env('lumina-w/okroot-back'))
+                with self.assertRaises(RuntimeError):
+                    token_env('wavival/nullbreach')
+                os.environ['PERSONAL_GH_TOKEN'] = 'personal'
+                self.assertEqual(token_env('wavival/nullbreach')['GH_TOKEN'], 'personal')
+            finally:
+                os.environ.clear()
+                os.environ.update(saved)
+
+    def test_repo_sync_handles_personal_repos(self):
+        workflow = (ROOT / '.github/workflows/repo-sync.yml').read_text()
+        self.assertIn('owner: ${{ steps.repos.outputs.personal_owner }}', workflow)
+        self.assertIn("if: steps.repos.outputs.personal_owner != ''", workflow)
+        self.assertIn('if is_personal(repo):\n                  return {"repo": repo, "branch": "(metadata)", "action": "skipped (personal account', workflow)
+        step = workflow.split('- name: Copy the shared secrets and variables to the personal repos', 1)[1]
+        step = step.split('\n      - name: ', 1)[0]
+        self.assertIn("steps.personal-app.outcome == 'success'", step)
+        self.assertIn('if [ -z "$value" ]; then', step)
+        self.assertIn('gh secret set "$name" --repo "$repo"', step)
+        # Secret values reach gh on stdin, never on the command line.
+        self.assertNotIn('gh secret set "$name" --repo "$repo" --body', step)
+        for name in ('AUTOMERGE_APP_PRIVATE_KEY', 'RELEASE_APP_PRIVATE_KEY', 'AUTOMERGE_APP_CLIENT_ID',
+                     'RELEASE_APP_CLIENT_ID', 'AGENT_TRUSTED_BOTS'):
+            with self.subTest(name=name):
+                self.assertIn(f'_{name}: ${{{{ ', step)
 
     def _merge_upgrade_functions(self):
         workflow = (ROOT / '.github/workflows/merge-release-upgrades.yml').read_text()
