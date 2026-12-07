@@ -1,0 +1,13 @@
+[Unit]
+Description=Dispatch merge-release-upgrades of engineering-standards
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=lumina-scheduler
+ExecStart=/opt/lumina-scheduler/dispatch.sh merge-release-upgrades.yml
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

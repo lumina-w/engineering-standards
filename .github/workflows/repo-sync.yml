@@ -124,6 +124,7 @@ on:
         default: all
 
 permissions:
+  actions: read
   contents: read
   issues: write
 
@@ -445,6 +446,22 @@ jobs:
                   },
               }
 
+          website_status = {}
+
+          def website_responds(url):
+              """Whether a website answers with a status below 400."""
+              if url not in website_status:
+                  import urllib.request, urllib.error
+                  request = urllib.request.Request(url, headers={"User-Agent": "lumina-w-repo-sync"})
+                  try:
+                      with urllib.request.urlopen(request, timeout=15) as response:
+                          website_status[url] = response.status < 400
+                  except urllib.error.HTTPError as e:
+                      website_status[url] = e.code < 400
+                  except Exception:
+                      website_status[url] = False
+              return website_status[url]
+
           def sync_metadata(repo):
               """Plan or apply a repo's About metadata; returns the summary row."""
               if is_personal(repo):
@@ -457,8 +474,14 @@ jobs:
                   return {"repo": repo, "branch": "(metadata)", "action": "error: no entry in rules/repo-metadata.json", "detail": ""}
               patch = {"description": wanted["description"]}
               notes = []
-              if wanted["homepage"]:
+              # A website that does not respond yet is not set, so no About
+              # links to a missing site; the drift issue lists it until the
+              # site is published.
+              if wanted["homepage"] and website_responds(wanted["homepage"]):
                   patch["homepage"] = wanted["homepage"]
+              elif wanted["homepage"]:
+                  notes.append(f"website {wanted['homepage']} does not respond, left unchanged")
+                  drift.append((repo, "(website)", [f"{wanted['homepage']} does not respond: publish the site or fix rules/repo-metadata.json"]))
               else:
                   notes.append("website pending")
               action = "dry-run" if DRY_RUN else "applied"
@@ -901,9 +924,13 @@ jobs:
           key: repo-sync-api-${{ github.run_id }}
 
       - name: Update the drift issue
-        if: github.event_name == 'schedule' && always() && steps.plan.outcome != 'skipped'
+        # The daily dry run: GitHub's schedule, or the scheduler timer's
+        # dispatch of a full dry run (schedulers/dispatch), which stands in
+        # when GitHub skips the schedule.
+        if: always() && steps.plan.outcome != 'skipped' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.repos == '' && inputs.scope == 'all'))
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TITLE: 'repo-sync: drift detected'
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PLAN: ${{ steps.plan.outcome }}
@@ -915,6 +942,15 @@ jobs:
           if [ "$PLAN" != "success" ] || [ ! -f "$report" ]; then
             echo "The plan step failed; the issue is left as it is."
             exit 0
+          fi
+          # merge-release-upgrades runs every hour (scheduler timer, with
+          # GitHub's schedule as a fallback); a last success older than 3
+          # hours means neither is running.
+          last=$(gh run list -w merge-release-upgrades.yml -s success -L 1 --json createdAt --jq '.[0].createdAt // ""')
+          if [ -z "$last" ] || [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -gt 10800 ]; then
+            { [ -s "$report" ] || printf '| Repo | Branch | Differs from the policy |\n|---|---|---|\n'
+              echo "| engineering-standards | (scheduler) | merge-release-upgrades.yml last succeeded at ${last:-never}: check the scheduler timer (schedulers/dispatch) |"
+            } >> "$report"
           fi
           if [ -s "$report" ]; then
             { echo "The daily repo-sync dry run found managed repos whose live settings differ from the latest released \`rules/flow.json\`. Nothing was changed."

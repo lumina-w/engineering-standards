@@ -1,7 +1,46 @@
-# @lumina-w/dev-standards
+# Lúmina W Engineering Standards
 
-The engineering standards of Lúmina W: the policy every repository follows and
-the tools that enforce it. Technical identity `@lumina-w/engineering-standards`
+Lúmina W Engineering Standards: git flow, shared CI/CD workflows, agent rules and project templates.
+
+[![CI](https://github.com/lumina-w/engineering-standards/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lumina-w/engineering-standards/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/lumina-w/engineering-standards)](https://github.com/lumina-w/engineering-standards/releases)
+[![License](https://img.shields.io/badge/license-MIT-blue)](/LICENSE)
+
+## Contents
+
+<!-- toc -->
+- [Overview](#overview)
+- [Stack](#stack)
+- [Getting started](#getting-started)
+- [What it contains](#what-it-contains)
+- [The rules](#the-rules)
+  - [Commit messages (`commitlint/index.js` and `hooks/guard_commit_format.sh`)](#commit-messages-commitlintindexjs-and-hooksguard_commit_formatsh)
+  - [Branches (`hooks/`)](#branches-hooks)
+- [Architecture](#architecture)
+- [Rules data files](#rules-data-files)
+  - [`rules/commit-format.env`](#rulescommit-formatenv)
+  - [`rules/environments.json`](#rulesenvironmentsjson)
+  - [`rules/flow.json`](#rulesflowjson)
+  - [`rules/repo-metadata.json`](#rulesrepo-metadatajson)
+  - [`rules/main-only.json`](#rulesmain-onlyjson)
+  - [Earlier governance model](#earlier-governance-model)
+- [Access: the repo is public](#access-the-repo-is-public)
+- [Installing it in a product repo](#installing-it-in-a-product-repo)
+  - [Repos without a root `package.json` (devcontainer install)](#repos-without-a-root-packagejson-devcontainer-install)
+  - [Updating a repo to a newer version](#updating-a-repo-to-a-newer-version)
+- [Shared CLAUDE.md text](#shared-claudemd-text)
+- [Relationship with `lumina-w/agents`](#relationship-with-lumina-wagents)
+- [Replaced global hooks](#replaced-global-hooks)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
+<!-- tocstop -->
+
+## Overview
+
+The policy every Lúmina W repository follows and the tools that enforce it.
+Technical identity `@lumina-w/engineering-standards`
 (repository `lumina-w/engineering-standards`); the npm package name stays
 `@lumina-w/dev-standards`. It is the single source of truth for:
 
@@ -39,30 +78,26 @@ adoption is that repository's own work and is not tracked here.
   registry; the repository is public (see
   [Access](#access-the-repo-is-public)).
 
-## Contents
+## Stack
 
-<!-- toc -->
-- [What it contains](#what-it-contains)
-- [The rules](#the-rules)
-  - [Commit messages (`commitlint/index.js` and `hooks/guard_commit_format.sh`)](#commit-messages-commitlintindexjs-and-hooksguard_commit_formatsh)
-  - [Branches (`hooks/`)](#branches-hooks)
-- [Architecture](#architecture)
-- [Rules data files](#rules-data-files)
-  - [`rules/commit-format.env`](#rulescommit-formatenv)
-  - [`rules/environments.json`](#rulesenvironmentsjson)
-  - [`rules/flow.json`](#rulesflowjson)
-  - [`rules/repo-metadata.json`](#rulesrepo-metadatajson)
-  - [`rules/main-only.json`](#rulesmain-onlyjson)
-  - [Earlier governance model](#earlier-governance-model)
-- [Access: the repo is public](#access-the-repo-is-public)
-- [Installing it in a product repo](#installing-it-in-a-product-repo)
-  - [Repos without a root `package.json` (devcontainer install)](#repos-without-a-root-packagejson-devcontainer-install)
-  - [Updating a repo to a newer version](#updating-a-repo-to-a-newer-version)
-- [Shared CLAUDE.md text](#shared-claudemd-text)
-- [Relationship with `lumina-w/agents`](#relationship-with-lumina-wagents)
-- [Replaced global hooks](#replaced-global-hooks)
-- [Contributing](#contributing)
-<!-- tocstop -->
+| Layer | Technology | Version |
+|---|---|---|
+| Hooks and installer | Bash, with `jq` for layer 2 | Bash 5 |
+| Scripts and tests | Python standard library | 3.12 or later |
+| Commit config | commitlint on Node.js | Node 24 |
+| Automation | GitHub Actions reusable workflows and GitHub Apps | - |
+
+## Getting started
+
+Prerequisites: Git, Bash, Python 3.12 or later and Node 24.
+
+1. Clone the repository.
+2. Run `npm ci --ignore-scripts`.
+3. Run the checks listed in [AGENTS.md](/AGENTS.md#commands) before opening a
+   PR; [CONTRIBUTING.md](/CONTRIBUTING.md) has the workflow.
+
+A repository that consumes the standards follows
+[Installing it in a product repo](#installing-it-in-a-product-repo) instead.
 
 ## What it contains
 
@@ -74,7 +109,7 @@ adoption is that repository's own work and is not tracked here.
 | `husky-templates/` | Forwarding blocks for Husky and for native hooks that already exist in a repo. |
 | `rules/` | Machine-readable single source of the policy other files enforce: `commit-format.env` (types, scopes, header length), `flow.json` (branches, checks, branch protection) and `environments.json` (environments, service roles, local hostnames and ports, database port blocks and hosted domains of every product, defined by `docs/engineering-standard/environment-standard.md`). See [Rules data files](#rules-data-files). |
 | `setup.sh` | Installer: detects the repo's hook manager and wires layers 1 and 2. |
-| `.github/workflows/`, `.github/actions/` | The reusable workflows and actions the product repos call (`shared-*.yml`, `automerge-dev.yml`, `automerge-main.yml`, `shared-release-main-only.yml`, `delete-merged-branches.yml`, `shared-update-behind-prs.yml`, `start-postgres`), `repo-sync.yml` with `.github/repo-sync.config.yml`, `propagate-release.yml` (opens the upgrade PR and the adoption issue in every consumer after each release), `merge-release-upgrades.yml` (merges those upgrade PRs as `lumina-w-release` once green), and this repo's own `ci.yml` and `release.yml`. Reference: [`docs/shared-workflows.md`](docs/shared-workflows.md). |
+| `.github/workflows/`, `.github/actions/` | The reusable workflows and actions the product repos call (`shared-*.yml`, `automerge-dev.yml`, `automerge-main.yml`, `shared-release-flow.yml`, `shared-release-main-only.yml`, `delete-merged-branches.yml`, `shared-update-behind-prs.yml`, `start-postgres`), `repo-sync.yml` with `.github/repo-sync.config.yml`, `propagate-release.yml` (opens the upgrade PR and the adoption issue in every consumer after each release), `merge-release-upgrades.yml` (merges those upgrade PRs as `lumina-w-release` once green), and this repo's own `ci.yml` and `release.yml`. Reference: [`docs/shared-workflows.md`](docs/shared-workflows.md). |
 | `ROADMAP.md` | Pending work on this repository itself. |
 | `docs/claude-instructions.md` | Canonical copy of the owner's global Claude Code instructions: how the owner works (language, branches, commits, PRs, tests, docs, merges). The `lumina-w/agents` dev and QA agents read it before every run. Below its marker line it is a byte-for-byte copy of `claude/CLAUDE.md` in `wavival-coding-config`, whose `check-instructions.sh` fails when they differ. Prose, not machine-readable. |
 | `docs/agent-standard.md` | Team-wide standard for any AI coding agent (Claude Code, Codex, Cursor, Copilot, Gemini) on any person's machine or in CI: branches, commits, verification, collision checks, PRs, merge limits, docs, enforcement layers and how a collaborator sets up a clone. Product repos carry a byte-for-byte copy as `.agents/agent-standard.md`, read through `AGENTS.md`. Holds team rules only; the owner's personal preferences stay in `docs/claude-instructions.md`. Prose, not machine-readable. |
@@ -84,12 +119,13 @@ adoption is that repository's own work and is not tracked here.
 | `docs/engineering-standard/documentation-standard.md` | How documentation is written in every repo, this one included: the files each kind of repository has, what goes in `README.md`, `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` and `docs/`, the license rule (proprietary unless not exclusive to a product, then MIT), and a generated `## Contents` table in every Markdown file with two or more `##` sections (`CHANGELOG.md` exempt), written by `scripts/docs_toc.py --fix`; links, `.env.example`, documented commands, required files and README data checked by `scripts/docs_check.py`; both run by `shared-docs-check.yml`. |
 | `templates/docs/` | Starting points for that standard: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `licenses/PROPRIETARY` and `licenses/MIT`, and `docs/architecture.md`, `docs/adr/000-template.md` and `docs/runbooks/template.md`. |
 | `docs/adoption-checklist.md` | What to test in a repository to call it adopted: the end-to-end flows per area (agent text, enforcement layers, paths, PR flow, promotion, delivery, containers, agents, propagation, environment, runners). Prose, not machine-readable. |
-| `docs/release-standard.md` | Canonical release standard of the product repos: automatic releases computed from the PR titles that reach each branch (`vX.Y.Z-rc.N` on `stg`, `vX.Y.Z` on `main`), tag and version format, the generated changelog and the workflow checks. Implemented by a reusable release workflow in this repo's `.github/workflows/`; repos that have not adopted it keep the manual `shared-release.yml@v4`. Prose, not machine-readable. |
+| `docs/release-standard.md` | Canonical release standard of the product repos: automatic releases computed from the PR titles that reach each branch (`vX.Y.Z-rc.N` on `stg`, `vX.Y.Z` on `main`), tag and version format, the generated changelog and the workflow checks. Implemented by `shared-release-flow.yml` (flow repos) and `shared-release-main-only.yml`; repos that have not adopted it keep the manual `shared-release.yml`. Prose, not machine-readable. |
 | `docs/runner-standard.md` | Canonical GitHub Actions runner standard: organization-level runner groups per product, build and deploy runner rules, public versus private repos, naming, registration and the adoption state. Applied through the `runner-label` input of the `lumina-w/agents` workflows. Prose, not machine-readable. |
 | `runners/register-deploy-runner.sh` | Registers or migrates a product deploy runner on the VPS at the organization level, as `docs/runner-standard.md` prescribes. Run by the owner as root; reads the registration token without echoing it. Not part of the installed hooks. |
 | `runners/listener.sh` | One slot of an ephemeral runner, shared by the image and build runners (`KIND=image` or `build`): registers one just-in-time runner per job and runs it in a `--rm` container, with the per-product caches when `CACHE=1`. |
 | `runners/build-runner/` | Build runner (light jobs) of a product or of the shared `web` pool: `install.sh` (checks the user's rootless Docker, builds the runner image with its weekly rebuild and cache reset, replaces the old `gha-listener-<product>.service` and starts one systemd unit per slot), `rebuild.sh`, the runner `Dockerfile` and its `entrypoint.sh`. Ephemeral runners `[self-hosted, build, <product>]` with no Docker engine, as `docs/runner-standard.md` prescribes. |
 | `runners/image-runner/` | Image runner of a product: `install.sh` (installs sysbox, the `gha-image` user, the runner image with its weekly rebuild timer and one systemd listener per slot), `rebuild.sh`, the runner `Dockerfile` and its `entrypoint.sh`. Ephemeral runners `[self-hosted, image, <product>]` with their own Docker engine, for the Docker jobs of private repos, as `docs/runner-standard.md` prescribes. Run by the owner as root on the build host. Not part of the installed hooks. |
+| `schedulers/dispatch/` | Systemd timers and `dispatch.sh` that start the daily repo-sync dry run and the hourly `merge-release-upgrades.yml` as the `lumina-w-scheduler` App, because GitHub skips most scheduled runs here. Installed by the owner as root on the build host ([README](schedulers/dispatch/README.md)). |
 | `docs/internal-product-integration/` | Internal Product Integration Standard (LW-STD-IPI 1.2.0): how products expose commercial and operational data to Lúmina OS. Holds the standard, the commercial model, the data governance policy, the threat model, the ADRs and the per-product compliance checklist. Prose, not machine-readable. |
 | `contracts/internal-commercial/v1/` | OpenAPI 3.1 contract of that standard (`openapi.yaml`) and its checksum (`SHA256SUMS`). Products copy both byte-identical. |
 
@@ -543,6 +579,28 @@ The global Claude Code hooks in `wavival-coding-config` (`claude/hooks/`, linked
 - `guard_protected_commit.sh` and `guard_merge_confirmation.sh`: removed from `wavival-coding-config`, along with their `PreToolUse` registration in `claude/settings.json`. Their branch rules are now layer 1 (`hooks/`), and the adapters with the same names apply them to Claude Code.
 - `guard_branch_scoped_git.sh`: its working tree rules were rebuilt in `claude-hooks/guard_branch_scoped_git.sh`. Its old push and merge rules were not carried over; layer 1 applies the `dev -> stg -> main` chain instead. The global copy stays in `wavival-coding-config` and, since 2026-12-05, runs in every repo, including the ones with this package, to enforce the owner's merge policy: no PR into `main` except from `stg`, and only the owner merges into `stg` and `main` of a flow repo.
 
+## Documentation
+
+- [Engineering Standard](docs/engineering-standard/README.md) and the
+  standards under it.
+- [Agent standard](docs/agent-standard.md), [shared git
+  flow](docs/claude-git-flow.md) and [release standard](docs/release-standard.md).
+- [Shared workflows](docs/shared-workflows.md), [runner
+  standard](docs/runner-standard.md) and [adoption
+  checklist](docs/adoption-checklist.md).
+- [ROADMAP.md](ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
+- Collaborator page on the documentation site: not published yet (see
+  [ROADMAP.md](ROADMAP.md#sites-that-do-not-exist-yet)).
+
 ## Contributing
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Security
+
+Report vulnerabilities as [`SECURITY.md`](SECURITY.md) says, never in a public
+issue.
+
+## License
+
+MIT, see [`LICENSE`](LICENSE).

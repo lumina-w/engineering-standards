@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily repo-sync dry run of engineering-standards (07:10 in Bogota)
+
+[Timer]
+OnCalendar=*-*-* 12:10:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -8,37 +8,11 @@ here.
 ## Contents
 
 <!-- toc -->
-- [Automatic release of the flow repositories](#automatic-release-of-the-flow-repositories)
-- [Scheduled workflows that do not run](#scheduled-workflows-that-do-not-run)
 - [Authenticated DAST](#authenticated-dast)
 - [Making this repository private](#making-this-repository-private)
-- [This repository and the documentation standard](#this-repository-and-the-documentation-standard)
-- [Checks the documentation standard still lacks](#checks-the-documentation-standard-still-lacks)
+- [Image tags of a release](#image-tags-of-a-release)
+- [Sites that do not exist yet](#sites-that-do-not-exist-yet)
 <!-- tocstop -->
-
-## Automatic release of the flow repositories
-
-`shared-release-main-only.yml` releases a main-only repository on every merge
-into `main`. The flow repositories still release by hand with
-`shared-release.yml`: automate the `stg` pre-releases and the `main` releases
-the [release standard](/docs/release-standard.md) describes.
-
-## Scheduled workflows that do not run
-
-GitHub runs scheduled workflows on a best-effort basis, and here it skips
-most of them:
-
-| Workflow | Schedule | Seen on 2026-12-07 |
-|---|---|---|
-| `merge-release-upgrades.yml` | Every 20 minutes | 2 runs in 24 hours |
-| `repo-sync.yml` (daily dry run) | 12:00 UTC | No run; the last was 2026-12-06 20:16 UTC |
-
-`release.yml` now dispatches the merge job after each release, so upgrades no
-longer depend on its schedule. The daily repo-sync dry run still does: the
-drift issue (#58) has not been refreshed or closed since 2026-12-06. Give it
-a trigger that does not depend on the schedule (for example a dispatch from
-`release.yml` or from another workflow that does run), or report when the last
-dry run is older than a day.
 
 ## Authenticated DAST
 
@@ -69,22 +43,19 @@ reusable workflow stored in a private one. When it happens:
 5. `wavival-coding-config` downloads `docs/claude-instructions.md` without a
    token and needs the App token.
 
-## This repository and the documentation standard
+## Image tags of a release
 
-The [Documentation Standard](/docs/engineering-standard/documentation-standard.md)
-applies here too, and this repository does not meet it yet:
+`shared-release-flow.yml` tags the commits; the
+[release standard](/docs/release-standard.md#automatic-release) also asks
+that the image built for the `stg` commit is tagged `vX.Y.Z-rc.N` and that
+the release on `main` adds `vX.Y.Z` to the same digest. `shared-cd-docker-publish.yml`
+does neither yet.
 
-- no `AGENTS.md`; `CLAUDE.md` holds repository description that belongs in
-  `AGENTS.md` and the README, not only critical and Claude-specific notes;
-- `README.md` does not follow the template's sections (summary line, badges,
-  Overview, Getting started, Documentation, Security, License);
-- no `CONTRIBUTING.md` section for who reviews what.
+## Sites that do not exist yet
 
-## Checks the documentation standard still lacks
-
-- This repository has no `AGENTS.md` and its README does not open with the
-  standard title and description, so `ci.yml` calls `shared-docs-check.yml`
-  with `check-repository: false` until both are fixed.
-- Websites set before their site exists: `docs.luminaw.co` (and its
-  `/agents`, `/standards`, `/coding-config`, `/organization` pages),
-  `docs.okroot.co`, `docs.mikairo.co`, `ui.luminaw.co` and `ui.mikairo.co`.
+`rules/repo-metadata.json` names websites that are not published:
+`docs.luminaw.co` (and its `/agents`, `/standards`, `/coding-config` and
+`/organization` pages), `docs.okroot.co`, `docs.mikairo.co`, `ui.luminaw.co`
+and `ui.mikairo.co`. repo-sync leaves them unset and lists them in the drift
+issue until each responds. The pages under `docs.luminaw.co` that describe
+the organization's own repositories are this repository's to write.
