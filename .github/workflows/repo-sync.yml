@@ -20,17 +20,20 @@
 # ("repo-sync: drift detected"): opened or updated while something differs,
 # closed when nothing does. The schedule never writes to a managed repo.
 #
-# Change check: a push to main that touches rules/flow.json,
-# rules/main-only.json, the config or this workflow runs the same plan as a
-# dry run at once against main's policy and reports the drift in the run
-# summary only (main's policy is not released yet, so it neither writes to a
-# managed repo nor touches the issue).
+# Release apply: release.yml dispatches this workflow from the tag it
+# creates, with dry_run false, when the release changes the policy. When only
+# rules/repo-metadata.json changed it passes scope metadata, which touches
+# only the About, topics, vulnerability reporting and custom properties and
+# skips the repo settings and branch protection. The next daily dry run
+# updates the drift issue. There is no run on pushes to main: the daily dry
+# run and the release apply cover it.
 #
-# Release apply: a release tag push applies that tag's policy to every
-# managed repo, the same as a manual dispatch with dry_run false. A tag
-# created with the workflow token starts nothing, so this repo's release.yml
-# dispatches this workflow from the tag it creates. The next daily dry run
-# updates the drift issue.
+# API budget: the App's quota is hourly and shared by every run. GETs go
+# through an in-run memo and a cross-run ETag cache (actions/cache): an
+# unchanged resource answers 304, which does not count against the quota.
+# Workflow files are read by blob sha, so a file identical on dev, stg and
+# main is read once. When the quota runs out the run waits for the reset
+# instead of failing halfway. The summary reports the requests made.
 #
 # Detection, not assumption. For each repo and branch this reads that
 # branch's own .github/workflows/*.yml and checks which shared workflows
@@ -94,15 +97,6 @@ on:
   # A policy change on main runs a dry run at once instead of waiting for the
   # daily schedule; a new release tag applies the released policy. Path
   # filters do not apply to tag pushes, so every release tag runs it.
-  push:
-    branches: [main]
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
-    paths:
-      - rules/flow.json
-      - rules/main-only.json
-      - rules/repo-metadata.json
-      - .github/repo-sync.config.yml
-      - .github/workflows/repo-sync.yml
   schedule:
     - cron: '0 12 * * *'  # 07:00 in Bogota
   workflow_dispatch:
@@ -115,6 +109,11 @@ on:
         description: Print the plan only; no branch protection or repo settings are changed
         type: boolean
         default: true
+      scope:
+        description: all (repo settings, branch protection and metadata) or metadata (About, topics, vulnerability reporting, custom properties only)
+        type: choice
+        options: [all, metadata]
+        default: all
 
 permissions:
   contents: read
@@ -128,7 +127,7 @@ jobs:
   sync:
     name: repo-sync
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
       # repo-sync acts as the lumina-w-repo-sync App (administration write,
       # contents read), with its own API quota: REPO_SYNC_APP_CLIENT_ID
@@ -216,20 +215,31 @@ jobs:
             jq . rules/repo-metadata.json > "$RUNNER_TEMP/repo-metadata.json"
           fi
 
+      # Conditional requests: a GET answered 304 from the ETag cached by the
+      # previous run does not count against the App's hourly API quota.
+      - name: Restore the API response cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/api-cache.json
+          key: repo-sync-api-${{ github.run_id }}
+          restore-keys: repo-sync-api-
+
       - name: Plan and apply
         id: plan
         env:
+          SCOPE: ${{ inputs.scope || 'all' }}
           GH_TOKEN: ${{ steps.app.outputs.token }}
           # Writes only on a release tag push or a manual dispatch with
           # dry_run false; the schedule and pushes to main are dry runs.
-          DRY_RUN: ${{ (github.event_name == 'schedule' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'workflow_dispatch' && inputs.dry_run)) && 'true' || 'false' }}
+          DRY_RUN: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)) && 'true' || 'false' }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import base64, json, os, subprocess, sys
+          import base64, json, os, subprocess, sys, time
 
           RUNNER_TEMP = os.environ["RUNNER_TEMP"]
           DRY_RUN = os.environ["DRY_RUN"] == "true"
+          METADATA_ONLY = os.environ.get("SCOPE", "all") == "metadata"
           drift = []
           ORG = "lumina-w"
 
@@ -279,21 +289,80 @@ jobs:
                   for alt in SHARED_MARKERS[check]
               )
 
+          CACHE_PATH = f"{RUNNER_TEMP}/api-cache.json"
+          try:
+              api_cache = json.load(open(CACHE_PATH))
+          except (OSError, ValueError):
+              api_cache = {}
+          api_stats = {"calls": 0, "not_modified": 0, "memo": 0}
+          memo = {}
+
+          def wait_for_quota():
+              # The App's quota is hourly: wait for the reset instead of
+              # failing halfway and leaving the last repos unapplied.
+              proc = subprocess.run(["gh", "api", "rate_limit", "--jq", ".resources.core.reset"],
+                                    stdin=subprocess.DEVNULL, capture_output=True, text=True)
+              reset = int(proc.stdout.strip() or 0) if proc.returncode == 0 else 0
+              pause = max(60, min(reset - int(time.time()) + 5, 3700))
+              print(f"API rate limit reached; waiting {pause} s for the reset", flush=True)
+              time.sleep(pause)
+
+          def run_gh(cmd, data=None):
+              for _ in range(3):
+                  api_stats["calls"] += 1
+                  if data is None:
+                      proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                  else:
+                      proc = subprocess.run(cmd, input=data, capture_output=True, text=True)
+                  if "rate limit exceeded" not in (proc.stderr + proc.stdout).lower():
+                      return proc
+                  wait_for_quota()
+              return proc
+
           def gh_api(path, method=None, input_json=None, ok404=False):
-              cmd = ["gh", "api", path]
-              if method:
-                  cmd += ["--method", method]
+              if method is None and input_json is None:
+                  return gh_get(path, ok404)
+              cmd = ["gh", "api", path, "--method", method or "POST"]
+              data = None
               if input_json is not None:
                   cmd += ["--input", "-"]
-              if input_json is not None:
-                  proc = subprocess.run(cmd, input=json.dumps(input_json), capture_output=True, text=True)
-              else:
-                  proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                  data = json.dumps(input_json)
+              proc = run_gh(cmd, data)
               if proc.returncode != 0:
                   if ok404 and "HTTP 404" in proc.stderr:
                       return None
                   raise RuntimeError(proc.stderr.strip() or f"gh api {path} failed")
+              memo.pop(path, None)
               return json.loads(proc.stdout) if proc.stdout.strip() else None
+
+          def gh_get(path, ok404=False):
+              """GET with an in-run memo and a cross-run ETag cache."""
+              if path in memo:
+                  api_stats["memo"] += 1
+                  return memo[path]
+              cached = api_cache.get(path)
+              cmd = ["gh", "api", "-i", path]
+              if cached:
+                  cmd += ["-H", f"If-None-Match: {cached['etag']}"]
+              proc = run_gh(cmd)
+              head, _, body = proc.stdout.replace("\r\n", "\n").partition("\n\n")
+              status = head.split(" ", 2)[1] if head.startswith("HTTP/") else ""
+              if status == "304" and cached:
+                  api_stats["not_modified"] += 1
+                  memo[path] = cached["body"]
+                  return cached["body"]
+              if proc.returncode != 0:
+                  if ok404 and ("HTTP 404" in proc.stderr or status == "404"):
+                      memo[path] = None
+                      return None
+                  raise RuntimeError(proc.stderr.strip() or f"gh api {path} failed")
+              value = json.loads(body) if body.strip() else None
+              etag = next((line.split(":", 1)[1].strip() for line in head.splitlines()
+                           if line.lower().startswith("etag:")), "")
+              if etag:
+                  api_cache[path] = {"etag": etag, "body": value}
+              memo[path] = value
+              return value
 
           def about(repo):
               """The About metadata and custom properties wanted for a repo, or None."""
@@ -463,7 +532,9 @@ jobs:
                   # them would mark every check as wired up here.
                   if entry["name"].startswith("shared-") or entry["name"] == "repo-sync.yml":
                       continue
-                  blob = gh_api(f"repos/{ORG}/{repo}/contents/{entry['path']}?ref={branch}", ok404=True)
+                  # By blob sha: a file identical on dev, stg and main is
+                  # read once.
+                  blob = gh_api(f"repos/{ORG}/{repo}/git/blobs/{entry['sha']}", ok404=True)
                   if blob and blob.get("content"):
                       parts.append(base64.b64decode(blob["content"]).decode("utf-8", "replace"))
               return parts
@@ -474,6 +545,9 @@ jobs:
               is_main_only = repo in main_only_repos
               if is_main_only and not main_only:
                   rows.append({"repo": repo, "branch": "(all)", "action": "skipped (policy has no rules/main-only.json)", "detail": ""})
+                  continue
+              if METADATA_ONLY:
+                  rows.append(sync_metadata(repo))
                   continue
               if is_main_only:
                   mo_methods = set(main_only["repo_settings"]["allowed_merge_methods"])
@@ -660,6 +734,13 @@ jobs:
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
                   f.write("\n## Drift\n\n" + (report or "None: every managed repo matches the policy.\n"))
 
+          json.dump(api_cache, open(CACHE_PATH, "w"))
+          stats = (f"API: {api_stats['calls']} requests, {api_stats['not_modified']} answered 304 from the cache "
+                   f"(free), {api_stats['memo']} reads reused in this run; scope: {'metadata' if METADATA_ONLY else 'all'}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(f"\n{stats}\n")
+          print(stats)
+
           # Also to the job log (the step summary has no REST endpoint, only
           # the run's own page), so a run's outcome can be read without a
           # browser.
@@ -671,6 +752,13 @@ jobs:
               print("Errors:\n" + "\n".join(errors), file=sys.stderr)
               sys.exit(1)
           PY
+
+      - name: Save the API response cache
+        if: always() && hashFiles(format('{0}/api-cache.json', runner.temp)) != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/api-cache.json
+          key: repo-sync-api-${{ github.run_id }}
 
       - name: Update the drift issue
         if: github.event_name == 'schedule' && always() && steps.plan.outcome != 'skipped'

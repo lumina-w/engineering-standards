@@ -574,7 +574,22 @@ class StandardsTests(unittest.TestCase):
         for path in ('rules/flow.json', 'rules/main-only.json', 'rules/repo-metadata.json', '.github/repo-sync.config.yml', '.github/workflows/repo-sync.yml'):
             self.assertIn(path, release)
         self.assertIn('[ "$EVENT" != workflow_dispatch ]', release)
-        self.assertIn('gh workflow run repo-sync.yml --ref "$TAG" -f dry_run=false', release)
+        self.assertIn('gh workflow run repo-sync.yml --ref "$TAG" -f dry_run=false -f scope="$scope"', release)
+        metadata_only = release.split('scope=all', 1)[1].split('scope=metadata', 1)[0]
+        self.assertNotIn('rules/repo-metadata.json', metadata_only)
+        for path in ('rules/flow.json', 'rules/main-only.json', '.github/repo-sync.config.yml', '.github/workflows/repo-sync.yml'):
+            self.assertIn(path, metadata_only)
+
+    def test_repo_sync_spends_little_api_quota(self):
+        workflow = (ROOT / '.github/workflows/repo-sync.yml').read_text()
+        self.assertNotIn('\n  push:', workflow)
+        self.assertIn('options: [all, metadata]', workflow)
+        self.assertIn('if METADATA_ONLY:', workflow)
+        self.assertIn('If-None-Match', workflow)
+        self.assertIn('def wait_for_quota():', workflow)
+        self.assertIn('git/blobs/{entry', workflow)
+        self.assertIn('key: repo-sync-api-${{ github.run_id }}', workflow)
+        self.assertRegex(workflow, r'actions/cache/(restore|save)@[0-9a-f]{40}')
 
     def test_devcontainer_installs_the_hooks_inside_the_repo(self):
         script = ROOT / 'templates/devcontainer/install-standards.sh'
