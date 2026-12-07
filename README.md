@@ -309,6 +309,19 @@ organization belongs to exactly one of the two kinds, as listed in
 |---|---|---|---|
 | Flow (`dev -> stg -> main`) | every product's back, front, page and docs repos (`repos`) | `dev` | `rules/flow.json` |
 | Main-only | shared UI libraries (`w-ui`, `mikairo-ui`), `engineering-standards`, `wavival-coding-config`, `agents`, `.github` (`main_only_repos`) | `main` | `rules/main-only.json` |
+| Flow, personal account | `wavival/wavival.dev`, `wavival/nullbreach` (`personal_repos`, owner decision of 2026-12-07) | `dev` | `rules/flow.json`, minus the organization-only features (see below) |
+
+The personal repos stay in the owner's account:
+
+- The three Apps (`lumina-w-automerge`, `lumina-w-release`,
+  `lumina-w-repo-sync`) are installed there for those repos only.
+- GitHub offers some features to organizations only, so these repos get no
+  push allowlist on `stg` and `main`, no review bypass for `lumina-w-release`
+  (the owner reviews the upgrade PRs that touch workflows), no custom
+  properties and no managed About.
+- `repo-sync.yml` copies the organization's shared Actions secrets and
+  variables into them, since those never reach a repo outside the
+  organization.
 
 Every long-lived branch is always protected: `dev`, `stg` and `main` of a flow
 repo, `main` of a main-only repo. `main` of a main-only repo requires a pull

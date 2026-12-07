@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.10.0 (2026-12-07)
+
+- **Personal account repos**: `.github/repo-sync.config.yml` gets `personal_repos`, flow repos that stay in the owner's personal account (`wavival/wavival.dev`, `wavival/nullbreach`). `repo-sync.yml`, `propagate-release.yml` and `merge-release-upgrades.yml` cover them with tokens minted for the Apps' installation on that account. Organization-only features are left out for them: push allowlist, review bypass for apps, custom properties and the managed About.
+- `repo-sync.yml` copies the organization's shared Actions secrets and variables (`AUTOMERGE_APP_*`, `RELEASE_APP_*`, `STANDARDS_READ_APP_*`, `NPM_PACKAGES_TOKEN`, `AGENT_TRUSTED_BOTS`) into the personal repos on every applying run, since organization secrets never reach a repo outside the organization. Values are passed to `gh` on stdin, and a value this repo cannot see is reported, never written empty.
+
+### Owner
+
+1. Done on 2026-12-07: the three Apps are public and installed on the `wavival` account for `wavival.dev` and `nullbreach`; `lumina-w-repo-sync` has Secrets and Variables: write.
+2. Check that the organization secrets and variables listed above are visible to `engineering-standards` (repository access "All repositories", or this repo selected). Anything it cannot see is reported in the repo-sync summary.
+
 ## 1.9.1 (2026-12-07)
 
 - `repo-sync.yml` spends far less of the `lumina-w-repo-sync` App's hourly API quota, which ran out during the 1.9.0 apply and left the last repositories unapplied:
