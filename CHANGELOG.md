@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (2026-12-07)
+
+- Times and dates for people are in Colombia time. `docs/claude-instructions.md` gets a "Times and dates" section: every time given to the owner (chat, issue and PR comments, reports) is in `America/Bogota` (UTC-5) with the zone written next to it, UTC values from tools and logs are converted first, and UTC stays only in cron expressions, code, logs and stored timestamps. `docs/agent-standard.md`, "Language and writing", makes the same rule a team rule for anything written for people in a repository. Agents reported times in UTC, which the owner had to convert by hand.
+
+### Adoption
+
+1. Recopy `.agents/agent-standard.md` from this release (byte-for-byte; formatters must keep skipping `.agents/`).
+
 ## 1.0.1 (2026-12-06)
 
 - `propagate-release.yml` adapts each caller to the 1.0.0 secrets in the upgrade PR itself: in every job that calls this repo it drops `PROMOTE_TOKEN`, `DEV_STANDARDS_DEPLOY_KEY` and `BRANCH_PROTECTION_TOKEN` and adds `AUTOMERGE_APP_PRIVATE_KEY` (auto-merge, promotion, update-behind) or `RELEASE_APP_PRIVATE_KEY` (main-only release) where missing; `secrets: inherit` is left alone. The 1.0.0 upgrade PRs only changed the refs, so the callers that still passed the dropped secrets failed to start their commit lint, PR title, auto-merge and promotion runs.
