@@ -94,9 +94,10 @@ verification steps. Read both before changing a rule.
   `shared-no-parent-paths.yml` on this repo too.
 - Every Markdown file with two or more `##` sections has a generated table of
   contents: run `python3 scripts/docs_toc.py --fix` after editing headings
-  (`docs/engineering-standard/documentation-standard.md`). The copy of
-  `scripts/docs_toc.py` embedded in `shared-docs-check.yml` must stay
-  identical; a test checks it.
+  (`docs/engineering-standard/documentation-standard.md`), and
+  `python3 scripts/docs_check.py --enforce --exclude '^templates/'` must
+  pass. The copies of `scripts/docs_toc.py` and `scripts/docs_check.py`
+  embedded in `shared-docs-check.yml` must stay identical; a test checks it.
 - A rule, installer or adoption change updates `README.md` in the same PR.
 - No workflow uses a personal token: each automation mints its own GitHub App
   token (`lumina-w-automerge`, `lumina-w-release`, `lumina-w-repo-sync`) and

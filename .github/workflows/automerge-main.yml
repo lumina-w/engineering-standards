@@ -9,8 +9,9 @@
 # checks (auto-merge would merge at once, without CI).
 #
 # Callers use `pull_request` on main and grant `contents: write` and
-# `pull-requests: write`. Fork PRs and dependency-bot PRs are skipped, as in
-# automerge-dev.yml (Renovate merges its own updates). No PR code is checked out.
+# `pull-requests: write`. Fork PRs, Dependabot PRs and Renovate PRs outside a
+# `renovate/auto-` branch are skipped, as in automerge-dev.yml. No PR code is
+# checked out.
 
 name: Auto-merge into main (reusable)
 
@@ -33,7 +34,7 @@ jobs:
       github.event.pull_request.base.ref == 'main' &&
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login != 'renovate[bot]' &&
+      (github.event.pull_request.user.login != 'renovate[bot]' || startsWith(github.event.pull_request.head.ref, 'renovate/auto-')) &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       github.event.pull_request.user.login != 'lumina-w-release[bot]'
     runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
