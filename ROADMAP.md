@@ -9,6 +9,7 @@ here.
 
 <!-- toc -->
 - [Automatic release of the flow repositories](#automatic-release-of-the-flow-repositories)
+- [Scheduled workflows that do not run](#scheduled-workflows-that-do-not-run)
 - [Authenticated DAST](#authenticated-dast)
 - [Making this repository private](#making-this-repository-private)
 - [This repository and the documentation standard](#this-repository-and-the-documentation-standard)
@@ -20,8 +21,24 @@ here.
 `shared-release-main-only.yml` releases a main-only repository on every merge
 into `main`. The flow repositories still release by hand with
 `shared-release.yml`: automate the `stg` pre-releases and the `main` releases
-the [release standard](/docs/release-standard.md) describes. This repository
-also bumps its own version by hand in each PR; `release.yml` then tags it.
+the [release standard](/docs/release-standard.md) describes.
+
+## Scheduled workflows that do not run
+
+GitHub runs scheduled workflows on a best-effort basis, and here it skips
+most of them:
+
+| Workflow | Schedule | Seen on 2026-12-07 |
+|---|---|---|
+| `merge-release-upgrades.yml` | Every 20 minutes | 2 runs in 24 hours |
+| `repo-sync.yml` (daily dry run) | 12:00 UTC | No run; the last was 2026-12-06 20:16 UTC |
+
+`release.yml` now dispatches the merge job after each release, so upgrades no
+longer depend on its schedule. The daily repo-sync dry run still does: the
+drift issue (#58) has not been refreshed or closed since 2026-12-06. Give it
+a trigger that does not depend on the schedule (for example a dispatch from
+`release.yml` or from another workflow that does run), or report when the last
+dry run is older than a day.
 
 ## Authenticated DAST
 
