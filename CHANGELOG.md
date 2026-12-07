@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.13.0 (2026-12-07)
 
 - **Release image tags.** New `shared-release-image-tags.yml`, the second job of a flow repository's `release.yml`: it adds `vX.Y.Z-rc.N` to the images the `stg` CD pushed for that commit (waiting for the build of the same push) and, on `main`, `vX.Y.Z` to the same digests, without rebuilding, so production gets exactly what staging ran. It never moves a version tag that points at another digest.
 
