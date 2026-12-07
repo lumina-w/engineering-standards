@@ -39,6 +39,25 @@
         "github-actions"
       ],
       "semanticCommitScope": "ci"
+    },
+    {
+      "description": "The engineering-standards npm package (luminaw-os-back, luminaw-os-front) is proposed as soon as it is released",
+      "matchPackageNames": [
+        "lumina-w/engineering-standards"
+      ],
+      "groupName": "engineering-standards",
+      "minimumReleaseAge": "0 days",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "The engineering-standards workflow refs, the preset pin in renovate.json and the verbatim copies are upgraded by its propagate-release.yml, which the code owner review lets through",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "lumina-w/engineering-standards"
+      ],
+      "enabled": false
     }
   ],
   "semanticCommits": "enabled",

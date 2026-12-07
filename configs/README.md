@@ -19,6 +19,7 @@ The private package remains available at its existing name and entry points.
   | Patch, minor, digest, pin | `renovate/auto-*` | The repository's auto-merge workflow arms it as `lumina-w-automerge`; it merges when the required checks pass |
   | Minor of a `0.x` package | `renovate/*` | Waits for review |
   | Major | `renovate/*` | Waits for review |
+  | `engineering-standards` npm package | `renovate/auto-*` | Proposed as soon as released; majors wait for review. Its workflow refs and the pin of this preset are left to its `propagate-release.yml` |
 
   - Nothing is proposed until the release is 3 days old.
   - Commits are `chore(deps)`, or `chore(ci)` for GitHub Actions.

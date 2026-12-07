@@ -9,13 +9,22 @@
 # and luminaw-os-front#87, 2026-12-06).
 #
 # Every 20 minutes, for every repo in .github/repo-sync.config.yml, it looks at
-# the open `chore/engineering-standards-v*` PRs opened by lumina-w-release[bot]
-# and:
+# the open PRs opened by lumina-w-release[bot] that it generated itself: the
+# `chore/engineering-standards-v*` upgrades, and the
+# `chore/sync-global-instructions` PR in wavival-coding-config (the owner's
+# instructions rendered from docs/claude-instructions.md, which automerge
+# leaves to this app). It:
 #
 # - skips a breaking upgrade (its body has the `## Breaking` section);
-# - skips a PR whose diff is anything but engineering-standards refs moving
-#   from one version to another in .github/workflows/, so a commit pushed onto
-#   the upgrade branch by someone else never rides on the bypass;
+# - skips an upgrade whose diff is anything but engineering-standards refs
+#   moving from one version to another in .github/workflows/ and in the
+#   Renovate preset of renovate.json, a new renovate.json equal to the
+#   template pinned to the tag, STANDARDS_REF moving in
+#   .devcontainer/install-standards.sh, the deletion of .github/dependabot.yml, and
+#   the verbatim copies (.agents/agent-standard.md, .claude/shared-git-flow.md)
+#   equal to the tag's source, so a commit pushed onto the upgrade branch by someone
+#   else never rides on the bypass;
+# - skips an instructions sync that touches anything but claude/CLAUDE.md;
 # - updates a branch that is behind its base;
 # - merges, with a merge commit, a PR whose checks are all green. Branch
 #   protection still enforces the required checks on the merge itself.
@@ -101,6 +110,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           SOURCE: ${{ github.repository }}
         run: |
+          import base64
           import json
           import os
           import re
@@ -111,31 +121,64 @@ jobs:
               r"@(?P<ref>[A-Za-z0-9._-]+)")
           BRANCH = "chore/engineering-standards-"
           AUTHOR = "lumina-w-release[bot]"
+          PRESET = re.compile(r'(?P<path>github>lumina-w/engineering-standards//configs/renovate/default\.json)'
+                              r'(?:#v\d+\.\d+\.\d+)?"')
+          DEPENDABOT = ".github/dependabot.yml"
+          INSTALLER = ".devcontainer/install-standards.sh"
+          STANDARDS_REF = re.compile(r'(?P<path>STANDARDS_REF="\$\{STANDARDS_REF:-)v\d+\.\d+\.\d+\}"')
+          COPIES = {".agents/agent-standard.md": "docs/agent-standard.md",
+                    ".claude/shared-git-flow.md": "docs/claude-git-flow.md"}
+          INSTRUCTIONS = ("wavival-coding-config", "chore/sync-global-instructions", "claude/CLAUDE.md")
 
 
-          def only_ref_changes(files):
-              """True when every change in the PR moves an engineering-standards ref and nothing else."""
+          def tag_of(branch):
+              """chore/engineering-standards-v1-10-0 -> v1.10.0"""
+              return branch[len(BRANCH):].replace("-", ".")
+
+
+          def only_moves(patch, pattern):
+              """True when every changed line of `patch` only moves a ref `pattern` matches."""
+              if not patch:
+                  return False
+              removed, added = [], []
+              for line in patch.splitlines():
+                  if line.startswith("-"):
+                      removed.append(line[1:])
+                  elif line.startswith("+"):
+                      added.append(line[1:])
+              if not removed or len(removed) != len(added):
+                  return False
+              for old, new in zip(removed, added):
+                  if old == new or not pattern.search(new):
+                      return False
+                  if pattern.sub(r"\g<path>@REF", old) != pattern.sub(r"\g<path>@REF", new):
+                      return False
+              return True
+
+
+          def only_ref_changes(files, copy_matches=lambda path: False):
+              """True when every change in the PR moves an engineering-standards ref (in a
+              workflow, or the Renovate preset in renovate.json), writes a file that
+              copy_matches confirms (a verbatim copy, a new renovate.json), or deletes
+              .github/dependabot.yml, and nothing else."""
               if not files:
                   return False
               for entry in files:
-                  if not entry["filename"].startswith(".github/workflows/") or entry["status"] != "modified":
+                  name, status = entry["filename"], entry["status"]
+                  if name in COPIES and status in ("added", "modified"):
+                      ok = copy_matches(name)
+                  elif name == "renovate.json":
+                      ok = (copy_matches(name) if status == "added" else
+                            status == "modified" and only_moves(entry.get("patch"), PRESET))
+                  elif name == INSTALLER:
+                      ok = status == "modified" and only_moves(entry.get("patch"), STANDARDS_REF)
+                  elif name == DEPENDABOT:
+                      ok = status == "removed"
+                  else:
+                      ok = (name.startswith(".github/workflows/") and status == "modified"
+                            and only_moves(entry.get("patch"), REF))
+                  if not ok:
                       return False
-                  patch = entry.get("patch")
-                  if not patch:
-                      return False
-                  removed, added = [], []
-                  for line in patch.splitlines():
-                      if line.startswith("-"):
-                          removed.append(line[1:])
-                      elif line.startswith("+"):
-                          added.append(line[1:])
-                  if not removed or len(removed) != len(added):
-                      return False
-                  for old, new in zip(removed, added):
-                      if old == new or not REF.search(new):
-                          return False
-                      if REF.sub(r"\g<path>@REF", old) != REF.sub(r"\g<path>@REF", new):
-                          return False
               return True
 
 
@@ -144,6 +187,21 @@ jobs:
                       and pr["user"]["login"] == AUTHOR
                       and not pr.get("draft")
                       and "\n## Breaking" not in (pr.get("body") or ""))
+
+
+          def is_instructions_sync(repo, pr):
+              return (repo.split("/")[-1] == INSTRUCTIONS[0]
+                      and pr["head"]["ref"] == INSTRUCTIONS[1]
+                      and pr["user"]["login"] == AUTHOR
+                      and not pr.get("draft"))
+
+
+          def only_instructions(files):
+              return [(f["filename"], f["status"]) for f in files or []] == [(INSTRUCTIONS[2], "modified")]
+
+
+          def text(blob):
+              return base64.b64decode(blob["content"]).decode() if blob else None
 
 
           def decide(state, rollup, mergeable):
@@ -208,11 +266,30 @@ jobs:
               full, rows = full_name(repo, owner), []
               owner, name = full.split("/")
               for pr in gh(f"repos/{full}/pulls?state=open&per_page=100", check=False) or []:
-                  if not is_upgrade(pr):
+                  files = None
+                  if is_upgrade(pr):
+                      tag, head = tag_of(pr["head"]["ref"]), pr["head"]["sha"]
+                      source = os.environ["SOURCE"]
+                      def copy_matches(path, full=full, head=head, tag=tag, source=source):
+                          if path == "renovate.json":
+                              template = text(gh(f"repos/{source}/contents/templates/renovate/renovate.json?ref={tag}",
+                                                 check=False))
+                              wanted = template.replace("#vX.Y.Z", f"#{tag}") if template else None
+                          else:
+                              wanted = text(gh(f"repos/{source}/contents/{COPIES[path]}?ref={tag}", check=False))
+                          live = text(gh(f"repos/{full}/contents/{path}?ref={head}", check=False))
+                          return wanted is not None and live == wanted
+                      files = gh(f"repos/{full}/pulls/{pr['number']}/files?per_page=100")
+                      allowed = only_ref_changes(files, copy_matches)
+                      reason = "skip: not only ref changes and verbatim copies"
+                  elif is_instructions_sync(full, pr):
+                      allowed = only_instructions(gh(f"repos/{full}/pulls/{pr['number']}/files?per_page=100"))
+                      reason = f"skip: touches more than {INSTRUCTIONS[2]}"
+                  else:
                       continue
-                  row = {"repo": repo, "pr": pr["html_url"], "action": "skip: not only ref changes"}
+                  row = {"repo": repo, "pr": pr["html_url"], "action": reason}
                   rows.append(row)
-                  if not only_ref_changes(gh(f"repos/{full}/pulls/{pr['number']}/files?per_page=100")):
+                  if not allowed:
                       continue
                   node = gh("graphql", "-f", f"query={STATE}", "-f", f"owner={owner}", "-f", f"name={name}",
                             "-F", f"number={pr['number']}", env=token_env(full))["data"]["repository"]["pullRequest"]

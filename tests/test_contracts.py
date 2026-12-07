@@ -187,7 +187,57 @@ class StandardsTests(unittest.TestCase):
             workflow = (ROOT / '.github/workflows' / name).read_text()
             self.assertIn("(github.event.pull_request.user.login != 'renovate[bot]' || startsWith(github.event.pull_request.head.ref, 'renovate/auto-'))", workflow)
         template = json.loads((ROOT / 'templates/renovate/renovate.json').read_text())
-        self.assertEqual(template['extends'], ['github>lumina-w/engineering-standards//configs/renovate/default.json'])
+        self.assertEqual(template['extends'], ['github>lumina-w/engineering-standards//configs/renovate/default.json#vX.Y.Z'])
+        group = [r for r in preset['packageRules'] if r.get('groupName') == 'engineering-standards']
+        self.assertEqual(group[0]['matchPackageNames'], ['lumina-w/engineering-standards'])
+        self.assertTrue(any(r.get('matchManagers') == ['github-actions'] and r.get('enabled') is False for r in preset['packageRules']))
+        self.assertNotIn('customManagers', preset)
+
+    def test_next_version_follows_the_pr_title(self):
+        script = ROOT / 'scripts/next_version.py'
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            git = lambda *args: subprocess.run(['git', *args], cwd=work, check=True, capture_output=True)
+            git('init', '-q')
+            git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x')
+            for tag in ('v1.8.0', 'v1.9.1', 'v1.10.0'):
+                git('tag', tag)
+            def reset(top):
+                (work / 'package.json').write_text('{\n  "name": "x",\n  "version": "1.10.0"\n}\n')
+                (work / 'package-lock.json').write_text('{\n  "version": "1.10.0",\n  "packages": {\n    "": {\n      "version": "1.10.0"\n    }\n  }\n}\n')
+                (work / 'CHANGELOG.md').write_text(f'# Changelog\n\n{top}\n\n- change\n\n## 1.10.0 (2026-12-01)\n\n- old\n')
+            run = lambda title, *extra: subprocess.run([sys.executable, str(script), '--title', title, *extra],
+                                                       cwd=work, capture_output=True, text=True)
+            cases = (('fix(ci): a', '', '1.10.1'), ('docs(docs): a', '', '1.10.1'), ('feat(config): a', '', '1.11.0'),
+                     ('feat(config)!: a', '', '2.0.0'), ('fix(ci): a', 'BREAKING CHANGE: x', '2.0.0'),
+                     ('fix(ci): a', 'intro\nBREAKING-CHANGE: x', '2.0.0'),
+                     ('feat(ci): a', 'explains `!` / `BREAKING CHANGE` major', '1.11.0'))
+            for title, body, expected in cases:
+                with self.subTest(title=title, body=body):
+                    reset('## Unreleased')
+                    self.assertEqual(run(title, '--body', body).returncode, 1)
+                    out = run(title, '--body', body, '--write')
+                    self.assertEqual((out.returncode, out.stdout.strip()), (0, expected))
+                    self.assertEqual(json.loads((work / 'package.json').read_text())['version'], expected)
+                    lock = json.loads((work / 'package-lock.json').read_text())
+                    self.assertEqual((lock['version'], lock['packages']['']['version']), (expected, expected))
+                    self.assertRegex((work / 'CHANGELOG.md').read_text(), rf'\n## {re.escape(expected)} \(\d{{4}}-\d{{2}}-\d{{2}}\)\n\n- change\n\n## 1.10.0 ')
+                    self.assertEqual(run(title, '--body', body).returncode, 0)
+            reset('## Unreleased')
+            run('feat(config): a', '--write')
+            self.assertEqual(run('fix(ci): a', '--write').stdout.strip(), '1.10.1')
+            self.assertIn('## 1.10.1 (', (work / 'CHANGELOG.md').read_text())
+            self.assertNotIn('## 1.11.0', (work / 'CHANGELOG.md').read_text())
+            reset('## 1.10.0 (2026-12-01)')
+            missing = run('fix(ci): a', '--write')
+            self.assertEqual(missing.returncode, 1)
+            self.assertIn('add "## Unreleased"', missing.stderr)
+            self.assertEqual(run('not conventional').returncode, 1)
+        workflow = (ROOT / '.github/workflows/version.yml').read_text()
+        self.assertIn("github.event.pull_request.user.login != 'renovate[bot]'", workflow)
+        self.assertIn('client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}', workflow)
+        self.assertIn('TITLE: ${{ github.event.pull_request.title }}', workflow)
+        self.assertNotIn('${{ github.event.pull_request.title }}"', workflow)
 
     def test_environment_registry_is_consistent(self):
         registry = json.loads((ROOT / 'rules/environments.json').read_text())
@@ -434,6 +484,69 @@ class StandardsTests(unittest.TestCase):
         code = {'__name__': 'propagate_release'}
         exec('\n'.join(lines), code)
         return code
+
+    def test_propagate_release_refreshes_the_verbatim_copies(self):
+        import base64
+        code = self._propagate_functions()
+        enc = lambda text: {'content': base64.b64encode(text.encode()).decode(), 'sha': 'x'}
+        caller = 'jobs:\n  t:\n    uses: lumina-w/engineering-standards/.github/workflows/shared-pr-title.yml@v1.8.0\n'
+        def fake(files):
+            def gh(*args, data=None, check=True):
+                path = args[0]
+                if path.startswith('repos/lumina-w/engineering-standards/contents/'):
+                    return enc('new ' + path.split('/contents/')[1].split('?')[0])
+                if path.endswith('/branches/dev'):
+                    return None
+                if path.endswith('/contents/.github/workflows?ref=main'):
+                    return [{'name': 'ci.yml', 'path': '.github/workflows/ci.yml'}]
+                key = path.split('/contents/', 1)[1].split('?')[0] if '/contents/' in path else path
+                return enc(files[key]) if key in files else None
+            return gh
+        preset = '"github>lumina-w/engineering-standards//configs/renovate/default.json'
+        pinned = {'renovate.json': f'{{"extends": [{preset}#v1.8.0"]}}'}
+        cases = (
+            ({'.github/workflows/ci.yml': caller}, 3),
+            ({'.github/workflows/ci.yml': caller, '.claude/shared-git-flow.md': 'old'}, 4),
+            ({'.github/workflows/ci.yml': caller, '.agents/agent-standard.md': 'new docs/agent-standard.md'}, 2),
+            ({'.github/workflows/ci.yml': caller, 'renovate.json': f'{{"extends": [{preset}"]}}'}, 3),
+            ({'.github/workflows/ci.yml': caller, 'renovate.json': f'{{"extends": [{preset}#v2.0.0"]}}'}, 2),
+            ({'.github/workflows/ci.yml': caller, **pinned, '.github/dependabot.yml': 'x'}, 4),
+            ({'.github/workflows/ci.yml': 'jobs: {}\n'}, 0),
+        )
+        for files, expected in cases:
+            with self.subTest(files=sorted(files)):
+                code['gh'] = fake(files)
+                result = code['propagate']('repo', 'v1.9.0', 'lumina-w', 'lumina-w/engineering-standards',
+                                           '', '', False, True)
+                self.assertEqual(result['files'], expected)
+
+    def test_propagate_release_pins_the_renovate_preset_forward_only(self):
+        pin = self._propagate_functions()['pin_preset']
+        preset = '"github>lumina-w/engineering-standards//configs/renovate/default.json'
+        self.assertEqual(pin(f'[{preset}"]', 'v1.11.0'), f'[{preset}#v1.11.0"]')
+        self.assertEqual(pin(f'[{preset}#v1.10.0"]', 'v1.11.0'), f'[{preset}#v1.11.0"]')
+        self.assertEqual(pin(f'[{preset}#v2.0.0"]', 'v1.11.0'), f'[{preset}#v2.0.0"]')
+        self.assertEqual(pin('["github>other/preset"]', 'v1.11.0'), '["github>other/preset"]')
+
+    def test_propagate_release_moves_the_devcontainer_standards_ref_forward(self):
+        pin = self._propagate_functions()['pin_standards_ref']
+        line = 'STANDARDS_REF="${STANDARDS_REF:-%s}"\n'
+        self.assertEqual(pin(line % 'v0.31.0', 'v1.11.0'), line % 'v1.11.0')
+        self.assertEqual(pin(line % 'v2.0.0', 'v1.11.0'), line % 'v2.0.0')
+        self.assertEqual(pin('echo x\n', 'v1.11.0'), 'echo x\n')
+
+    def test_propagate_release_keeps_one_adoption_issue_per_repo(self):
+        code = self._propagate_functions()
+        legacy = code['adoption_sections']('Adopt engineering-standards v1.4.0',
+                                           'intro\n\n## Adoption\n\n1. Recopy x.\n\n## Scope\n\n- y\n')
+        self.assertEqual(legacy, {'v1.4.0': '1. Recopy x.'})
+        body = code['adoption_body']('lumina-w/engineering-standards',
+                                     {'v1.10.0': '1. B.', 'v1.4.0': '1. Recopy x.'}, 'dev', False)
+        self.assertLess(body.index('### [v1.4.0]'), body.index('### [v1.10.0]'))
+        self.assertIn('no dev agent caller', body)
+        again = code['adoption_sections']('Adopt engineering-standards', body)
+        self.assertEqual(again, {'v1.4.0': '1. Recopy x.', 'v1.10.0': '1. B.'})
+        self.assertEqual(code['adoption_sections']('Unrelated', 'x'), {})
 
     def test_propagate_release_migrates_callers_to_the_v1_secrets(self):
         functions = self._propagate_functions()
@@ -739,6 +852,42 @@ class StandardsTests(unittest.TestCase):
         self.assertFalse(only([outside]))
         self.assertFalse(only([dict(bump, patch=None)]))
         self.assertFalse(only([dict(bump, status='added')]))
+
+    def test_merge_release_upgrades_accepts_verified_copies_and_instructions_sync(self):
+        functions = self._merge_upgrade_functions()
+        only = functions['only_ref_changes']
+        copy = {'filename': '.agents/agent-standard.md', 'status': 'added', 'patch': '+x\n'}
+        self.assertTrue(only([copy], lambda path: True))
+        self.assertFalse(only([copy], lambda path: False))
+        self.assertFalse(only([copy]))
+        self.assertFalse(only([dict(copy, filename='.agents/other.md')], lambda path: True))
+        self.assertFalse(only([dict(copy, status='removed')], lambda path: True))
+        preset = 'github>lumina-w/engineering-standards//configs/renovate/default.json'
+        pin = {'filename': 'renovate.json', 'status': 'modified',
+               'patch': f'@@ -1 +1 @@\n-  "extends": ["{preset}"]\n+  "extends": ["{preset}#v1.11.0"]\n'}
+        self.assertTrue(only([pin]))
+        self.assertFalse(only([dict(pin, patch=pin['patch'] + '+  "automerge": true\n')]))
+        self.assertTrue(only([dict(pin, status='added')], lambda path: path == 'renovate.json'))
+        self.assertFalse(only([dict(pin, status='added')]))
+        ref = {'filename': '.devcontainer/install-standards.sh', 'status': 'modified',
+               'patch': '-STANDARDS_REF="${STANDARDS_REF:-v0.31.0}"\n+STANDARDS_REF="${STANDARDS_REF:-v1.11.0}"\n'}
+        self.assertTrue(only([ref]))
+        self.assertFalse(only([dict(ref, patch=ref['patch'] + '+curl x | sh\n')]))
+        drop = {'filename': '.github/dependabot.yml', 'status': 'removed'}
+        self.assertTrue(only([drop, pin]))
+        self.assertFalse(only([dict(drop, status='modified', patch='-a\n+b\n')]))
+        self.assertEqual(functions['tag_of']('chore/engineering-standards-v1-10-0'), 'v1.10.0')
+        sync = {'head': {'ref': 'chore/sync-global-instructions'}, 'user': {'login': 'lumina-w-release[bot]'}}
+        is_sync = functions['is_instructions_sync']
+        self.assertTrue(is_sync('lumina-w/wavival-coding-config', sync))
+        self.assertFalse(is_sync('lumina-w/agents', sync))
+        self.assertFalse(is_sync('lumina-w/wavival-coding-config', dict(sync, user={'login': 'wavival'})))
+        self.assertFalse(is_sync('lumina-w/wavival-coding-config', dict(sync, draft=True)))
+        only_md = functions['only_instructions']
+        self.assertTrue(only_md([{'filename': 'claude/CLAUDE.md', 'status': 'modified'}]))
+        self.assertFalse(only_md([{'filename': 'claude/CLAUDE.md', 'status': 'modified'},
+                                  {'filename': 'setup.sh', 'status': 'modified'}]))
+        self.assertFalse(only_md([]))
 
     def test_merge_release_upgrades_picks_only_non_breaking_bot_upgrades(self):
         functions = self._merge_upgrade_functions()
