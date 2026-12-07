@@ -146,6 +146,25 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('private-vulnerability-reporting", method="PUT"', workflow)
         self.assertIn('properties/values", method="PATCH"', workflow)
 
+    def test_contributing_lists_the_enforced_branch_and_commit_values(self):
+        env = dict(line.split('=', 1) for line in (ROOT / 'rules/commit-format.env').read_text().splitlines()
+                   if line and not line.startswith('#'))
+        branch_types = set(json.loads((ROOT / 'rules/flow.json').read_text())['branch_naming']['types'])
+        for path in ('CONTRIBUTING.md', 'templates/docs/CONTRIBUTING.md'):
+            with self.subTest(path=path):
+                text = (ROOT / path).read_text()
+                section = text.split('## Branches and commits\n', 1)[1]
+                tables = {}
+                for heading, body in re.findall(r'\n### ([^\n]+)\n(.*?)(?=\n### |\n## |\Z)', '\n' + section, re.S):
+                    tables[heading] = body
+                firsts = lambda body, header: [
+                    m for m in re.findall(r'^\| `([^`]+)` \|', body.split(header, 1)[1].split('\n\n')[0], re.M)]
+                self.assertEqual(set(firsts(tables['Branch names'], '| Type |')) | {'feat'}, branch_types)
+                commits = tables['Commit messages']
+                self.assertEqual(firsts(commits, '| Type | Use it for |'), env['TYPES'].split(','))
+                self.assertEqual(firsts(commits, '| Scope | Area |'), env['SCOPES'].split(','))
+                self.assertIn(f"{env['MAX_HEADER']} characters at most", commits)
+
     def test_environment_registry_is_consistent(self):
         registry = json.loads((ROOT / 'rules/environments.json').read_text())
         self.assertEqual(set(registry['environments']), {'local', 'dev', 'stg', 'prod'})

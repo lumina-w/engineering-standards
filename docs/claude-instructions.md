@@ -179,7 +179,7 @@ Automation that enforces it:
 Conventional Commits, **in English**: `<type>(<scope>): <imperative description>`. Scope is **mandatory**.
 
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- Scopes: `api`, `ui`, `db`, `auth`, `ci`, `deploy`, `docs`, `config`, `tests`, `security`, `deps`, `core`. If a change genuinely does not fit any of these, ask before inventing a new one.
+- Scopes: `api`, `ui`, `db`, `auth`, `ci`, `deploy`, `docs`, `config`, `tests`, `security`, `deps`, `core`, `seo`, `a11y`, `billing`, `release` (source: `rules/commit-format.env` in engineering-standards). If a change genuinely does not fit any of these, ask before inventing a new one.
 - Imperative subject, lowercase after the colon, no trailing period, under ~72 characters.
 - Body optional: explain the *why*, not the *what*. Only if it is not obvious from the subject.
 - Breaking change: `!` after the type or scope, plus a `BREAKING CHANGE:` footer describing what breaks and what to do about it.

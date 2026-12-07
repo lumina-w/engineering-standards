@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.0 (2026-12-07)
+
+- `CONTRIBUTING.md`, here and in `templates/docs/`, gets a "Branches and commits" section: the branch name format and types, the commit format, and every commit type and scope with what it is for, in tables. A new test keeps both files identical to `rules/flow.json` (`branch_naming`) and `rules/commit-format.env`. The Documentation Standard makes the section mandatory in every repository's `CONTRIBUTING.md`.
+- `docs/claude-instructions.md` listed 12 commit scopes while the hooks accept 16; it now lists `seo`, `a11y`, `billing` and `release` too and names its source.
+
+### Adoption
+
+1. Copy the "Branches and commits" section of `templates/docs/CONTRIBUTING.md` into the repository's `CONTRIBUTING.md` unchanged (create the file from the template if it has none), then run `docs_toc.py --fix`.
+
 ## 1.6.0 (2026-12-07)
 
 - The product's UI library is the only source of its interface, for people and every AI agent. `docs/agent-standard.md` gets a "User interface" section and the React Design System Standard a "Using the library in a product" section: every repository that renders an interface (application, page, docs site, backend templates and emails) builds it only from its library (`@lumina-w/w-ui` for Lúmina W-branded surfaces, `@lumina-w/<product>-ui` otherwise); no custom component, look-alike, fork, own CSS, hard-coded value or style override in a product; a missing component is proposed as an issue in the library, built there only after the owner approves it, released and then used, never built in the product, not even temporarily. TerraCore and OKroot, with no library yet, keep their existing components and propose new ones as the first pieces of their own library.
