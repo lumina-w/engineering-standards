@@ -91,8 +91,7 @@ applies here too, and this repository does not meet it yet:
 - `shared-docs-check.yml` checks only tables of contents. The required files
   and README sections per kind can now read each repository's kind from
   `rules/repo-metadata.json`.
-- Websites still pending in `rules/repo-metadata.json`: the backends, the
-  tooling repos, `luminaw-docs`, `okroot-docs` and `mikairo-docs` (no public
-  site yet), and the UI libraries (no published Storybook). Each gets its
-  collaborator docs page under `https://docs.luminaw.co/` once that site
-  exists.
+- Websites on the product's main URL until a better one exists: the
+  backends, the tooling repos, `luminaw-docs`, `okroot-docs`, `mikairo-docs`
+  and the UI libraries. Each moves to its collaborator docs page under
+  `https://docs.luminaw.co/` (or its published Storybook) once that exists.

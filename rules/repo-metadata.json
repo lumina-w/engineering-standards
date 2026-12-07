@@ -1,5 +1,5 @@
 {
-  "$comment": "GitHub About metadata of every repository repo-sync manages (docs/engineering-standard/documentation-standard.md, 'Repository metadata'). repo-sync builds the description as '<product name> <component>: <summary>' and the topics as lumina-w, the product topic, the kind topic, the stack and the extra topics, and sets them with the website, private vulnerability reporting and the custom properties product, kind, flow and lifecycle. A null website is pending: neither the repository's public output nor its collaborator docs page under https://docs.luminaw.co/ exists yet, and the live value is left untouched.",
+  "$comment": "GitHub About metadata of every repository repo-sync manages (docs/engineering-standard/documentation-standard.md, 'Repository metadata'). repo-sync builds the description as '<product name> <component>: <summary>' and the topics as the organization topic, the product topic, the type, the category, the stack and the extra topics (GitHub shows topics in its own order, not this one), and sets them with the website, private vulnerability reporting and the custom properties product, kind, flow and lifecycle. Every website must answer: the repository's public output, else its collaborator docs page under https://docs.luminaw.co/, else, until that page exists, the product's main public URL.",
   "version": 1,
   "products": {
     "luminaw": {
@@ -24,12 +24,30 @@
     }
   },
   "kinds": {
-    "backend": "backend",
-    "frontend": "frontend",
-    "landing": "landing-page",
-    "docs": "documentation",
-    "library": "ui-library",
-    "tooling": "tooling"
+    "backend": {
+      "type": "backend",
+      "category": "api"
+    },
+    "frontend": {
+      "type": "frontend",
+      "category": "pwa"
+    },
+    "landing": {
+      "type": "frontend",
+      "category": "page"
+    },
+    "docs": {
+      "type": "frontend",
+      "category": "docs"
+    },
+    "library": {
+      "type": "library",
+      "category": "design-system"
+    },
+    "tooling": {
+      "type": "tooling",
+      "category": null
+    }
   },
   "stack_topics": [
     "astro",
@@ -38,7 +56,6 @@
     "github-actions",
     "nextjs",
     "postgresql",
-    "pwa",
     "python",
     "react",
     "storybook",
@@ -59,68 +76,67 @@
       "kind": "tooling",
       "component": "Agents",
       "summary": "reusable GitHub workflows for the Claude dev, QA, code review and docs sync agents.",
-      "website": null,
+      "website": "https://luminaw.co",
       "stack": [
         "github-actions"
       ],
       "topics": [
-        "ai-agents",
         "claude-code"
-      ]
+      ],
+      "category": "ai-agents"
     },
     "engineering-standards": {
       "product": "luminaw",
       "kind": "tooling",
       "component": "Engineering Standards",
       "summary": "git flow, shared CI/CD workflows, agent rules and project templates.",
-      "website": null,
+      "website": "https://luminaw.co",
       "stack": [
         "github-actions",
         "python"
       ],
       "topics": [
-        "standards",
         "ci-cd",
-        "git-hooks",
-        "ai-agents"
-      ]
+        "git-hooks"
+      ],
+      "category": "standards"
     },
     "wavival-coding-config": {
       "product": "luminaw",
       "kind": "tooling",
       "component": "Coding Config",
       "summary": "the owner's versioned Claude Code configuration, rules and hooks.",
-      "website": null,
+      "website": "https://luminaw.co",
       "stack": [],
       "topics": [
         "claude-code",
         "dotfiles"
-      ]
+      ],
+      "category": "config"
     },
     ".github": {
       "product": "luminaw",
       "kind": "tooling",
       "component": "Organization Profile",
       "summary": "default community files and profile of the lumina-w organization.",
-      "website": null,
+      "website": "https://luminaw.co",
       "stack": [],
-      "topics": []
+      "topics": [],
+      "category": "config"
     },
     "w-ui": {
       "product": "luminaw",
       "kind": "library",
       "component": "UI",
       "summary": "shared React design system with tokens, brand assets and components.",
-      "website": null,
+      "website": "https://luminaw.co",
       "stack": [
         "react",
         "typescript",
         "storybook",
         "tailwindcss"
       ],
-      "topics": [
-        "design-system"
-      ]
+      "topics": []
     },
     "luminaw-page": {
       "product": "luminaw",
@@ -140,7 +156,7 @@
       "kind": "docs",
       "component": "Docs",
       "summary": "public guides and help for Lúmina W customers and partners.",
-      "website": null,
+      "website": "https://luminaw.co",
       "stack": [],
       "topics": []
     },
@@ -164,7 +180,7 @@
       "kind": "backend",
       "component": "Backend",
       "summary": "Django API that runs Lúmina W's clients, sales, services and AI agents.",
-      "website": null,
+      "website": "https://os.luminaw.co",
       "stack": [
         "django",
         "django-rest-framework",
@@ -183,7 +199,6 @@
         "react",
         "typescript",
         "vite",
-        "pwa",
         "tailwindcss"
       ],
       "topics": []
@@ -193,7 +208,7 @@
       "kind": "backend",
       "component": "Backend",
       "summary": "multi-tenant Django REST API for farm management in Colombia.",
-      "website": null,
+      "website": "https://app.terracoreapp.co",
       "stack": [
         "django",
         "django-rest-framework",
@@ -214,7 +229,6 @@
         "react",
         "typescript",
         "vite",
-        "pwa",
         "tailwindcss"
       ],
       "topics": [
@@ -255,7 +269,7 @@
       "kind": "backend",
       "component": "Backend",
       "summary": "Django API that scans food labels for celiac, diabetic and lactose-intolerant users.",
-      "website": null,
+      "website": "https://app.okroot.co",
       "stack": [
         "django",
         "django-rest-framework",
@@ -276,7 +290,6 @@
         "react",
         "typescript",
         "vite",
-        "pwa",
         "tailwindcss"
       ],
       "topics": [
@@ -303,7 +316,7 @@
       "kind": "docs",
       "component": "Docs",
       "summary": "public user guides and product help for OKroot.",
-      "website": null,
+      "website": "https://okroot.co",
       "stack": [],
       "topics": [
         "nutrition"
@@ -314,7 +327,7 @@
       "kind": "backend",
       "component": "Backend",
       "summary": "REST API and background jobs of the Mi Kairo habit tracker.",
-      "website": null,
+      "website": "https://app.mikairo.co",
       "stack": [
         "django",
         "django-rest-framework",
@@ -335,7 +348,6 @@
         "react",
         "typescript",
         "vite",
-        "pwa",
         "tailwindcss"
       ],
       "topics": [
@@ -361,7 +373,7 @@
       "kind": "docs",
       "component": "Docs",
       "summary": "product scope, architecture, API and user documentation of Mi Kairo.",
-      "website": null,
+      "website": "https://mikairo.co",
       "stack": [
         "astro",
         "typescript",
@@ -376,16 +388,20 @@
       "kind": "library",
       "component": "UI",
       "summary": "design tokens, brand assets and React components of Mi Kairo.",
-      "website": null,
+      "website": "https://mikairo.co",
       "stack": [
         "react",
         "typescript",
         "storybook",
         "tailwindcss"
       ],
-      "topics": [
-        "design-system"
-      ]
+      "topics": []
     }
-  }
+  },
+  "org_topic": "luminaw",
+  "tooling_categories": [
+    "standards",
+    "ai-agents",
+    "config"
+  ]
 }

@@ -114,9 +114,14 @@ class StandardsTests(unittest.TestCase):
                 self.assertLessEqual(len(summary), meta['max_summary_length'])
                 self.assertTrue(summary.endswith('.'), summary)
                 self.assertNotIn(chr(0x2014), summary)
-                if entry['website'] is not None:
-                    self.assertTrue(entry['website'].startswith('https://'))
-                topics = ['lumina-w', meta['products'][entry['product']]['topic'], meta['kinds'][entry['kind']],
+                self.assertTrue(entry['website'].startswith('https://'))
+                kind = meta['kinds'][entry['kind']]
+                category = entry.get('category') or kind['category']
+                self.assertIsNotNone(category)
+                if 'category' in entry:
+                    self.assertIn(entry['category'], meta['tooling_categories'])
+                self.assertIsNotNone(entry['website'])
+                topics = [meta['org_topic'], meta['products'][entry['product']]['topic'], kind['type'], category,
                           *entry['stack'], *entry['topics']]
                 self.assertLessEqual(len(topics), 20)
                 for name in topics:
@@ -134,14 +139,17 @@ class StandardsTests(unittest.TestCase):
         about = scope['about']
         own = about('engineering-standards')
         self.assertEqual(own['description'], 'Lúmina W Engineering Standards: git flow, shared CI/CD workflows, agent rules and project templates.')
-        self.assertIsNone(own['homepage'])
-        self.assertEqual(own['topics'][:3], ['lumina-w', 'luminaw', 'tooling'])
+        self.assertEqual(own['homepage'], 'https://luminaw.co')
+        self.assertEqual(own['topics'][:4], ['luminaw', 'tooling', 'standards', 'github-actions'])
         self.assertEqual(len(own['topics']), len(set(own['topics'])))
         self.assertEqual(own['properties'], {'product': 'luminaw', 'kind': 'tooling', 'flow': 'main-only', 'lifecycle': 'active'})
         back = about('terracore-back')
         self.assertTrue(back['description'].startswith('TerraCore Backend: '))
         self.assertEqual(back['properties']['flow'], 'dev-stg-main')
         self.assertEqual(about('luminaw-os-front')['homepage'], 'https://os.luminaw.co')
+        self.assertEqual(about('mikairo-front')['topics'],
+                         ['luminaw', 'mikairo', 'frontend', 'pwa', 'react', 'typescript', 'vite', 'tailwindcss', 'habit-tracker'])
+        self.assertEqual(about('terracore-back')['topics'][:4], ['luminaw', 'terracore', 'backend', 'api'])
         self.assertIsNone(about('not-a-repo'))
         self.assertIn('private-vulnerability-reporting", method="PUT"', workflow)
         self.assertIn('properties/values", method="PATCH"', workflow)

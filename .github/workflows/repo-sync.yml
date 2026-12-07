@@ -301,7 +301,10 @@ jobs:
               if not meta:
                   return None
               product = metadata["products"][meta["product"]]
-              topics = ["lumina-w", product["topic"], metadata["kinds"][meta["kind"]],
+              kind = metadata["kinds"][meta["kind"]]
+              category = meta.get("category") or kind["category"]
+              topics = [metadata["org_topic"], product["topic"], kind["type"],
+                        *([category] if category else []),
                         *meta.get("stack", []), *meta.get("topics", [])]
               return {
                   "description": f"{product['name']} {meta['component']}: {meta['summary']}",
