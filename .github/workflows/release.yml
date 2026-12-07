@@ -128,7 +128,13 @@ jobs:
             echo "$TAG changes no policy since $previous (rules/, .github/repo-sync.config.yml, repo-sync.yml): repo-sync not dispatched." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          gh workflow run repo-sync.yml --ref "$TAG" -f dry_run=false
+          scope=all
+          if [ -n "$previous" ] && git diff --quiet "$previous" "$TAG" -- \
+            rules/flow.json rules/main-only.json .github/repo-sync.config.yml .github/workflows/repo-sync.yml; then
+            scope=metadata
+          fi
+          echo "repo-sync dispatched from $TAG with scope $scope." >> "$GITHUB_STEP_SUMMARY"
+          gh workflow run repo-sync.yml --ref "$TAG" -f dry_run=false -f scope="$scope"
       - name: Propagate the release to every repo that uses it
         if: steps.version.outputs.release == 'true'
         env:
