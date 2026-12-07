@@ -589,7 +589,8 @@ The global Claude Code hooks in `wavival-coding-config` (`claude/hooks/`, linked
   standard](docs/runner-standard.md) and [adoption
   checklist](docs/adoption-checklist.md).
 - [ROADMAP.md](ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
-- Collaborator page: https://docs.luminaw.co/standards (not published yet).
+- Collaborator page on the documentation site: not published yet (see
+  [ROADMAP.md](ROADMAP.md#sites-that-do-not-exist-yet)).
 
 ## Contributing
 
