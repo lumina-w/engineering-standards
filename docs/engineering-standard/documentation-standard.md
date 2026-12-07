@@ -17,6 +17,7 @@ every Markdown file carries and the templates to start from.
 - [CONTRIBUTING.md](#contributingmd)
 - [CHANGELOG.md](#changelogmd)
 - [The docs folder](#the-docs-folder)
+- [Repository metadata](#repository-metadata)
 - [Table of contents](#table-of-contents)
   - [Generating and checking it](#generating-and-checking-it)
 - [Enforcement](#enforcement)
@@ -56,6 +57,7 @@ every Markdown file carries and the templates to start from.
 | `docs/adr/` | when a decision is made | when a decision is made | when a decision is made | when a decision is made | when a decision is made | when a decision is made |
 | `docs/runbooks/` | required | when deployed with its own server | no | no | no | when it runs on a host |
 
+Each repository's kind is in [`rules/repo-metadata.json`](/rules/repo-metadata.json).
 Kinds: **Backend** (`*-back`), **Frontend** (`*-front`), **Landing**
 (`*-page`, `blog-w`), **Docs** (`*-docs`, public user guides), **Library**
 (`w-ui`, `mikairo-ui`), **Tooling** (`engineering-standards`, `agents`,
@@ -185,6 +187,27 @@ says. A repository that still releases by hand writes the same
 Public user guides live in the product's `*-docs` repository. Internal
 company documentation lives in `luminaw-os-back`.
 
+## Repository metadata
+
+The About box of every repository, set by `repo-sync.yml` from
+[`rules/repo-metadata.json`](/rules/repo-metadata.json). It is never edited by
+hand on GitHub: repo-sync puts it back.
+
+| Field | Format | Example |
+|---|---|---|
+| Description | `<Product> <Component>: <summary>`, English, the component in Title Case, the summary one sentence of at most 100 characters ending in a period. The README's summary line repeats it | `TerraCore Backend: multi-tenant Django REST API for farm management in Colombia.` |
+| Website | The repository's public output (the app, the landing, the docs site, the Storybook). Without one, its page in the collaborator docs under `https://docs.luminaw.co/`. `null` while neither exists; the live value is then left alone | `https://app.terracoreapp.co` |
+| Topics | Lowercase kebab-case, generated in this order: `lumina-w`, the product topic, the kind topic, the stack (closed list `stack_topics`) and up to four free topics | `lumina-w`, `terracore`, `backend`, `django`, `python` |
+| Private vulnerability reporting | Always on, so `SECURITY.md` can point to it | |
+| Custom properties | `product`, `kind`, `flow` (`dev-stg-main` or `main-only`), `lifecycle` (`active`, `maintenance`, `archived`) | `product=terracore`, `kind=backend` |
+
+Products: `luminaw` (Lúmina W), `os` (Lúmina W OS), `terracore` (TerraCore),
+`okroot` (OKroot), `mikairo` (Mi Kairo). Kinds and their topics: `backend`,
+`frontend`, `landing` (`landing-page`), `docs` (`documentation`), `library`
+(`ui-library`), `tooling`. A new repository gets its entry in the same pull
+request that adds it to `.github/repo-sync.config.yml`; the tests fail
+otherwise.
+
 ## Table of contents
 
 Every Markdown file tracked in a repository with two or more `##` sections
@@ -238,8 +261,10 @@ headings. Headings inside fenced code blocks are not headings.
   from `ci.yml`. A repository whose generated or vendored Markdown cannot
   follow the rule passes the paths in the workflow's `exclude` input.
 - The required files and README sections are checked in review today; the
-  check moves into `shared-docs-check.yml` once every repository's kind is
-  recorded in the repository metadata.
+  check moves into `shared-docs-check.yml` next, reading each repository's
+  kind from `rules/repo-metadata.json`.
+- `repo-sync.yml` applies the repository metadata and its daily dry run
+  reports any repository that drifts from it.
 
 ## Adopting it in a repository
 

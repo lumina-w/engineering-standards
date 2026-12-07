@@ -402,6 +402,16 @@ callers and Dependabot run from), `delete_branch_on_merge`, the allowed
 merge methods and `allow_auto_merge` (on when a branch of `flow.json` has
 `auto_merge.enabled`, which `automerge-dev.yml` needs).
 
+For every managed repo, flow or main-only, it also applies
+`rules/repo-metadata.json`: the About description, website and topics, private
+vulnerability reporting, and the custom properties `product`, `kind`, `flow`
+and `lifecycle`. A repo with no entry there fails the run. Custom properties
+need the organization schema and the App's "Custom properties" permission;
+until both exist the summary reports them as skipped and the run does not
+fail. The daily dry run reports description, website, topics and private
+vulnerability reporting that differ as drift; custom properties only as a
+note.
+
 `main_only_repos` in the same config file lists the repos with no `dev` or
 `stg` (`agents`, `engineering-standards`, `wavival-coding-config`, `w-ui`,
 `mikairo-ui`, `.github`). For them it applies `rules/main-only.json` instead:

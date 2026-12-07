@@ -124,7 +124,7 @@ jobs:
           set -euo pipefail
           previous=$({ git tag -l 'v[0-9]*.[0-9]*.[0-9]*'; echo "$TAG"; } | sort -uV | grep -B1 -x "$TAG" | grep -vx "$TAG" || true)
           if [ "$EVENT" != workflow_dispatch ] && [ -n "$previous" ] && git diff --quiet "$previous" "$TAG" -- \
-            rules/flow.json rules/main-only.json .github/repo-sync.config.yml .github/workflows/repo-sync.yml; then
+            rules/flow.json rules/main-only.json rules/repo-metadata.json .github/repo-sync.config.yml .github/workflows/repo-sync.yml; then
             echo "$TAG changes no policy since $previous (rules/, .github/repo-sync.config.yml, repo-sync.yml): repo-sync not dispatched." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

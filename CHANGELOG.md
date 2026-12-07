@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.5.0 (2026-12-07)
+
+- New `rules/repo-metadata.json`: product, kind, component, one-sentence summary, website, stack and extra topics of every repository repo-sync manages, with the closed vocabularies (products, kinds, stack topics, lifecycles). The tests fail when a managed repository has no entry or an entry breaks the format.
+- `repo-sync.yml` applies it to every managed repository: the About description `<Product> <Component>: <summary>`, the website (a `null` website is pending and left alone), the topics, private vulnerability reporting on, and the custom properties `product`, `kind`, `flow` and `lifecycle`. The daily dry run reports description, website, topics and private vulnerability reporting drift. Custom properties are reported, never fail the run, until the organization schema and the App permission exist.
+- `release.yml` dispatches repo-sync when `rules/repo-metadata.json` changes.
+- Documentation Standard, new "Repository metadata" section with the format of each field.
+
+### Owner
+
+1. Create the organization custom properties schema (Settings, Custom properties, or the command below), all single select and not required:
+
+   ```sh
+   gh api --method PATCH orgs/lumina-w/properties/schema --input - <<'JSON'
+   {"properties": [
+     {"property_name": "product", "value_type": "single_select", "allowed_values": ["luminaw", "os", "terracore", "okroot", "mikairo"]},
+     {"property_name": "kind", "value_type": "single_select", "allowed_values": ["backend", "frontend", "landing", "docs", "library", "tooling"]},
+     {"property_name": "flow", "value_type": "single_select", "allowed_values": ["dev-stg-main", "main-only"]},
+     {"property_name": "lifecycle", "value_type": "single_select", "allowed_values": ["active", "maintenance", "archived"], "default_value": "active"}
+   ]}
+   JSON
+   ```
+
+2. Give the `lumina-w-repo-sync` App the repository permission "Custom properties: read and write" and accept it on the installation. Then dispatch `gh workflow run repo-sync.yml --ref v1.5.0 -f dry_run=false` once.
+
 ## 1.4.0 (2026-12-07)
 
 - Agents tell the person operating them as soon as a PR waits on a person (code owner review, approval, promotion into `stg` or `main`, a merge only the owner makes), with the direct link and what it needs; the PR is handed over ready (checks finished, branch up to date, description complete), and a missing `stg -> main` promotion PR is opened first. In CI the agent requests the code owner's review and comments the link on the issue (`docs/agent-standard.md`, "Merging"). The owner's instructions add that a task ending with several such PRs closes with their list (`docs/claude-instructions.md`). PRs that needed the owner's review sat unnoticed until she found them.
