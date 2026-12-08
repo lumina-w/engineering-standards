@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.1 (2026-12-08)
 
 - repo-sync requires `quality / gate` on w-ui's `main` (`extra_required_checks`). w-ui's CI moved from its own `quality` job to `shared-ci-design-system.yml`, whose required result is `quality / gate`; the old `quality` check no longer reports, so a PR waits on it forever unless the protection names the new check.
 
