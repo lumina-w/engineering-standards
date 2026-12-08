@@ -7,7 +7,14 @@
 #                  path traversal). Apps only, and never against production:
 #                  the caller must set non-production: true.
 #
-# Unauthenticated: it scans what an anonymous visitor reaches.
+# Unauthenticated by default: it scans what an anonymous visitor reaches.
+# With auth-login-url it first signs in with the scanned environment's test
+# account (DAST_AUTH_USERNAME, DAST_AUTH_PASSWORD) by posting JSON
+# credentials to that URL. Every scan request to the target's host then
+# carries the session: a token read from the JSON response
+# (auth-token-source: json) or a session cookie (auth-token-source: cookie).
+# URLs matching auth-exclude (sign-out by default) are never requested, so
+# the scan does not end its own session.
 #
 # Cloudflare rate limits and Bot Fight Mode would block the scanner. When the
 # caller passes DAST_BYPASS_HEADER, every request carries
@@ -53,9 +60,47 @@ on:
       timeout-minutes:
         type: number
         default: 60
+      auth-login-url:
+        description: https URL on the target's host that signs the test account in with a JSON POST. Empty scans unauthenticated
+        type: string
+        default: ''
+      auth-username-field:
+        description: JSON field of the login body that carries DAST_AUTH_USERNAME
+        type: string
+        default: email
+      auth-password-field:
+        description: JSON field of the login body that carries DAST_AUTH_PASSWORD
+        type: string
+        default: password
+      auth-token-source:
+        description: json (a token in the response body) or cookie (a session cookie the response sets)
+        type: string
+        default: json
+      auth-token-field:
+        description: Dotted path of the token in the JSON response (json), or the session cookie name (cookie)
+        type: string
+        default: access
+      auth-header:
+        description: Header that carries a json token, as "<auth-scheme> <token>"
+        type: string
+        default: Authorization
+      auth-scheme:
+        description: Prefix of a json token in auth-header. Empty sends the bare token
+        type: string
+        default: Bearer
+      auth-exclude:
+        description: Regular expression of URLs the scan never requests, so it does not sign itself out
+        type: string
+        default: '.*/(logout|log-out|sign-out|signout)/?.*'
     secrets:
       DAST_BYPASS_HEADER:
         description: Value of X-Lumina-Security-Scan, matched by the Cloudflare WAF skip rule
+        required: false
+      DAST_AUTH_USERNAME:
+        description: Test account of the scanned environment. Required with auth-login-url
+        required: false
+      DAST_AUTH_PASSWORD:
+        description: Password of that test account. Required with auth-login-url
         required: false
 
 permissions: {}
@@ -93,25 +138,138 @@ jobs:
         with:
           persist-credentials: false
 
+      # Everything reaches ZAP through GITHUB_ENV, not a step output: GitHub
+      # drops a step output that holds a masked value, and the session is
+      # masked. The ZAP actions pass ZAP_AUTH_HEADER, ZAP_AUTH_HEADER_VALUE
+      # and ZAP_AUTH_HEADER_SITE into the scan container, and ZAP adds that
+      # header to every request to that host.
       - name: Build ZAP options
-        id: options
+        shell: python
         env:
+          TARGET: ${{ inputs.target }}
           BYPASS: ${{ secrets.DAST_BYPASS_HEADER }}
+          LOGIN_URL: ${{ inputs.auth-login-url }}
+          USERNAME: ${{ secrets.DAST_AUTH_USERNAME }}
+          PASSWORD: ${{ secrets.DAST_AUTH_PASSWORD }}
+          USERNAME_FIELD: ${{ inputs.auth-username-field }}
+          PASSWORD_FIELD: ${{ inputs.auth-password-field }}
+          TOKEN_SOURCE: ${{ inputs.auth-token-source }}
+          TOKEN_FIELD: ${{ inputs.auth-token-field }}
+          AUTH_HEADER: ${{ inputs.auth-header }}
+          AUTH_SCHEME: ${{ inputs.auth-scheme }}
+          AUTH_EXCLUDE: ${{ inputs.auth-exclude }}
         run: |
-          # ZAP's replacer adds the header to every request it sends.
-          if [[ -n "$BYPASS" ]]; then
-            [[ "$BYPASS" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "::error::DAST_BYPASS_HEADER must be letters, digits, _ or -"; exit 1; }
-            z="-config replacer.full_list(0).description=lumina-scan"
-            z+=" -config replacer.full_list(0).enabled=true"
-            z+=" -config replacer.full_list(0).matchtype=REQ_HEADER"
-            z+=" -config replacer.full_list(0).matchstr=X-Lumina-Security-Scan"
-            z+=" -config replacer.full_list(0).regex=false"
-            z+=" -config replacer.full_list(0).replacement=$BYPASS"
-            echo "cmd=-z \"$z\"" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::No DAST_BYPASS_HEADER: Cloudflare may rate limit or challenge the scanner"
-            echo "cmd=" >> "$GITHUB_OUTPUT"
-          fi
+          import http.cookiejar
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          env = os.environ
+          WORD = re.compile(r"[A-Za-z0-9_-]+")
+          TOKEN = re.compile(r"[A-Za-z0-9._~+/=-]+")
+
+
+          def fail(message):
+              print(f"::error::{message}")
+              sys.exit(1)
+
+
+          def replacer(index, header, value):
+              prefix = f"replacer.full_list({index})"
+              return [f"{prefix}.description=lumina-{index}", f"{prefix}.enabled=true",
+                      f"{prefix}.matchtype=REQ_HEADER", f"{prefix}.matchstr={header}",
+                      f"{prefix}.regex=false", f"{prefix}.replacement={value}"]
+
+
+          # Signs the test account in and returns the header that carries
+          # its session on every scan request.
+          def sign_in(bypass):
+              login = urllib.parse.urlsplit(env["LOGIN_URL"])
+              if login.scheme != "https" or login.hostname != urllib.parse.urlsplit(env["TARGET"]).hostname:
+                  fail("auth-login-url must be an https URL on the target's host")
+              if not env.get("USERNAME") or not env.get("PASSWORD"):
+                  fail("auth-login-url needs the DAST_AUTH_USERNAME and DAST_AUTH_PASSWORD secrets")
+              for name, given in (("auth-username-field", "USERNAME_FIELD"),
+                                  ("auth-password-field", "PASSWORD_FIELD"), ("auth-header", "AUTH_HEADER")):
+                  if not WORD.fullmatch(env[given]):
+                      fail(f"{name} must be letters, digits, _ or -")
+              if not re.fullmatch(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*", env["TOKEN_FIELD"]):
+                  fail("auth-token-field must be a dotted path of letters, digits, _ or -")
+              body = json.dumps({env["USERNAME_FIELD"]: env["USERNAME"],
+                                 env["PASSWORD_FIELD"]: env["PASSWORD"]}).encode()
+              headers = {"Content-Type": "application/json", "Accept": "application/json"}
+              if bypass:
+                  headers["X-Lumina-Security-Scan"] = bypass
+              request = urllib.request.Request(env["LOGIN_URL"], data=body, method="POST", headers=headers)
+              jar = http.cookiejar.CookieJar()
+              opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+              try:
+                  with opener.open(request, timeout=30) as response:
+                      payload = response.read()
+              except urllib.error.HTTPError as e:
+                  fail(f"sign-in answered {e.code}: check the test account and auth-login-url")
+              except OSError as e:
+                  fail(f"sign-in failed: {e}")
+              source = env["TOKEN_SOURCE"]
+              if source == "json":
+                  try:
+                      value = json.loads(payload or b"{}")
+                  except ValueError:
+                      fail("the sign-in response is not JSON")
+                  for key in env["TOKEN_FIELD"].split("."):
+                      value = value.get(key) if isinstance(value, dict) else None
+                  if not isinstance(value, str) or not value:
+                      fail(f"the sign-in response has no token at '{env['TOKEN_FIELD']}'")
+                  token = value
+              elif source == "cookie":
+                  token = next((c.value for c in jar if c.name == env["TOKEN_FIELD"]), "")
+                  if not token:
+                      fail(f"the sign-in response set no '{env['TOKEN_FIELD']}' cookie")
+              else:
+                  fail("auth-token-source must be json or cookie")
+              print(f"::add-mask::{token}")
+              if not TOKEN.fullmatch(token):
+                  fail("the session token has characters that cannot be passed to ZAP safely")
+              if source == "cookie":
+                  return "Cookie", f"{env['TOKEN_FIELD']}={token}"
+              scheme = env.get("AUTH_SCHEME", "")
+              if scheme and not re.fullmatch(r"[A-Za-z]+", scheme):
+                  fail("auth-scheme must be letters only")
+              return env["AUTH_HEADER"], f"{scheme} {token}" if scheme else token
+
+
+          configs = []
+          bypass = env.get("BYPASS", "")
+          if bypass:
+              if not WORD.fullmatch(bypass):
+                  fail("DAST_BYPASS_HEADER must be letters, digits, _ or -")
+              configs += replacer(0, "X-Lumina-Security-Scan", bypass)
+          else:
+              print("::warning::No DAST_BYPASS_HEADER: Cloudflare may rate limit or challenge the scanner")
+          auth = {}
+          if env.get("LOGIN_URL"):
+              header, value = sign_in(bypass)
+              auth = {"ZAP_AUTH_HEADER": header, "ZAP_AUTH_HEADER_VALUE": value,
+                      "ZAP_AUTH_HEADER_SITE": urllib.parse.urlsplit(env["TARGET"]).hostname}
+              exclude = env.get("AUTH_EXCLUDE", "")
+              if exclude:
+                  if any(c in exclude for c in "\"'\n "):
+                      fail("auth-exclude must not contain quotes, spaces or newlines")
+                  configs += [f"globalexcludeurl.url_list.url(0).regex={exclude}",
+                              "globalexcludeurl.url_list.url(0).description=lumina-auth",
+                              "globalexcludeurl.url_list.url(0).enabled=true"]
+              print("Signed in: every scan request carries the test account's session.")
+          options = ""
+          if configs:
+              options = '-z "' + " ".join(f"-config {c}" for c in configs) + '"'
+          with open(env["GITHUB_ENV"], "a") as out:
+              out.write(f"ZAP_OPTIONS<<ZAP_OPTIONS_EOF\n{options}\nZAP_OPTIONS_EOF\n")
+              for name, value in auth.items():
+                  out.write(f"{name}={value}\n")
 
       - name: ZAP baseline scan
         if: inputs.mode == 'baseline'
@@ -119,7 +277,7 @@ jobs:
         with:
           target: ${{ inputs.target }}
           rules_file_name: ${{ inputs.rules-file }}
-          cmd_options: ${{ steps.options.outputs.cmd }}
+          cmd_options: ${{ env.ZAP_OPTIONS }}
           fail_action: ${{ inputs.blocking }}
           allow_issue_writing: ${{ inputs.write-issue }}
           issue_title: "DAST baseline: ${{ inputs.target }}"
@@ -131,7 +289,7 @@ jobs:
         with:
           target: ${{ inputs.target }}
           rules_file_name: ${{ inputs.rules-file }}
-          cmd_options: ${{ steps.options.outputs.cmd }}
+          cmd_options: ${{ env.ZAP_OPTIONS }}
           fail_action: ${{ inputs.blocking }}
           allow_issue_writing: ${{ inputs.write-issue }}
           issue_title: "DAST full scan: ${{ inputs.target }}"

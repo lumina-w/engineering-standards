@@ -1643,6 +1643,140 @@ elif args[:3] == ['buildx', 'imagetools', 'create']:
         self.assertNotIn('${{ inputs', ''.join(s.get('run', '') for s in doc['jobs']['tag']['steps']))
 
 
+class AuthenticatedDastTests(unittest.TestCase):
+    """shared-dast-zap.yml: signing the test account in before the scan."""
+
+    workflow = ROOT / '.github/workflows/shared-dast-zap.yml'
+
+    # Replaces the network: build_opener returns an opener that answers the
+    # login POST from response.json and records the request in request.json.
+    FAKE = """
+import http.cookiejar, io, json, os, urllib.request
+answer = json.load(open(os.environ['FAKE_ANSWER']))
+def build_opener(*handlers):
+    jar = next((h.cookiejar for h in handlers if hasattr(h, 'cookiejar')), None)
+    class Opener:
+        def open(self, request, timeout=None):
+            json.dump({'url': request.full_url, 'body': json.loads(request.data),
+                       'headers': dict(request.header_items())}, open(os.environ['FAKE_REQUEST'], 'w'))
+            if answer.get('status', 200) >= 400:
+                raise urllib.error.HTTPError(request.full_url, answer['status'], 'no', {}, None)
+            for name, value in answer.get('cookies', {}).items():
+                jar.set_cookie(http.cookiejar.Cookie(0, name, value, None, False, 'app.example.co', False, False,
+                                                     '/', False, True, None, False, None, None, {}))
+            return io.BytesIO(json.dumps(answer.get('body', {})).encode())
+    return Opener()
+urllib.request.build_opener = build_opener
+"""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        (self.tmp / 'sitecustomize.py').write_text(self.FAKE)
+        doc = yaml.safe_load(self.workflow.read_text())
+        self.inputs = (doc.get('on') or doc[True])['workflow_call']['inputs']
+        step = next(s for s in doc['jobs']['zap']['steps'] if s.get('name') == 'Build ZAP options')
+        self.assertEqual(step['shell'], 'python')
+        (self.tmp / 'step.py').write_text(step['run'])
+        # The step's env with each input at its default, as a caller that sets none.
+        self.defaults = {}
+        for name, value in step['env'].items():
+            given = re.fullmatch(r'\$\{\{ inputs\.([a-z-]+) \}\}', value)
+            if given and given.group(1).startswith('auth-'):
+                self.defaults[name] = str(self.inputs[given.group(1)].get('default', ''))
+
+    def run_step(self, answer=None, **env):
+        (self.tmp / 'answer.json').write_text(json.dumps(answer or {}))
+        github_env = self.tmp / 'github_env'
+        github_env.write_text('')
+        defaults = dict(self.defaults)
+        full = dict(os.environ, PYTHONPATH=str(self.tmp), GITHUB_ENV=str(github_env),
+                    FAKE_ANSWER=str(self.tmp / 'answer.json'), FAKE_REQUEST=str(self.tmp / 'request.json'),
+                    TARGET='https://app.example.co/', **defaults)
+        full.update(env)
+        result = subprocess.run([sys.executable, str(self.tmp / 'step.py')], env=full, capture_output=True, text=True)
+        values = {}
+        lines = iter(github_env.read_text().splitlines())
+        for line in lines:
+            if line.startswith('ZAP_OPTIONS<<'):
+                values['ZAP_OPTIONS'] = next(lines)
+                next(lines)
+            elif '=' in line:
+                name, value = line.split('=', 1)
+                values[name] = value
+        return result, values
+
+    def signed_in(self, answer, **env):
+        env = {'LOGIN_URL': 'https://app.example.co/api/auth/login/', 'USERNAME': 'qa@example.co',
+               'PASSWORD': 'secret', **env}
+        return self.run_step(answer, **env)
+
+    def test_unauthenticated_without_login_url(self):
+        result, values = self.run_step()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(values['ZAP_OPTIONS'], '')
+        self.assertNotIn('ZAP_AUTH_HEADER', values)
+        self.assertIn('No DAST_BYPASS_HEADER', result.stdout)
+
+    def test_bypass_header_still_goes_to_every_request(self):
+        result, values = self.run_step(BYPASS='abc123')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('replacer.full_list(0).matchstr=X-Lumina-Security-Scan', values['ZAP_OPTIONS'])
+        self.assertIn('replacer.full_list(0).replacement=abc123', values['ZAP_OPTIONS'])
+
+    def test_json_token_becomes_the_auth_header(self):
+        result, values = self.signed_in({'body': {'access': 'eyJ.abc-def_1'}}, BYPASS='abc123')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(values['ZAP_AUTH_HEADER'], 'Authorization')
+        self.assertEqual(values['ZAP_AUTH_HEADER_VALUE'], 'Bearer eyJ.abc-def_1')
+        self.assertEqual(values['ZAP_AUTH_HEADER_SITE'], 'app.example.co')
+        self.assertIn('::add-mask::eyJ.abc-def_1', result.stdout)
+        self.assertIn('globalexcludeurl.url_list.url(0).regex=', values['ZAP_OPTIONS'])
+        sent = json.loads((self.tmp / 'request.json').read_text())
+        self.assertEqual(sent['body'], {'email': 'qa@example.co', 'password': 'secret'})
+        self.assertEqual(sent['headers'].get('X-lumina-security-scan'), 'abc123')
+
+    def test_nested_token_field_and_custom_fields(self):
+        result, values = self.signed_in({'body': {'data': {'token': 't0k'}}}, TOKEN_FIELD='data.token',
+                                        USERNAME_FIELD='username', AUTH_SCHEME='')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(values['ZAP_AUTH_HEADER_VALUE'], 't0k')
+        sent = json.loads((self.tmp / 'request.json').read_text())
+        self.assertIn('username', sent['body'])
+
+    def test_session_cookie(self):
+        result, values = self.signed_in({'cookies': {'sessionid': 's3ss'}}, TOKEN_SOURCE='cookie',
+                                        TOKEN_FIELD='sessionid')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(values['ZAP_AUTH_HEADER'], 'Cookie')
+        self.assertEqual(values['ZAP_AUTH_HEADER_VALUE'], 'sessionid=s3ss')
+
+    def test_refusals(self):
+        cases = [
+            ({'LOGIN_URL': 'https://evil.example.org/login'}, {'body': {'access': 'x'}}, "on the target's host"),
+            ({'LOGIN_URL': 'http://app.example.co/login'}, {'body': {'access': 'x'}}, "on the target's host"),
+            ({'PASSWORD': ''}, {'body': {'access': 'x'}}, 'DAST_AUTH_PASSWORD'),
+            ({}, {'status': 401}, 'sign-in answered 401'),
+            ({}, {'body': {}}, "no token at 'access'"),
+            ({}, {'body': {'access': 'a b'}}, 'cannot be passed to ZAP'),
+            ({'TOKEN_SOURCE': 'header'}, {'body': {'access': 'x'}}, 'json or cookie'),
+            ({'AUTH_HEADER': 'X Y'}, {'body': {'access': 'x'}}, 'auth-header must be'),
+            ({'AUTH_EXCLUDE': ".*/logout' -x"}, {'body': {'access': 'x'}}, 'auth-exclude must not'),
+        ]
+        for env, answer, message in cases:
+            with self.subTest(message=message):
+                result, values = self.signed_in(answer, **env)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stdout)
+                self.assertNotIn('ZAP_AUTH_HEADER_VALUE', values)
+
+    def test_secrets_reach_the_step_only_through_env(self):
+        text = self.workflow.read_text()
+        for name in ('DAST_AUTH_USERNAME', 'DAST_AUTH_PASSWORD'):
+            self.assertEqual(text.count('${{ secrets.%s }}' % name), 1, name)
+        self.assertEqual(text.count('cmd_options: ${{ env.ZAP_OPTIONS }}'), 2)
+
+
 class SchedulerTests(unittest.TestCase):
     """schedulers/dispatch stands in for GitHub's schedule."""
 
