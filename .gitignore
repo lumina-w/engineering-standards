@@ -9,4 +9,4 @@ templates/**/storybook-static/
 templates/**/playwright-report/
 templates/**/test-results/
 templates/**/*.tgz
-.worktrees/
+.agents/worktrees/
