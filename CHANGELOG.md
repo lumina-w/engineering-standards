@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.5 (2026-12-08)
 
 - Remove the "Credentials and remote access" section added to the agent standard in 1.15.4 (PR #135). The owner decided the rule (no SSH, no reads of local credential files) is personal to the owner's machine; it is documented in `lumina-w/wavival-coding-config` (PR #99) instead.
 
