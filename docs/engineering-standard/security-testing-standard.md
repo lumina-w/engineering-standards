@@ -46,7 +46,9 @@ caller schedules it on Mondays at 06:00 UTC.
 
 ## 3. DAST
 
-All DAST runs through `shared-dast-zap.yml` (OWASP ZAP), unauthenticated.
+All DAST runs through `shared-dast-zap.yml` (OWASP ZAP). An app's scan runs
+signed in as the environment's test account; a page or docs site, which has
+no login, scans unauthenticated.
 
 | Type | Passive (`mode: baseline`) | Active (`mode: full`) |
 |---|---|---|
@@ -65,6 +67,20 @@ All DAST runs through `shared-dast-zap.yml` (OWASP ZAP), unauthenticated.
 - **An app without a staging environment** runs only the passive scan,
   against production, until it has staging. The gap is listed in the
   adoption table of that repository.
+- **Signed in.** An anonymous scan only reaches the login page of an app,
+  so an app's scan signs in first:
+  - Each scanned app environment has a test account: a non-admin user with
+    seeded data in its own tenant, created by the app's seed, never a real
+    person's account.
+  - Its credentials are the environment secrets `DAST_AUTH_USERNAME` and
+    `DAST_AUTH_PASSWORD`, which the caller passes with `auth-login-url`.
+  - The workflow hands the session (a bearer token or a session cookie) to
+    ZAP for every request to the target's host and never requests the
+    sign-out URL.
+  - An active scan signed in can change that account's data, one more reason
+    it runs against staging only.
+  - An app without a test account yet scans unauthenticated, and the gap is
+    listed in its adoption table.
 - **Cloudflare.** Rate limits and Bot Fight Mode block a scanner. Each zone
   has a WAF custom rule that skips them for requests carrying the header
   `X-Lumina-Security-Scan` with the value of the organization secret
