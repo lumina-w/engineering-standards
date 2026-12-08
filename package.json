@@ -1,6 +1,6 @@
 {
   "name": "@lumina-w/dev-standards",
-  "version": "1.15.6",
+  "version": "1.15.7",
   "private": true,
   "description": "Centralized git conventions for the Lúmina W repositories",
   "main": "commitlint/index.js",

@@ -56,6 +56,10 @@ extra_required_checks:
     dev:
       - "Types, Redis tests and coverage"
       - "Deploy scripts (shellcheck, compose config, backup and restore tests)"
+  # wavival-coding-config #106 merged with its path standard check red.
+  wavival-coding-config:
+    main:
+      - "paths / paths"
   w-ui:
     main:
       - "quality / gate"

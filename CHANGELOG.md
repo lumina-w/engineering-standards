@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.7 (2026-12-08)
+
+- repo-sync requires `paths / paths` (the path standard check) on `lumina-w/wavival-coding-config` `main` (`extra_required_checks`). Its PR #106 merged with that check red, and the fix needed a follow-up PR (#108).
+
 ## 1.15.6 (2026-12-08)
 
 - repo-sync requires `version` on this repository's `main` (`extra_required_checks`). #135 merged with its `version` job red (no `## Unreleased` entry), so it got no version commit and no release; the removal it carried only shipped after a follow-up PR (#136).
