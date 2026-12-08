@@ -52,3 +52,6 @@ extra_required_checks:
     dev:
       - "Types, Redis tests and coverage"
       - "Deploy scripts (shellcheck, compose config, backup and restore tests)"
+  w-ui:
+    main:
+      - "quality / gate"

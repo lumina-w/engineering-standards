@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.1 (2026-12-08)
+
+- repo-sync requires `quality / gate` on w-ui's `main` (`extra_required_checks`). w-ui's CI moved from its own `quality` job to `shared-ci-design-system.yml`, whose required result is `quality / gate`; the old `quality` check no longer reports, so a PR waits on it forever unless the protection names the new check.
+
 ## 1.15.0 (2026-12-08)
 
 - `shared-ci-design-system.yml`, `shared-ci-astro.yml`, `shared-ci-node.yml` and `shared-ci-vite-react.yml` pass the Node version to their image builds. A new step reads `node-version-file` and hands its content to `docker/build-push-action` as the `NODE_VERSION` build argument, together with the lines of the new `build-args` input. A Dockerfile that follows the container dependencies standard (`ARG NODE_VERSION` with no default, the version only in `.nvmrc`) could not build in `test-in-image` before: the image resolved to `node:-bookworm-slim` (w-ui PR #113). `shared-ci-design-system.yml` and `shared-ci-astro.yml` already default `node-version-file` to `.nvmrc`, so their callers get it without changes; a missing file only logs a warning. `shared-ci-node.yml` and `shared-ci-vite-react.yml` gain `node-version-file` with an empty default, so existing callers are unchanged.
