@@ -81,7 +81,7 @@ repo (see [Repo sync](#repo-sync)).
 | `shared-gitleaks.yml` | Secret scan of the PR diff or the pushed commits. |
 | `shared-docs-check.yml` | Documentation standard checks: tables of contents, links and anchors, external URLs, `.env.example`, documented commands, required files and README data (`CHANGELOG.md` exempt). |
 | `shared-no-parent-paths.yml` | Path standard check on every tracked file: no parent-relative path, no relative import in JavaScript-family and stylesheet files, no relative Python import; `allow-parent-path` marks a justified line. |
-| `shared-dast-zap.yml` | OWASP ZAP DAST of a deployed URL: `mode: baseline` (passive) or `mode: full` (active, refused unless `non-production: true`), optional Cloudflare bypass header, findings in an issue. |
+| `shared-dast-zap.yml` | OWASP ZAP DAST of a deployed URL: `mode: baseline` (passive) or `mode: full` (active, refused unless `non-production: true`), optional Cloudflare bypass header, optional sign-in with the environment's test account (`auth-login-url`) so the scan runs behind the login, findings in an issue. |
 | `shared-cd-docker-publish.yml` | Builds a Docker image, scans it with Trivy, pushes it to GHCR and optionally sends a `repository_dispatch`. |
 | `shared-ci-node.yml` | pnpm install, lint, type check, tests and build for a Node project that provides those scripts, on the runner or inside its `dev` image (`test-image-target`). |
 | `shared-ci-astro.yml` | Astro/pnpm CI: format/lint/typecheck/unit tests, build with a dist size warning, Playwright E2E. |
@@ -192,6 +192,7 @@ takes the image runner through `runner-label`.
 | `shared-no-parent-paths.yml` | none | | Read-only checkout |
 | `shared-docs-check.yml` | none | | Read-only checkout |
 | `shared-dast-zap.yml` | `DAST_BYPASS_HEADER` | no, but needed behind Cloudflare | Organization secret. Sent as `X-Lumina-Security-Scan`; each zone's WAF skip rule matches it, so rate limits and Bot Fight Mode let the scanner through |
+| | `DAST_AUTH_USERNAME`, `DAST_AUTH_PASSWORD` | yes with `auth-login-url` | Environment secrets of the scanned environment's test account (a non-admin user with seeded data, never a real one). The session token it gets is masked in the log |
 | `shared-cd-docker-publish.yml` | `BUILD_ARGS` | no | Secret build args, `KEY=value` per line |
 | | `DISPATCH_TOKEN` | no (yes when dispatching to another repo) | Token for the `repository_dispatch` |
 | `shared-ci-astro.yml` | none | | |

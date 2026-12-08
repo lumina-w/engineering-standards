@@ -8,16 +8,9 @@ here.
 ## Contents
 
 <!-- toc -->
-- [Authenticated DAST](#authenticated-dast)
 - [Making this repository private](#making-this-repository-private)
 - [Sites that do not exist yet](#sites-that-do-not-exist-yet)
 <!-- tocstop -->
-
-## Authenticated DAST
-
-`shared-dast-zap.yml` scans what an anonymous visitor reaches. Scanning behind
-the login (a test account per environment, its session handed to ZAP) is not
-covered yet.
 
 ## Making this repository private
 
