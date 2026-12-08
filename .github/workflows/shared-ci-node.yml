@@ -23,6 +23,14 @@ on:
         description: Dockerfile path from the repo root. Empty uses <context>/Dockerfile
         type: string
         default: ''
+      node-version-file:
+        description: File with the Node version (.nvmrc). Set, the image builds get its content as the NODE_VERSION build argument
+        type: string
+        default: ''
+      build-args:
+        description: Non-secret build arguments for the image builds, KEY=value per line, added to NODE_VERSION
+        type: string
+        default: ''
       test-image-target:
         description: Dockerfile stage with the dependencies, the test tooling and the source (`dev`). Set it to run every check inside that image instead of installing on the runner
         type: string
@@ -78,12 +86,51 @@ jobs:
 
       - uses: docker/setup-buildx-action@v4
 
+      # NODE_VERSION from node-version-file plus the build-args lines, as one
+      # KEY=value list for the image build (container dependencies standard:
+      # the Dockerfile gets the version from .nvmrc, never a second copy).
+      - name: Collect build arguments
+        id: build-args
+        env:
+          VERSION_FILE: ${{ inputs.node-version-file }}
+          BUILD_ARGS: ${{ inputs.build-args }}
+        run: |
+          set -euo pipefail
+          args=""
+          if [[ -n "$VERSION_FILE" ]]; then
+            if [[ -f "$VERSION_FILE" ]]; then
+              version="$(tr -d '[:space:]' < "$VERSION_FILE")"
+              version="${version#v}"
+              if [[ -z "$version" ]]; then
+                echo "::error::$VERSION_FILE is empty"
+                exit 1
+              fi
+              args="NODE_VERSION=$version"$'\n'
+            else
+              echo "::warning::$VERSION_FILE not found; NODE_VERSION is not passed to the image build"
+            fi
+          fi
+          while IFS= read -r line; do
+            [[ -z "${line// }" ]] && continue
+            if [[ "$line" != *=* ]]; then
+              echo "::error::build-args line is not KEY=value: $line"
+              exit 1
+            fi
+            args+="$line"$'\n'
+          done <<< "$BUILD_ARGS"
+          {
+            echo "args<<__BUILD_ARGS__"
+            printf '%s' "$args"
+            echo "__BUILD_ARGS__"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build test image
         uses: docker/build-push-action@v7
         with:
           context: ${{ inputs.context }}
           file: ${{ inputs.dockerfile }}
           target: ${{ inputs.test-image-target }}
+          build-args: ${{ steps.build-args.outputs.args }}
           load: true
           push: false
           tags: ci-test-image:${{ github.sha }}
