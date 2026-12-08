@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.1 (2026-12-08)
 
 - Agent standard and owner instructions: local work happens only in worktrees of a single clone per repo and machine, created under `.worktrees/` on a branch that follows the naming convention. A second clone, a copied folder or a sibling directory of the same code (`<repo>-dev`, `<repo>-billing`) is not allowed: its work is invisible to the collision checks and the cleanup. `.gitignore` of this repo and of every template lists `.worktrees/`.
 
