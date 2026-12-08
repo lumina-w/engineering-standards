@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Agent standard and owner instructions: local work happens only in worktrees of a single clone per repo and machine, created under `.worktrees/` on a branch that follows the naming convention. A second clone, a copied folder or a sibling directory of the same code (`<repo>-dev`, `<repo>-billing`) is not allowed: its work is invisible to the collision checks and the cleanup. `.gitignore` of this repo and of every template lists `.worktrees/`.
+
+### Adoption
+
+- Add `.worktrees/` to the repository's `.gitignore`.
+- On each machine, push the branches of any extra clone or copied folder of the repo, recreate that work as a worktree of the main clone, then remove the copy.
+
 ## 1.15.1 (2026-12-08)
 
 - repo-sync requires `quality / gate` on w-ui's `main` (`extra_required_checks`). w-ui's CI moved from its own `quality` job to `shared-ci-design-system.yml`, whose required result is `quality / gate`; the old `quality` check no longer reports, so a PR waits on it forever unless the protection names the new check.
