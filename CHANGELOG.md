@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Agent worktrees move from `.worktrees/` to `.agents/worktrees/`, in the agent standard, the owner instructions, this repo's `.gitignore` and every template's. The folder belongs to agents in general (Claude Code, Codex or any other), next to `.agents/agent-standard.md`, instead of a top-level folder or a tool's own such as `.claude/worktrees/`.
+
+### Adoption
+
+- In `.gitignore`, replace `.worktrees/` with `.agents/worktrees/`.
+- On each machine, move existing worktrees with `git worktree move <old path> .agents/worktrees/<name>`.
+
 ## 1.15.2 (2026-12-08)
 
 - Release the worktree rule of PR #130 under its own version. #129 and #130 both computed `1.15.1` because #130's version commit ran before #129's tag existed, so `CHANGELOG.md` had two `1.15.1` sections and #130 got no release.

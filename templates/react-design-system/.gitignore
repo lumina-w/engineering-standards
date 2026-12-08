@@ -5,4 +5,4 @@ storybook-static/
 playwright-report/
 test-results/
 *.tgz
-.worktrees/
+.agents/worktrees/
