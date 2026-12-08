@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.2 (2026-12-08)
 
 - Release the worktree rule of PR #130 under its own version. #129 and #130 both computed `1.15.1` because #130's version commit ran before #129's tag existed, so `CHANGELOG.md` had two `1.15.1` sections and #130 got no release.
 - Agent standard and owner instructions: local work happens only in worktrees of a single clone per repo and machine, created under `.worktrees/` on a branch that follows the naming convention. A second clone, a copied folder or a sibling directory of the same code (`<repo>-dev`, `<repo>-billing`) is not allowed: its work is invisible to the collision checks and the cleanup. `.gitignore` of this repo and of every template lists `.worktrees/`.
