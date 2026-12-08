@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Agent standard, new section "Credentials and remote access": agents reach GitHub only through the API over HTTPS with their own token and never use SSH, which stays for the owner. They never read `~/.ssh/`, `~/.cloudflared/`, `~/.railway/`, `~/.git-credentials` or `~/.netrc`; `~/.npmrc`, `~/.docker/` and `~/.config/gh/` stay readable for installs, the Docker CLI and `gh`. On the owner's machine Claude Code enforces it with `permissions.deny` `Read` rules (`lumina-w/wavival-coding-config` PR #99).
+
 ## 1.15.3 (2026-12-08)
 
 - Agent worktrees move from `.worktrees/` to `.agents/worktrees/`, in the agent standard, the owner instructions, this repo's `.gitignore` and every template's. The folder belongs to agents in general (Claude Code, Codex or any other), next to `.agents/agent-standard.md`, instead of a top-level folder or a tool's own such as `.claude/worktrees/`.
