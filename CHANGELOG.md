@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.14.1 (2026-12-07)
 
 - repo-sync counts a website as published when its server answers with any status below 500. An API's base path answers 404 or redirects, so the 1.12.0 probe listed the four backends as missing in the drift issue; only no answer (DNS, TLS, timeout) or a server error counts now.
 
