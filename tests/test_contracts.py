@@ -1761,6 +1761,7 @@ class SchedulerTests(unittest.TestCase):
     def test_repo_sync_sets_a_website_only_when_it_responds(self):
         text = (self.root / '.github/workflows/repo-sync.yml').read_text()
         self.assertIn('website_responds(wanted["homepage"])', text)
+        self.assertIn('website_status[url] = e.code < 500', text)
         self.assertIn('"(website)"', text)
 
 

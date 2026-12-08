@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- repo-sync counts a website as published when its server answers with any status below 500. An API's base path answers 404 or redirects, so the 1.12.0 probe listed the four backends as missing in the drift issue; only no answer (DNS, TLS, timeout) or a server error counts now.
+
 ## 1.13.0 (2026-12-07)
 
 - **Release image tags.** New `shared-release-image-tags.yml`, the second job of a flow repository's `release.yml`: it adds `vX.Y.Z-rc.N` to the images the `stg` CD pushed for that commit (waiting for the build of the same push) and, on `main`, `vX.Y.Z` to the same digests, without rebuilding, so production gets exactly what staging ran. It never moves a version tag that points at another digest.
