@@ -449,7 +449,12 @@ jobs:
           website_status = {}
 
           def website_responds(url):
-              """Whether a website answers with a status below 400."""
+              """Whether a website's server answers.
+
+              Any status below 500 means the site is published: an API's
+              base path answers 404 or 401 and a site may redirect. Only no
+              answer (DNS, TLS, timeout) or a server error counts as missing.
+              """
               if url not in website_status:
                   import urllib.request, urllib.error
                   request = urllib.request.Request(url, headers={"User-Agent": "lumina-w-repo-sync"})
@@ -457,7 +462,7 @@ jobs:
                       with urllib.request.urlopen(request, timeout=15) as response:
                           website_status[url] = response.status < 400
                   except urllib.error.HTTPError as e:
-                      website_status[url] = e.code < 400
+                      website_status[url] = e.code < 500
                   except Exception:
                       website_status[url] = False
               return website_status[url]
