@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.3 (2026-12-08)
 
 - Agent worktrees move from `.worktrees/` to `.agents/worktrees/`, in the agent standard, the owner instructions, this repo's `.gitignore` and every template's. The folder belongs to agents in general (Claude Code, Codex or any other), next to `.agents/agent-standard.md`, instead of a top-level folder or a tool's own such as `.claude/worktrees/`.
 
