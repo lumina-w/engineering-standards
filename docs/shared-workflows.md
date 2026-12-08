@@ -841,6 +841,8 @@ so `docker/build-push-action` cannot run there at all.
 | `dockerfile` | string | `''` | Dockerfile path from the repo root, for `docker-build`. Empty uses `<context>/Dockerfile` |
 | `timeout-minutes-test` | number | `15` | Time limit of `lint-build-test` |
 | `timeout-minutes-docker` | number | `15` | Time limit of `docker-build` |
+| `node-version-file` | string | `''` | File with the Node version (`.nvmrc`), from the root. Set: `docker-build` and `test-in-image` pass its content as the `NODE_VERSION` build argument |
+| `build-args` | string | `''` | Non-secret build arguments, `KEY=value` per line, added to `NODE_VERSION` for every image build |
 | `test-image-target` | string | `''` | Dockerfile stage with the dependencies, the test tooling and the source (`dev`). Set: the host jobs are skipped and `test-in-image` (check `Checks (in image)`) builds that stage with the layer cache and runs `test-commands` inside it |
 | `test-commands` | string | format check, lint, test, build with `pnpm` | Shell run inside the test image, from its working directory |
 
@@ -1139,7 +1141,8 @@ GitHub-hosted runner capacity for this final check.
 | Input | Type | Default | Use |
 |---|---|---|---|
 | `runner-label` | string | `''` | Runner label |
-| `node-version-file` | string | `'.nvmrc'` | Version file passed to `actions/setup-node` |
+| `node-version-file` | string | `'.nvmrc'` | Version file passed to `actions/setup-node`; `test-in-image` also passes its content as the `NODE_VERSION` build argument (skipped with a warning when the file does not exist) |
+| `build-args` | string | `''` | Non-secret build arguments, `KEY=value` per line, added to `NODE_VERSION` for every image build |
 | `dist-size-warning-mb` | number | `50` | `build` logs a `::warning::` (does not fail) when `dist/` exceeds this size, in MB |
 | `timeout-minutes-quality` | number | `15` | Time limit of the `quality` job |
 | `timeout-minutes-build` | number | `15` | Time limit of the `build` job |
@@ -1246,7 +1249,8 @@ static build and `pnpm pack --dry-run`), `a11y` (Playwright + `axe-core` WCAG
 | Input | Type | Default | Use |
 |---|---|---|---|
 | `runner-label` | string | `''` | Runner label |
-| `node-version-file` | string | `'.nvmrc'` | Version file passed to `actions/setup-node` |
+| `node-version-file` | string | `'.nvmrc'` | Version file passed to `actions/setup-node`; `test-in-image` also passes its content as the `NODE_VERSION` build argument (skipped with a warning when the file does not exist) |
+| `build-args` | string | `''` | Non-secret build arguments, `KEY=value` per line, added to `NODE_VERSION` for every image build |
 | `timeout-minutes-quality` | number | `20` | Time limit of `quality` |
 | `timeout-minutes-a11y` | number | `20` | Time limit of `a11y` |
 | `test-image-target` | string | `''` | Dockerfile stage with the dependencies, the test tooling and the source (`dev`). Set: the host jobs are skipped and `test-in-image` (check `Checks (in image)`) builds that stage with the layer cache and runs `test-commands` inside it |

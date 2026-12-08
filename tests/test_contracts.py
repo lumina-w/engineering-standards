@@ -415,6 +415,53 @@ class StandardsTests(unittest.TestCase):
                     gate = text.split('\n  gate:\n', 1)[1]
                     self.assertIn('test-in-image]', gate.split('\n    steps:', 1)[0])
 
+    def test_node_ci_workflows_pass_the_node_version_build_argument(self):
+        # Container dependencies standard: the Dockerfile receives
+        # NODE_VERSION from .nvmrc, passed by CI. Every image build of the
+        # Node CI workflows collects it first and hands it to the build.
+        for name in ('shared-ci-vite-react.yml', 'shared-ci-astro.yml',
+                     'shared-ci-design-system.yml', 'shared-ci-node.yml'):
+            text = (ROOT / '.github/workflows' / name).read_text()
+            with self.subTest(workflow=name):
+                self.assertIn('      node-version-file:\n', text)
+                self.assertIn('      build-args:\n', text)
+                builds = text.split('uses: docker/build-push-action@v7')
+                self.assertGreater(len(builds), 1)
+                for before, after in zip(builds, builds[1:]):
+                    self.assertIn('name: Collect build arguments', before.rsplit('docker/setup-buildx-action@v4', 1)[-1])
+                    self.assertIn('build-args: ${{ steps.build-args.outputs.args }}', after.split('\n      - ', 1)[0])
+
+        text = (ROOT / '.github/workflows/shared-ci-node.yml').read_text()
+        step = text.split('name: Collect build arguments', 1)[1].split('        run: |\n', 1)[1]
+        script = '\n'.join(line[10:] for line in step.split('\n\n', 1)[0].splitlines())
+        with tempfile.TemporaryDirectory() as tmp:
+            version_file = Path(tmp) / '.nvmrc'
+            output = Path(tmp) / 'output'
+
+            def collect(version, build_args, file=None):
+                if version is not None:
+                    version_file.write_text(version)
+                output.write_text('')
+                return subprocess.run(
+                    ['bash', '-c', script],
+                    env={'PATH': '/usr/bin:/bin', 'GITHUB_OUTPUT': str(output),
+                         'VERSION_FILE': file if file is not None else (str(version_file) if version is not None else ''),
+                         'BUILD_ARGS': build_args},
+                    capture_output=True, text=True,
+                )
+
+            result = collect('v24\n', 'FOO=bar\n\n')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(output.read_text(), 'args<<__BUILD_ARGS__\nNODE_VERSION=24\nFOO=bar\n__BUILD_ARGS__\n')
+            result = collect(None, '')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(output.read_text(), 'args<<__BUILD_ARGS__\n__BUILD_ARGS__\n')
+            result = collect(None, '', file=str(Path(tmp) / 'missing'))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn('::warning::', result.stdout)
+            self.assertNotEqual(collect('\n', '').returncode, 0)
+            self.assertNotEqual(collect('24', 'not-a-pair').returncode, 0)
+
     def test_django_ci_passes_the_python_version_build_argument(self):
         # Container dependencies standard: the Dockerfile receives
         # PYTHON_VERSION from .python-version, passed by CI. Both Docker jobs
