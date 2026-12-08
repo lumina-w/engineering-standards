@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.7 (2026-12-08)
 
 - repo-sync requires `paths / paths` (the path standard check) on `lumina-w/wavival-coding-config` `main` (`extra_required_checks`). Its PR #106 merged with that check red, and the fix needed a follow-up PR (#108).
 
