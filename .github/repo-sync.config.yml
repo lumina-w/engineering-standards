@@ -48,6 +48,10 @@ personal_repos:
 # checks repo-sync sets. Names exactly as GitHub shows them on a pull
 # request. Decided by the owner on 10-11-2026.
 extra_required_checks:
+  # A PR without its version commit merges without a release (#135).
+  engineering-standards:
+    main:
+      - "version"
   mikairo-back:
     dev:
       - "Types, Redis tests and coverage"

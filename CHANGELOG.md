@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.6 (2026-12-08)
+
+- repo-sync requires `version` on this repository's `main` (`extra_required_checks`). #135 merged with its `version` job red (no `## Unreleased` entry), so it got no version commit and no release; the removal it carried only shipped after a follow-up PR (#136).
+
 ## 1.15.5 (2026-12-08)
 
 - Remove the "Credentials and remote access" section added to the agent standard in 1.15.4 (PR #135). The owner decided the rule (no SSH, no reads of local credential files) is personal to the owner's machine; it is documented in `lumina-w/wavival-coding-config` (PR #99) instead.
