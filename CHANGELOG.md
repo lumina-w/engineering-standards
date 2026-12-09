@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `shared-release-image-tags.yml` takes the job timeout from a new `timeout-minutes` input (default 40) instead of `${{ inputs.wait-minutes + 10 }}`. Actions expressions have no `+` operator, so GitHub rejected the file: every push to `main` since 2026-12-07 left a failed run with no jobs (e.g. run 48423626100), and no caller could have run it. A caller that raises `wait-minutes` above 30 raises `timeout-minutes` with it.
+
 ## 3.0.3 (2026-12-09)
 
 - `shared-release-design-system.yml` gives semantic-release `GIT_CREDENTIALS=x-access-token:<App token>`. semantic-release puts `GH_TOKEN` in the push URL with no user, which GitHub refuses for an App token ("Invalid username or token"), so 3.0.0 still could not release (lumina-w/w-ui run 48422624269).

@@ -1659,6 +1659,25 @@ print(json.dumps(json.load(open('{repo.parent / 'prs.json'}'))[number]))
         self.assertNotIn('${{ github.event', text)
 
 
+class WorkflowExpressionTests(unittest.TestCase):
+    """Actions expressions have no arithmetic: GitHub rejects the whole file."""
+
+    def test_no_arithmetic_in_expressions(self):
+        offenders = []
+        for path in sorted((ROOT / '.github/workflows').glob('*.yml')):
+            for expr in re.findall(r'\$\{\{(.*?)\}\}', path.read_text()):
+                bare = re.sub(r"'(?:[^']|'')*'", "''", expr)
+                if re.search(r'\+|\s[-*/%]\s', bare):
+                    offenders.append(f'{path.name}: ${{{{{expr}}}}}')
+        self.assertEqual(offenders, [])
+
+    def test_image_tags_timeout_is_an_input(self):
+        doc = yaml.safe_load((ROOT / '.github/workflows/shared-release-image-tags.yml').read_text())
+        self.assertEqual(doc['jobs']['tag']['timeout-minutes'], '${{ inputs.timeout-minutes }}')
+        inputs = doc[True]['workflow_call']['inputs']
+        self.assertGreater(inputs['timeout-minutes']['default'], inputs['wait-minutes']['default'])
+
+
 class ReleaseImageTagsTests(unittest.TestCase):
     """shared-release-image-tags.yml: version tags on the staging digests."""
 
