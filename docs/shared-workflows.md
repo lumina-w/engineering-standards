@@ -472,7 +472,9 @@ in `.github/repo-sync.config.yml` that already calls this repo's workflows, on
    labels set by any other bot.
 
 3. **Global instructions.** It sends the `engineering-standards-release`
-   `repository_dispatch` event to `wavival-coding-config`, whose
+   `repository_dispatch` event to `wavival/wavival-coding-config`, in the
+   owner's personal account (with the `lumina-w-release` token minted for
+   that account), whose
    `sync-instructions.yml` copies `docs/claude-instructions.md` into its
    `claude/CLAUDE.md` right away instead of at its next daily run. That PR
    (`chore/sync-global-instructions`, opened by `lumina-w-release[bot]`) is
@@ -548,7 +550,9 @@ note.
 
 `personal_repos` in the same config file lists flow repos that stay in the
 owner's personal account, written `owner/name` (`wavival/wavival.dev`,
-`wavival/nullbreach`):
+`wavival/nullbreach`). An `owner/name` entry of `main_only_repos`
+(`wavival/wavival-coding-config`) is a main-only repo of that account, and
+everything below applies to it too:
 
 - They must share one owner, where the `lumina-w-repo-sync` App is installed
   for them: repo-sync mints a second token for that installation and fails if
@@ -564,6 +568,8 @@ owner's personal account, written `owner/name` (`wavival/wavival.dev`,
   see is reported and never written empty.
 - After rotating one of them in the organization, dispatch repo-sync with
   `dry_run` false to copy it.
+- A secret outside that list (`CLAUDE_CODE_OAUTH_TOKEN`, `GITLEAKS_LICENSE`)
+  is never copied: the owner sets it on the personal repo by hand.
 - `propagate-release.yml` and `merge-release-upgrades.yml` cover them too,
   with a `lumina-w-release` token minted for the same account.
 - Their callers pass every secret by name (`AUTOMERGE_APP_PRIVATE_KEY: ${{
@@ -574,8 +580,8 @@ owner's personal account, written `owner/name` (`wavival/wavival.dev`,
   while calling" (wavival/nullbreach#81).
 
 `main_only_repos` in the same config file lists the repos with no `dev` or
-`stg` (`agents`, `engineering-standards`, `wavival-coding-config`, `w-ui`,
-`mikairo-ui`, `.github`). For them it applies `rules/main-only.json` instead:
+`stg` (`agents`, `engineering-standards`, `wavival/wavival-coding-config`,
+`w-ui`, `mikairo-ui`, `.github`). For them it applies `rules/main-only.json` instead:
 `main` as the default branch, merge commits only, auto-merge allowed, and
 `main` protected (pull request with no approvals, administrators included, up
 to date before a merge, no force push or deletion). Required checks on `main`
@@ -590,7 +596,8 @@ every check without calling any.
 repo's own jobs that `flow.json` does not list (today `mikairo-back`'s
 `Types, Redis tests and coverage` and `Deploy scripts (...)` on `dev`). They
 are added to the checks of a branch that repo-sync protects, never to a
-skipped one, and a name `flow.json` manages is ignored there.
+skipped one, and a name `flow.json` manages is ignored there. A personal
+repo is keyed `owner/name`, as it is listed.
 
 Detection, not assumption: for each repo and branch it reads that branch's
 own `.github/workflows/*.yml` and checks which shared workflows

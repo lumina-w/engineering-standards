@@ -81,7 +81,7 @@ Each repository's kind is in [`rules/repo-metadata.json`](/rules/repo-metadata.j
 Kinds: **Backend** (`*-back`), **Frontend** (`*-front`), **Landing**
 (`*-page`, `blog-w`), **Docs** (`*-docs`, public user guides), **Library**
 (`w-ui`, `mikairo-ui`), **Tooling** (`engineering-standards`, `agents`,
-`wavival-coding-config`, `.github`).
+`.github`).
 
 ## README.md
 

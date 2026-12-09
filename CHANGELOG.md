@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- `wavival-coding-config` moves to the owner's personal account as `wavival/wavival-coding-config`: it is the owner's personal Claude Code config, not company code. `main_only_repos` accepts `owner/name` entries for main-only repos of the personal account, handled like `personal_repos` (same single owner, the second App token minted for that account, no About metadata or custom properties, the shared secrets and variables copied in). `extra_required_checks` keys it as `wavival/wavival-coding-config`.
+- `repo-sync.yml` validates `main_only_repos` entries (name or `owner/name`) and derives the personal owner from both lists; `propagate-release.yml` and `merge-release-upgrades.yml` mint the personal `lumina-w-release` token when either list has an `owner/name` entry.
+- `propagate-release.yml` sends the `engineering-standards-release` event to the repo resolved from the config (`repos/wavival/wavival-coding-config/dispatches`) with the personal account token; `merge-release-upgrades.yml` merges the `chore/sync-global-instructions` PR only in `wavival/wavival-coding-config`.
+- `rules/repo-metadata.json` drops `wavival-coding-config` (repo-sync never manages a personal repo's About), and the `/coding-config` page leaves the `docs.luminaw.co` collaborator pages in `docs/roadmap.md`.
+
+### Owner
+
+1. Transfer `lumina-w/wavival-coding-config` to the `wavival` account (Settings, General, Transfer ownership) before this PR merges: its release applies repo-sync and propagates to the new name, and both fail for that repo while it is still in the organization.
+2. On the `wavival` account (Settings, Applications, Installed GitHub Apps), add `wavival-coding-config` to the selected repositories of the `lumina-w-automerge`, `lumina-w-release` and `lumina-w-repo-sync` installations.
+3. After the release, repo-sync copies the shared secrets and variables into it: `AUTOMERGE_APP_PRIVATE_KEY`, `AUTOMERGE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY`, `RELEASE_APP_CLIENT_ID` (what `automerge.yml`, `update-behind-prs.yml` and `sync-instructions.yml` read), plus `STANDARDS_READ_APP_*`, `NPM_PACKAGES_TOKEN` and `AGENT_TRUSTED_BOTS`. Check the run summary.
+4. Set by hand on `wavival/wavival-coding-config`, since repo-sync never copies them: `CLAUDE_CODE_OAUTH_TOKEN` (`claude-code-review.yml` and the dev agent in `claude.yml`). `GITLEAKS_LICENSE` (`ci.yml`) is optional there: `shared-gitleaks.yml` declares it not required, and gitleaks only asks for a license in organization repos.
+5. In `wavival-coding-config`, `claude.yml` calls `lumina-w/agents` with `secrets: inherit`, which does not cross from a personal account to the organization: pass `CLAUDE_CODE_OAUTH_TOKEN` (and any other secret the dev agent needs) by name instead.
+6. Move or delete the `docs.luminaw.co/coding-config` page wherever `luminaw-docs` plans it, and point the repo's About website elsewhere by hand if wanted.
+
 ## 1.15.8 (2026-12-09)
 
 - Documentation standard: every repository keeps its pending work in `docs/roadmap.md` (English, one file, no root `ROADMAP.md`, no dated copies, no other repository's roadmap inside it); work that belongs to no repository goes to the `luminaw-os-back` roadmap. This repository's own `ROADMAP.md` moves to `docs/roadmap.md`, and its "Sites that do not exist yet" section keeps only the collaborator pages it writes: each missing site is tracked by the repository that serves it.

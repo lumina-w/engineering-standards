@@ -29,7 +29,8 @@
 #    new features as they fit that repo, in a PR to dev. A repo without the dev
 #    agent caller (.github/workflows/claude.yml) keeps the issue for a person.
 # 3. Global instructions: it sends the `engineering-standards-release`
-#    repository_dispatch event to wavival-coding-config, whose
+#    repository_dispatch event to wavival/wavival-coding-config (personal
+#    account, personal account token), whose
 #    sync-instructions.yml copies docs/claude-instructions.md into its
 #    claude/CLAUDE.md right away instead of at its next daily run.
 #
@@ -86,12 +87,14 @@ jobs:
           permission-workflows: write
 
 
-      # personal_repos live in the owner's personal account, where the same
-      # App has its own installation: their calls use a token minted for it.
+      # personal_repos and the owner/name entries of main_only_repos live in
+      # the owner's personal account, where the same App has its own
+      # installation: their calls use a token minted for it.
       - name: Read the personal account
         id: personal
         run: |
-          owner=$(yq -r '(.personal_repos // [])[0] // ""' .github/repo-sync.config.yml | cut -d/ -f1)
+          owner=$(yq -r '(.personal_repos // []) + (.main_only_repos // []) | map(select(test("/"))) | .[0] // ""' \
+            .github/repo-sync.config.yml | cut -d/ -f1)
           echo "owner=$owner" >> "$GITHUB_OUTPUT"
 
       - name: Get a release app token for the personal account
@@ -282,7 +285,7 @@ jobs:
 
 
           def full_name(repo, owner):
-              """personal_repos are written owner/name; the rest belong to owner."""
+              """Personal repos are written owner/name; the rest belong to owner."""
               return repo if "/" in repo else f"{owner}/{repo}"
 
 
@@ -545,12 +548,30 @@ jobs:
               if failures:
                   raise SystemExit(f"Failed repos: {', '.join(failures)}")
 
+      # wavival-coding-config lives in the owner's personal account: the
+      # event goes with the token of the App's installation there.
       - name: Ask wavival-coding-config to sync the global instructions
         if: ${{ !cancelled() && !inputs.dry-run }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PERSONAL_GH_TOKEN: ${{ steps.personal-token.outputs.token }}
           OWNER: ${{ github.repository_owner }}
           TAG: ${{ inputs.tag }}
         run: |
-          gh api "repos/$OWNER/wavival-coding-config/dispatches" -X POST \
+          set -euo pipefail
+          repo=$(yq -r '(.main_only_repos // []) + (.personal_repos // []) | map(select(test("(^|/)wavival-coding-config$"))) | .[0] // ""' \
+            .github/repo-sync.config.yml)
+          if [ -z "$repo" ]; then
+            echo "::error::wavival-coding-config is not in .github/repo-sync.config.yml"
+            exit 1
+          fi
+          case "$repo" in */*) ;; *) repo="$OWNER/$repo" ;; esac
+          if [ "${repo%%/*}" != "$OWNER" ]; then
+            if [ -z "$PERSONAL_GH_TOKEN" ]; then
+              echo "::error::no personal account token for $repo: check the lumina-w-release App installation on ${repo%%/*}"
+              exit 1
+            fi
+            export GH_TOKEN=$PERSONAL_GH_TOKEN
+          fi
+          gh api "repos/$repo/dispatches" -X POST \
             -f event_type=engineering-standards-release -f "client_payload[tag]=$TAG"

@@ -32,13 +32,15 @@ reusable workflow stored in a private one. When it happens:
 4. Package installs (`github:lumina-w/engineering-standards#<tag>` in pnpm and
    Docker builds) download an anonymous tarball and need an authenticated
    source.
-5. `wavival-coding-config` downloads `docs/claude-instructions.md` without a
-   token and needs the App token.
+5. `wavival/wavival-coding-config` downloads `docs/claude-instructions.md`
+   without a token and needs one that can read this repository. It lives in
+   the owner's personal account, where a token of the organization's App
+   installations does not reach.
 
 ## Collaborator pages on the documentation site
 
 The `docs.luminaw.co` pages that describe the organization's own repositories
-(`/standards`, `/agents`, `/coding-config` and `/organization`) are this
+(`/standards`, `/agents` and `/organization`) are this
 repository's to write, as public summaries built with `@lumina-w/w-ui`.
 Blocked until `luminaw-docs` publishes the site (its `docs/roadmap.md`); until
 then repo-sync lists the URLs in the drift issue.

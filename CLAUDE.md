@@ -46,8 +46,9 @@ verification steps. Read both before changing a rule.
 
 - Not the AI agents. The dev agent, the QA agent, the Claude code review and
   the docs sync live in `lumina-w/agents`.
-- Not the user-level Claude Code config. That is `wavival-coding-config`,
-  whose global branch guard also runs in repos that have this package.
+- Not the user-level Claude Code config. That is
+  `wavival/wavival-coding-config`, in the owner's personal account, whose
+  global branch guard also runs in repos that have this package.
 
 ## Shared workflows
 

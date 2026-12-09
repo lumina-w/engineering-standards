@@ -83,7 +83,8 @@
 # it lingering forever as "kept" from before that change.
 #
 # Personal repos: personal_repos in the config lists flow repos that stay in
-# the owner's personal account (owner/name). They get the same settings and
+# the owner's personal account (owner/name), and an owner/name entry of
+# main_only_repos is a main-only repo there. They get the same settings and
 # branch protection, minus what GitHub offers to organizations only (push
 # allowlist, review bypass for apps, custom properties; their About is not
 # managed either), through a second token minted for the App's installation
@@ -180,13 +181,23 @@ jobs:
             echo "::error::personal_repos entries must be owner/name: $malformed"
             exit 1
           fi
-          owners=$(jq -c '[.[] | split("/")[0]] | unique' "$RUNNER_TEMP/personal-repos.json")
+          # A main_only_repos entry is a name in the organization or an
+          # owner/name in the personal account.
+          malformed=$(jq -c '[.[] | select(test("^[^/]+(/[^/]+)?$") | not)]' "$RUNNER_TEMP/main-only-repos.json")
+          if [ "$(jq 'length' <<<"$malformed")" -gt 0 ]; then
+            echo "::error::main_only_repos entries must be name or owner/name: $malformed"
+            exit 1
+          fi
+          # Every owner/name entry, flow or main-only, shares the one token
+          # minted for the personal account.
+          owners=$(jq -c -s '[add[] | select(contains("/")) | split("/")[0]] | unique' \
+            "$RUNNER_TEMP/personal-repos.json" "$RUNNER_TEMP/main-only-repos.json")
           if [ "$(jq 'length' <<<"$owners")" -gt 1 ]; then
-            echo "::error::personal_repos must share one owner (one token is minted for it): $owners"
+            echo "::error::personal_repos and the owner/name entries of main_only_repos must share one owner (one token is minted for it): $owners"
             exit 1
           fi
           if [ "$(jq -r '.[0] // ""' <<<"$owners")" = "$GITHUB_REPOSITORY_OWNER" ]; then
-            echo "::error::personal_repos lists repos of $GITHUB_REPOSITORY_OWNER; put them under repos instead"
+            echo "::error::an owner/name entry names a repo of $GITHUB_REPOSITORY_OWNER; write it as a plain name instead"
             exit 1
           fi
           echo "personal_owner=$(jq -r '.[0] // ""' <<<"$owners")" >> "$GITHUB_OUTPUT"
@@ -286,7 +297,8 @@ jobs:
           PERSONAL_TOKEN = os.environ.get("PERSONAL_GH_TOKEN", "")
 
           def full(repo):
-              # personal_repos are written owner/name; the rest are in ORG.
+              # Personal repos (personal_repos and the owner/name entries of
+              # main_only_repos) are written owner/name; the rest are in ORG.
               return repo if "/" in repo else f"{ORG}/{repo}"
 
           def is_personal(repo):
