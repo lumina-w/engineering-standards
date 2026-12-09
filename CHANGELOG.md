@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 (2026-12-09)
 
 - Registers `wavival/wavival-os` (Wavival OS, `os.wavival.dev`): a flow repo in the owner's personal account (`personal_repos`) and the full-stack `app` service of the `wavival` product on port 3001 in `rules/environments.json`.
 
