@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.8 (2026-12-09)
 
 - Documentation standard: every repository keeps its pending work in `docs/roadmap.md` (English, one file, no root `ROADMAP.md`, no dated copies, no other repository's roadmap inside it); work that belongs to no repository goes to the `luminaw-os-back` roadmap. This repository's own `ROADMAP.md` moves to `docs/roadmap.md`, and its "Sites that do not exist yet" section keeps only the collaborator pages it writes: each missing site is tracked by the repository that serves it.
 
