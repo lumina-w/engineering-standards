@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 (2026-12-09)
 
 - `shared-release-design-system.yml` runs semantic-release with a `lumina-w-release` App token. With the workflow token, 2.0.0 could not release: `main` of a main-only repo only admits the owner and the lumina-w Apps, so semantic-release's push check failed ("Cannot push to the Git repository", lumina-w/w-ui run 48335882484). The checkout no longer persists the workflow token.
 
