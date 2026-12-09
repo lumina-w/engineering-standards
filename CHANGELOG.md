@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.3 (2026-12-09)
 
 - `shared-release-design-system.yml` gives semantic-release `GIT_CREDENTIALS=x-access-token:<App token>`. semantic-release puts `GH_TOKEN` in the push URL with no user, which GitHub refuses for an App token ("Invalid username or token"), so 3.0.0 still could not release (lumina-w/w-ui run 48422624269).
 - `propagate-release.yml` adds `RELEASE_APP_PRIVATE_KEY` to callers of `shared-release-design-system.yml` that do not pass it, as it already did for `shared-release-main-only.yml`: the 3.0.0 upgrade PR of lumina-w/w-ui left it out and its release failed at startup.
