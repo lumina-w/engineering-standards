@@ -523,6 +523,21 @@ class StandardsTests(unittest.TestCase):
         self.assertLess(text.index('name: Scan image with Trivy'), text.index('name: Push image'))
         self.assertIn('exp:[0-9]', text)
 
+    def test_design_system_container_gets_the_provenance_environment(self):
+        # npm publish --provenance runs inside docker run and builds the SLSA
+        # statement from these variables (libnpmpublish provenance.js); one
+        # left out is empty and npm rejects the bundle with E422.
+        text = (ROOT / '.github/workflows/shared-release-design-system.yml').read_text()
+        run = text[text.index('docker run --rm'):text.index('--entrypoint sh')]
+        forwarded = set(re.findall(r'-e ([A-Z_]+)', run))
+        needed = {
+            'GITHUB_ACTIONS', 'GITHUB_WORKFLOW_REF', 'GITHUB_REPOSITORY', 'GITHUB_SERVER_URL',
+            'GITHUB_EVENT_NAME', 'GITHUB_REPOSITORY_ID', 'GITHUB_REPOSITORY_OWNER_ID', 'GITHUB_REF',
+            'GITHUB_SHA', 'RUNNER_ENVIRONMENT', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT',
+            'ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN',
+        }
+        self.assertEqual(needed - forwarded, set())
+
     def test_design_system_releases_from_main_to_public_npm(self):
         # UI libraries are main-only and public: every push to main publishes
         # to npmjs.com with trusted publishing, built and released in the
