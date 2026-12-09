@@ -75,6 +75,7 @@ Readers scan before they read. Prefer structure to running prose:
 | `docs/architecture.md` | required | required | no | no | required | when it has more than one component |
 | `docs/adr/` | when a decision is made | when a decision is made | when a decision is made | when a decision is made | when a decision is made | when a decision is made |
 | `docs/runbooks/` | required | when deployed with its own server | no | no | no | when it runs on a host |
+| `docs/roadmap.md` | when it has pending work | when it has pending work | when it has pending work | when it has pending work | when it has pending work | when it has pending work |
 
 Each repository's kind is in [`rules/repo-metadata.json`](/rules/repo-metadata.json).
 Kinds: **Backend** (`*-back`), **Frontend** (`*-front`), **Landing**
@@ -208,9 +209,21 @@ says. A repository that still releases by hand writes the same
 | `docs/architecture.md` | Components, data flow, external services, where each concern lives, with a diagram when it helps | [`templates/docs/docs/architecture.md`](/templates/docs/docs/architecture.md) |
 | `docs/adr/NNN-title.md` | One architecture decision record per decision, numbered from `001`, never rewritten: a later decision supersedes it | [`templates/docs/docs/adr/000-template.md`](/templates/docs/docs/adr/000-template.md) |
 | `docs/runbooks/<task>.md` | One operational procedure per file: when to use it, exact commands, how to verify, how to roll back | [`templates/docs/docs/runbooks/template.md`](/templates/docs/docs/runbooks/template.md) |
+| `docs/roadmap.md` | The repository's pending work, each item saying what is missing and who it depends on; a closed item is deleted, its history stays in git and the pull requests | none |
 
 Public user guides live in the product's `*-docs` repository. Internal
 company documentation lives in `luminaw-os-back`.
+
+A repository's pending work lives in that repository's `docs/roadmap.md`:
+
+- In English, one file: never a root `ROADMAP.md`, a dated copy
+  (`roadmap-YYYY-MM-DD.md`) or another repository's roadmap kept inside it.
+- An item that spans several repositories is written in each one it touches.
+- Work that belongs to no repository (organization settings and secrets,
+  runners and hosts, the owner's own tasks) goes to the `luminaw-os-back`
+  roadmap.
+- No roadmap lives outside a repository, such as a loose file in a local
+  folder.
 
 ## Repository metadata
 

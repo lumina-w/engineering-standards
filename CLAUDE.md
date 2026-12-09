@@ -109,7 +109,7 @@ verification steps. Read both before changing a rule.
   token (`lumina-w-automerge`, `lumina-w-release`, `lumina-w-repo-sync`) and
   fails with an explicit error when its credentials are missing, never
   falling back to another identity.
-- This repo does not track how other repositories adopt it: `ROADMAP.md`
+- This repo does not track how other repositories adopt it: `docs/roadmap.md`
   holds only its own pending work.
 
 ## Verifying
