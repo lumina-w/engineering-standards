@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.4 (2026-12-09)
+
+- `shared-release-design-system.yml` passes `GITHUB_REPOSITORY_ID`, `GITHUB_REPOSITORY_OWNER_ID` and `GITHUB_REPOSITORY_OWNER` into the semantic-release container. npm builds the provenance statement from them, so without them `npm publish` failed with E422 ("repository_id: <empty> does not match") and w-ui 3.10.0 never reached npm (lumina-w/w-ui run 48426596918).
+
 ## 3.0.3 (2026-12-09)
 
 - `shared-release-design-system.yml` gives semantic-release `GIT_CREDENTIALS=x-access-token:<App token>`. semantic-release puts `GH_TOKEN` in the push URL with no user, which GitHub refuses for an App token ("Invalid username or token"), so 3.0.0 still could not release (lumina-w/w-ui run 48422624269).
