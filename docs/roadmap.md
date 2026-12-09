@@ -10,6 +10,7 @@ that repository's own `docs/roadmap.md`.
 <!-- toc -->
 - [Making this repository private](#making-this-repository-private)
 - [Collaborator pages on the documentation site](#collaborator-pages-on-the-documentation-site)
+- [File naming guard in the global instructions](#file-naming-guard-in-the-global-instructions)
 <!-- tocstop -->
 
 ## Making this repository private
@@ -52,3 +53,15 @@ that serves them:
 - `docs.mikairo.co`: `mikairo-docs`.
 - `ui.luminaw.co`: `w-ui`.
 - `ui.mikairo.co`: `mikairo-ui`.
+
+## File naming guard in the global instructions
+
+`wavival/wavival-coding-config` added `claude/hooks/guard_file_naming.py`
+(#117, #119, #121), a `PreToolUse` guard on `Write` and `Bash` that denies,
+in the owner's personal folders and in `gdrive:` uploads, names that are not
+kebab-case, longer than 60 characters without the extension, dated
+`dd-mm-yyyy` or `dd-mm-yy` instead of `yyyy-mm-dd`, or marked `final`/`copia`
+instead of `-2`. `docs/claude-instructions.md` does not mention it, so the
+model only learns the rule when a call is denied. Add a short paragraph there;
+`claude/CLAUDE.md` in wavival-coding-config is a byte copy and follows with
+its `./check-instructions.sh`.
