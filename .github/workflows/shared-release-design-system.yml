@@ -182,9 +182,14 @@ jobs:
       # semantic-release reads the GitHub Actions environment (env-ci) and the
       # OIDC request variables for npm trusted publishing, so they are passed
       # through; the event file lives under RUNNER_TEMP, mounted at the same path.
+      # Git authenticates with GIT_CREDENTIALS: semantic-release puts GH_TOKEN
+      # in the push URL without the `x-access-token:` user an App token needs,
+      # and GitHub answers "Invalid username or token" (lumina-w/w-ui run
+      # 48422624269).
       - name: Run Semantic Release in the dev image
         env:
           IMAGE: release-dev:${{ github.sha }}
+          GIT_CREDENTIALS: x-access-token:${{ steps.app-token.outputs.token }}
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           PACKAGE_DIR: ${{ inputs.package-dir }}
@@ -202,7 +207,7 @@ jobs:
             args="--dry-run"
           fi
           docker run --rm "${mounts[@]}" \
-            -e CI=true -e GITHUB_ACTIONS -e GITHUB_TOKEN -e GH_TOKEN \
+            -e CI=true -e GITHUB_ACTIONS -e GIT_CREDENTIALS -e GITHUB_TOKEN -e GH_TOKEN \
             -e GITHUB_REF -e GITHUB_REF_NAME -e GITHUB_SHA -e GITHUB_REPOSITORY \
             -e GITHUB_EVENT_NAME -e GITHUB_EVENT_PATH -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT \
             -e GITHUB_SERVER_URL -e GITHUB_API_URL -e GITHUB_WORKFLOW_REF -e GITHUB_JOB \
