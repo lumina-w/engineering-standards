@@ -43,6 +43,7 @@ main_only_repos:
 personal_repos:
   - wavival/wavival.dev
   - wavival/nullbreach
+  - wavival/wavival-os
 # A repo's own jobs that the policy does not list and that the owner wants
 # required too, per branch (only main for a main-only repo), added to the
 # checks repo-sync sets. Names exactly as GitHub shows them on a pull

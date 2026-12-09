@@ -878,7 +878,7 @@ class StandardsTests(unittest.TestCase):
             elif current and line.startswith('  - '):
                 lists[current].append(line[4:].strip())
         personal = lists['personal_repos']
-        self.assertEqual(personal, ['wavival/wavival.dev', 'wavival/nullbreach'])
+        self.assertEqual(personal, ['wavival/wavival.dev', 'wavival/nullbreach', 'wavival/wavival-os'])
         for repo in personal:
             with self.subTest(repo=repo):
                 self.assertRegex(repo, r'^[^/]+/[^/]+$')
