@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 (2026-12-09)
+
+- Registers `wavival/wavival-os` (Wavival OS, `os.wavival.dev`): a flow repo in the owner's personal account (`personal_repos`) and the full-stack `app` service of the `wavival` product on port 3001 in `rules/environments.json`.
+
 ## 2.0.0 (2026-12-09)
 
 - UI libraries are main-only and public. `shared-release-design-system.yml` publishes to the public npm registry (`registry.npmjs.org`) with npm trusted publishing (OIDC, provenance), only from `main`: no `stg` pre-releases, no GitHub Packages, no `RELEASE_TOKEN` or npm token. It installs nothing on the runner: it builds the `build` stage of the caller's Dockerfile, copies the package and the Storybook (zipped for the release assets) out of it, and runs semantic-release inside the `dev` stage. The React Design System, Release and Versioning standards, the workflow docs and catalog, and the `templates/react-design-system` starter (`.releaserc.json` `"branches": ["main"]`, public `publishConfig`, no `.npmrc`) say the same.

@@ -345,7 +345,7 @@ organization belongs to exactly one of the two kinds, as listed in
 |---|---|---|---|
 | Flow (`dev -> stg -> main`) | every product's back, front, page and docs repos (`repos`) | `dev` | `rules/flow.json` |
 | Main-only | shared UI libraries (`w-ui`, `mikairo-ui`), `engineering-standards`, `wavival-coding-config`, `agents`, `.github` (`main_only_repos`) | `main` | `rules/main-only.json` |
-| Flow, personal account | `wavival/wavival.dev`, `wavival/nullbreach` (`personal_repos`, owner decision of 2026-12-07) | `dev` | `rules/flow.json`, minus the organization-only features (see below) |
+| Flow, personal account | `wavival/wavival.dev`, `wavival/nullbreach`, `wavival/wavival-os` (`personal_repos`, owner decision of 2026-12-07) | `dev` | `rules/flow.json`, minus the organization-only features (see below) |
 
 The personal repos stay in the owner's account:
 

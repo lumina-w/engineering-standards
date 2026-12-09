@@ -548,7 +548,7 @@ note.
 
 `personal_repos` in the same config file lists flow repos that stay in the
 owner's personal account, written `owner/name` (`wavival/wavival.dev`,
-`wavival/nullbreach`):
+`wavival/nullbreach`, `wavival/wavival-os`):
 
 - They must share one owner, where the `lumina-w-repo-sync` App is installed
   for them: repo-sync mints a second token for that installation and fails if

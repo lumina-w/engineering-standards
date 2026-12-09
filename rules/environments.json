@@ -138,6 +138,7 @@
       "services": [
         { "role": "api", "repo": null, "port": 8007, "status": "reserved" },
         { "role": "page", "repo": "wavival.dev", "port": 4328, "status": "active", "prod": "https://wavival.dev" },
+        { "role": "app", "repo": "wavival-os", "port": 3001, "full_stack": true, "status": "active", "prod": "https://os.wavival.dev" },
         { "role": "docs", "repo": null, "port": 4405, "status": "reserved" },
         { "role": "ui", "repo": null, "port": 6022, "extra_ports": [6023, 6024], "status": "reserved" }
       ],
