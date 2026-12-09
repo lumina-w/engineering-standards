@@ -15,7 +15,7 @@ How it applies to an agent in CI, where there is no chat:
   repo, as the first paragraph below says.
 
 Everything below the marker line is a byte-for-byte copy of
-`claude/CLAUDE.md` in `lumina-w/wavival-coding-config`, which that repo
+`claude/CLAUDE.md` in `wavival/wavival-coding-config`, which that repo
 installs as `~/.claude/CLAUDE.md`. Change a rule here first, then copy it
 there; `check-instructions.sh` in that repo fails while the two differ.
 

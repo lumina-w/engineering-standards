@@ -20,15 +20,18 @@ repos:
   - mikairo-page
   - mikairo-docs
 # Repos with no dev or stg that integrate directly into main: shared UI
-# libraries, the standards, the configuration and agents repos and the
-# organization's .github. repo-sync applies rules/main-only.json to them:
-# main is their default branch and is always protected. Every other repo
-# (back, front, page, docs) belongs in repos above, with dev as its default
-# branch. Decided by the owner on 2026-12-05.
+# libraries, the standards, the agents repo and the organization's .github.
+# repo-sync applies rules/main-only.json to them: main is their default
+# branch and is always protected. Every other repo (back, front, page, docs)
+# belongs in repos above, with dev as its default branch. Decided by the
+# owner on 2026-12-05. An owner/name entry is a main-only repo of the
+# owner's personal account (wavival-coding-config, moved there on
+# 2026-12-09): it is handled like personal_repos below (same owner, same
+# token, no About metadata, shared secrets copied in).
 main_only_repos:
   - agents
   - engineering-standards
-  - wavival-coding-config
+  - wavival/wavival-coding-config
   - w-ui
   - mikairo-ui
   - .github
@@ -39,7 +42,8 @@ main_only_repos:
 # offers to organizations only: no push allowlist, no review bypass for apps,
 # no About metadata or custom properties. It also copies the organization's
 # shared Actions secrets and variables into them (see repo-sync.yml). Every
-# entry must have the same owner: one token is minted for it.
+# entry, and every owner/name entry of main_only_repos, must have the same
+# owner: one token is minted for it.
 personal_repos:
   - wavival/wavival.dev
   - wavival/nullbreach
@@ -58,7 +62,7 @@ extra_required_checks:
       - "Types, Redis tests and coverage"
       - "Deploy scripts (shellcheck, compose config, backup and restore tests)"
   # wavival-coding-config #106 merged with its path standard check red.
-  wavival-coding-config:
+  wavival/wavival-coding-config:
     main:
       - "paths / paths"
   w-ui:

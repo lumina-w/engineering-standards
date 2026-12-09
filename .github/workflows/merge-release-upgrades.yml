@@ -15,9 +15,10 @@
 # .github/repo-sync.config.yml, it looks at
 # the open PRs opened by lumina-w-release[bot] that it generated itself: the
 # `chore/engineering-standards-v*` upgrades, and the
-# `chore/sync-global-instructions` PR in wavival-coding-config (the owner's
-# instructions rendered from docs/claude-instructions.md, which automerge
-# leaves to this app). It:
+# `chore/sync-global-instructions` PR in wavival/wavival-coding-config (the
+# owner's instructions rendered from docs/claude-instructions.md, which
+# automerge leaves to this app; it lives in the owner's personal account, so
+# its calls use the personal account token). It:
 #
 # - skips a breaking upgrade (its body has the `## Breaking` section);
 # - skips an upgrade whose diff is anything but engineering-standards refs
@@ -108,12 +109,14 @@ jobs:
           permission-statuses: read
 
 
-      # personal_repos live in the owner's personal account, where the same
-      # App has its own installation: their calls use a token minted for it.
+      # personal_repos and the owner/name entries of main_only_repos live in
+      # the owner's personal account, where the same App has its own
+      # installation: their calls use a token minted for it.
       - name: Read the personal account
         id: personal
         run: |
-          owner=$(yq -r '(.personal_repos // [])[0] // ""' .github/repo-sync.config.yml | cut -d/ -f1)
+          owner=$(yq -r '(.personal_repos // []) + (.main_only_repos // []) | map(select(test("/"))) | .[0] // ""' \
+            .github/repo-sync.config.yml | cut -d/ -f1)
           echo "owner=$owner" >> "$GITHUB_OUTPUT"
 
       - name: Get a release app token for the personal account
@@ -162,7 +165,7 @@ jobs:
           STANDARDS_REF = re.compile(r'(?P<path>STANDARDS_REF="\$\{STANDARDS_REF:-)v\d+\.\d+\.\d+\}"')
           COPIES = {".agents/agent-standard.md": "docs/agent-standard.md",
                     ".claude/shared-git-flow.md": "docs/claude-git-flow.md"}
-          INSTRUCTIONS = ("wavival-coding-config", "chore/sync-global-instructions", "claude/CLAUDE.md")
+          INSTRUCTIONS = ("wavival/wavival-coding-config", "chore/sync-global-instructions", "claude/CLAUDE.md")
 
 
           def tag_of(branch):
@@ -224,7 +227,7 @@ jobs:
 
 
           def is_instructions_sync(repo, pr):
-              return (repo.split("/")[-1] == INSTRUCTIONS[0]
+              return (repo == INSTRUCTIONS[0]
                       and pr["head"]["ref"] == INSTRUCTIONS[1]
                       and pr["user"]["login"] == AUTHOR
                       and not pr.get("draft"))
@@ -261,7 +264,7 @@ jobs:
 
 
           def full_name(repo, owner):
-              """personal_repos are written owner/name; the rest belong to owner."""
+              """Personal repos are written owner/name; the rest belong to owner."""
               return repo if "/" in repo else f"{owner}/{repo}"
 
 

@@ -83,6 +83,11 @@ class StandardsTests(unittest.TestCase):
         flow_repos, main_only = lists['repos'], lists['main_only_repos']
         self.assertTrue(flow_repos and main_only)
         self.assertFalse(set(flow_repos) & set(main_only))
+        for repo in main_only:
+            with self.subTest(repo=repo):
+                self.assertRegex(repo, r'^[^/]+(/[^/]+)?$')
+        self.assertIn('wavival/wavival-coding-config', main_only)
+        self.assertNotIn('wavival-coding-config', main_only)
         for repo in flow_repos:
             with self.subTest(repo=repo):
                 self.assertRegex(repo, r'-(back|front|page|docs)$|^blog-w$|^luminaw-os-(back|front)$')
@@ -100,7 +105,10 @@ class StandardsTests(unittest.TestCase):
     def test_repo_metadata_is_consistent(self):
         meta = json.loads((ROOT / 'rules/repo-metadata.json').read_text())
         flow_repos, main_only = self._managed_repos()
-        self.assertEqual(set(meta['repos']), set(flow_repos) | set(main_only))
+        # repo-sync never manages the About of a personal repo (owner/name).
+        org_repos = {repo for repo in set(flow_repos) | set(main_only) if '/' not in repo}
+        self.assertEqual(set(meta['repos']), org_repos)
+        self.assertNotIn('coding-config', json.dumps(meta))
         topic = re.compile(r'^[a-z0-9][a-z0-9-]{0,49}$')
         for repo, entry in meta['repos'].items():
             with self.subTest(repo=repo):
@@ -836,9 +844,30 @@ class StandardsTests(unittest.TestCase):
 
     def test_propagate_release_asks_wavival_coding_config_to_sync(self):
         workflow = (ROOT / '.github/workflows/propagate-release.yml').read_text()
-        self.assertIn('repos/$OWNER/wavival-coding-config/dispatches', workflow)
-        self.assertIn('event_type=engineering-standards-release', workflow)
-        self.assertIn("!inputs.dry-run", workflow)
+        step = workflow.split('- name: Ask wavival-coding-config to sync the global instructions', 1)[1]
+        self.assertNotIn('repos/$OWNER/wavival-coding-config/dispatches', step)
+        self.assertIn('gh api "repos/$repo/dispatches"', step)
+        self.assertIn('PERSONAL_GH_TOKEN: ${{ steps.personal-token.outputs.token }}', step)
+        self.assertIn('GH_TOKEN=$PERSONAL_GH_TOKEN', step)
+        self.assertIn('event_type=engineering-standards-release', step)
+        self.assertIn("!inputs.dry-run", step)
+        # The script resolves the repo from the config: run it with a stub gh.
+        script = step.split('run: |\n', 1)[1]
+        script = '\n'.join(line[10:] for line in script.splitlines())
+        if not shutil.which('yq'):
+            self.skipTest('yq is not installed')
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / 'gh'
+            stub.write_text('#!/bin/sh\necho "$GH_TOKEN $*" > "$GH_LOG"\n')
+            stub.chmod(0o755)
+            log = Path(tmp) / 'log'
+            env = dict(os.environ, PATH=f'{tmp}:{os.environ["PATH"]}', GH_LOG=str(log), GH_TOKEN='org',
+                       PERSONAL_GH_TOKEN='personal', OWNER='lumina-w', TAG='v9.9.9')
+            subprocess.run(['bash', '-c', script], cwd=ROOT, env=env, check=True)
+            self.assertTrue(log.read_text().startswith('personal api repos/wavival/wavival-coding-config/dispatches '))
+            env['PERSONAL_GH_TOKEN'] = ''
+            self.assertNotEqual(subprocess.run(['bash', '-c', script], cwd=ROOT, env=env,
+                                               capture_output=True).returncode, 0)
 
     def test_propagate_release_supersedes_only_older_upgrade_branches(self):
         functions = self._propagate_functions()
@@ -887,7 +916,9 @@ class StandardsTests(unittest.TestCase):
         for repo in personal:
             with self.subTest(repo=repo):
                 self.assertRegex(repo, r'^[^/]+/[^/]+$')
-        self.assertEqual({repo.split('/')[0] for repo in personal}, {'wavival'})
+        personal_main_only = [repo for repo in lists['main_only_repos'] if '/' in repo]
+        self.assertEqual(personal_main_only, ['wavival/wavival-coding-config'])
+        self.assertEqual({repo.split('/')[0] for repo in personal + personal_main_only}, {'wavival'})
         self.assertFalse(set(personal) & (set(lists['repos']) | set(lists['main_only_repos'])))
 
     def test_release_workflows_route_personal_repos_to_their_own_token(self):
@@ -897,6 +928,7 @@ class StandardsTests(unittest.TestCase):
             self.assertEqual(full_name('okroot-back', 'lumina-w'), 'lumina-w/okroot-back')
             self.assertEqual(full_name('wavival/nullbreach', 'lumina-w'), 'wavival/nullbreach')
             self.assertIn('wavival/wavival.dev', repo_list(config, ''))
+            self.assertIn('wavival/wavival-coding-config', repo_list(config, ''))
             self.assertEqual(repo_list(config, 'wavival/nullbreach'), ['wavival/nullbreach'])
             saved = dict(os.environ)
             try:
@@ -910,6 +942,25 @@ class StandardsTests(unittest.TestCase):
             finally:
                 os.environ.clear()
                 os.environ.update(saved)
+
+    def test_release_workflows_mint_the_personal_token_for_personal_main_only_repos(self):
+        expr = ('(.personal_repos // []) + (.main_only_repos // []) | map(select(test("/"))) | .[0] // ""')
+        for name in ('propagate-release.yml', 'merge-release-upgrades.yml'):
+            with self.subTest(workflow=name):
+                self.assertIn(expr, (ROOT / '.github/workflows' / name).read_text())
+        if shutil.which('yq'):
+            with tempfile.TemporaryDirectory() as tmp:
+                config = Path(tmp) / 'c.yml'
+                config.write_text('main_only_repos:\n  - agents\n  - wavival/wavival-coding-config\n')
+                out = subprocess.run(['yq', '-r', expr, str(config)], capture_output=True, text=True, check=True)
+                self.assertEqual(out.stdout.strip(), 'wavival/wavival-coding-config')
+
+    def test_repo_sync_accepts_personal_main_only_repos(self):
+        workflow = (ROOT / '.github/workflows/repo-sync.yml').read_text()
+        step = workflow.split('- name: Resolve target repos', 1)[1].split('\n      - name: ', 1)[0]
+        self.assertIn('main_only_repos entries must be name or owner/name', step)
+        self.assertIn('"$RUNNER_TEMP/personal-repos.json" "$RUNNER_TEMP/main-only-repos.json"', step)
+        self.assertIn('select(contains("/"))', step)
 
     def test_repo_sync_handles_personal_repos(self):
         workflow = (ROOT / '.github/workflows/repo-sync.yml').read_text()
@@ -984,10 +1035,11 @@ class StandardsTests(unittest.TestCase):
         self.assertEqual(functions['tag_of']('chore/engineering-standards-v1-10-0'), 'v1.10.0')
         sync = {'head': {'ref': 'chore/sync-global-instructions'}, 'user': {'login': 'lumina-w-release[bot]'}}
         is_sync = functions['is_instructions_sync']
-        self.assertTrue(is_sync('lumina-w/wavival-coding-config', sync))
+        self.assertTrue(is_sync('wavival/wavival-coding-config', sync))
+        self.assertFalse(is_sync('lumina-w/wavival-coding-config', sync))
         self.assertFalse(is_sync('lumina-w/agents', sync))
-        self.assertFalse(is_sync('lumina-w/wavival-coding-config', dict(sync, user={'login': 'wavival'})))
-        self.assertFalse(is_sync('lumina-w/wavival-coding-config', dict(sync, draft=True)))
+        self.assertFalse(is_sync('wavival/wavival-coding-config', dict(sync, user={'login': 'wavival'})))
+        self.assertFalse(is_sync('wavival/wavival-coding-config', dict(sync, draft=True)))
         only_md = functions['only_instructions']
         self.assertTrue(only_md([{'filename': 'claude/CLAUDE.md', 'status': 'modified'}]))
         self.assertFalse(only_md([{'filename': 'claude/CLAUDE.md', 'status': 'modified'},
