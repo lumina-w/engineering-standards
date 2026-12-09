@@ -544,6 +544,13 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('RELEASE_APP_PRIVATE_KEY:', text)
         self.assertIn('GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}', text)
         self.assertNotIn('${{ github.token }}', text)
+        # semantic-release would put the App token in the push URL without the
+        # x-access-token user; GIT_CREDENTIALS wins over GH_TOKEN and carries it.
+        self.assertIn('GIT_CREDENTIALS: x-access-token:${{ steps.app-token.outputs.token }}', text)
+        self.assertIn('-e GIT_CREDENTIALS', text)
+        # Upgrade PRs add the App key to callers that do not pass it yet.
+        propagate = (ROOT / '.github/workflows/propagate-release.yml').read_text()
+        self.assertIn('"shared-release-design-system.yml": "RELEASE_APP_PRIVATE_KEY"', propagate)
         config = json.loads((ROOT / 'templates/react-design-system/.releaserc.json').read_text())
         self.assertEqual(config['branches'], ['main'])
         package = json.loads((ROOT / 'templates/react-design-system/package.json').read_text())

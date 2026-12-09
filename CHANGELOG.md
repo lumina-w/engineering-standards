@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.3 (2026-12-09)
+
+- `shared-release-design-system.yml` gives semantic-release `GIT_CREDENTIALS=x-access-token:<App token>`. semantic-release puts `GH_TOKEN` in the push URL with no user, which GitHub refuses for an App token ("Invalid username or token"), so 3.0.0 still could not release (lumina-w/w-ui run 48422624269).
+- `propagate-release.yml` adds `RELEASE_APP_PRIVATE_KEY` to callers of `shared-release-design-system.yml` that do not pass it, as it already did for `shared-release-main-only.yml`: the 3.0.0 upgrade PR of lumina-w/w-ui left it out and its release failed at startup.
+
 ## 3.0.2 (2026-12-09)
 
 - repo-sync copies `CLAUDE_CODE_OAUTH_TOKEN` into the personal repos with the other shared secrets: Claude Code Review and the dev agent need it, and an organization secret never reaches a personal account, so `wavival/wavival-coding-config` (and the other personal repos) would otherwise need a token set by hand. The organization secret must be shared with `engineering-standards` for repo-sync to read it; when it is not, the copy reports it and writes nothing.

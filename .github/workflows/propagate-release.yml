@@ -185,6 +185,7 @@ jobs:
               "shared-promote-dev-to-stg.yml": "AUTOMERGE_APP_PRIVATE_KEY",
               "shared-update-behind-prs.yml": "AUTOMERGE_APP_PRIVATE_KEY",
               "shared-release-main-only.yml": "RELEASE_APP_PRIVATE_KEY",
+              "shared-release-design-system.yml": "RELEASE_APP_PRIVATE_KEY",
           }
           USES = re.compile(r"^(?P<indent>\s*)uses:\s*lumina-w/engineering-standards/\.github/workflows/"
                             r"(?P<name>[A-Za-z0-9._-]+)@")
