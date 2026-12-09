@@ -2,14 +2,14 @@
 
 Pending work on this repository itself. How each repository adopts the
 standards is that repository's own work, done against
-[`docs/adoption-checklist.md`](/docs/adoption-checklist.md) and not tracked
-here.
+[`docs/adoption-checklist.md`](/docs/adoption-checklist.md) and tracked in
+that repository's own `docs/roadmap.md`.
 
 ## Contents
 
 <!-- toc -->
 - [Making this repository private](#making-this-repository-private)
-- [Sites that do not exist yet](#sites-that-do-not-exist-yet)
+- [Collaborator pages on the documentation site](#collaborator-pages-on-the-documentation-site)
 <!-- tocstop -->
 
 ## Making this repository private
@@ -35,11 +35,18 @@ reusable workflow stored in a private one. When it happens:
 5. `wavival-coding-config` downloads `docs/claude-instructions.md` without a
    token and needs the App token.
 
-## Sites that do not exist yet
+## Collaborator pages on the documentation site
 
-`rules/repo-metadata.json` names websites that are not published:
-`docs.luminaw.co` (and its `/agents`, `/standards`, `/coding-config` and
-`/organization` pages), `docs.okroot.co`, `docs.mikairo.co`, `ui.luminaw.co`
-and `ui.mikairo.co`. repo-sync leaves them unset and lists them in the drift
-issue until each responds. The pages under `docs.luminaw.co` that describe
-the organization's own repositories are this repository's to write.
+The `docs.luminaw.co` pages that describe the organization's own repositories
+(`/standards`, `/agents`, `/coding-config` and `/organization`) are this
+repository's to write, as public summaries built with `@lumina-w/w-ui`.
+Blocked until `luminaw-docs` publishes the site (its `docs/roadmap.md`); until
+then repo-sync lists the URLs in the drift issue.
+
+The other sites repo-sync reports as missing are tracked by the repository
+that serves them:
+
+- `docs.okroot.co`: `okroot-docs`.
+- `docs.mikairo.co`: `mikairo-docs`.
+- `ui.luminaw.co`: `w-ui`.
+- `ui.mikairo.co`: `mikairo-ui`.
