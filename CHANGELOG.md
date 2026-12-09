@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Documentation standard: every repository keeps its pending work in `docs/roadmap.md` (English, one file, no root `ROADMAP.md`, no dated copies, no other repository's roadmap inside it); work that belongs to no repository goes to the `luminaw-os-back` roadmap. This repository's own `ROADMAP.md` moves to `docs/roadmap.md`, and its "Sites that do not exist yet" section keeps only the collaborator pages it writes: each missing site is tracked by the repository that serves it.
+
+### Adoption
+
+- Move the roadmap to `docs/roadmap.md` (`git mv ROADMAP.md docs/roadmap.md`, or merge dated `roadmap-*.md` files into it) and update the links to it.
+- Move items about this repository out of other repositories' roadmaps into its own.
+
 ## 1.15.7 (2026-12-08)
 
 - repo-sync requires `paths / paths` (the path standard check) on `lumina-w/wavival-coding-config` `main` (`extra_required_checks`). Its PR #106 merged with that check red, and the fix needed a follow-up PR (#108).

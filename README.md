@@ -110,7 +110,7 @@ A repository that consumes the standards follows
 | `rules/` | Machine-readable single source of the policy other files enforce: `commit-format.env` (types, scopes, header length), `flow.json` (branches, checks, branch protection) and `environments.json` (environments, service roles, local hostnames and ports, database port blocks and hosted domains of every product, defined by `docs/engineering-standard/environment-standard.md`). See [Rules data files](#rules-data-files). |
 | `setup.sh` | Installer: detects the repo's hook manager and wires layers 1 and 2. |
 | `.github/workflows/`, `.github/actions/` | The reusable workflows and actions the product repos call (`shared-*.yml`, `automerge-dev.yml`, `automerge-main.yml`, `shared-release-flow.yml`, `shared-release-image-tags.yml`, `shared-release-main-only.yml`, `delete-merged-branches.yml`, `shared-update-behind-prs.yml`, `start-postgres`), `repo-sync.yml` with `.github/repo-sync.config.yml`, `propagate-release.yml` (opens the upgrade PR and the adoption issue in every consumer after each release), `merge-release-upgrades.yml` (merges those upgrade PRs as `lumina-w-release` once green), and this repo's own `ci.yml` and `release.yml`. Reference: [`docs/shared-workflows.md`](docs/shared-workflows.md). |
-| `ROADMAP.md` | Pending work on this repository itself. |
+| `docs/roadmap.md` | Pending work on this repository itself. |
 | `docs/claude-instructions.md` | Canonical copy of the owner's global Claude Code instructions: how the owner works (language, branches, commits, PRs, tests, docs, merges). The `lumina-w/agents` dev and QA agents read it before every run. Below its marker line it is a byte-for-byte copy of `claude/CLAUDE.md` in `wavival-coding-config`, whose `check-instructions.sh` fails when they differ. Prose, not machine-readable. |
 | `docs/agent-standard.md` | Team-wide standard for any AI coding agent (Claude Code, Codex, Cursor, Copilot, Gemini) on any person's machine or in CI: branches, commits, verification, collision checks, PRs, merge limits, docs, enforcement layers and how a collaborator sets up a clone. Product repos carry a byte-for-byte copy as `.agents/agent-standard.md`, read through `AGENTS.md`. Holds team rules only; the owner's personal preferences stay in `docs/claude-instructions.md`. Prose, not machine-readable. |
 | `templates/agents/` | `AGENTS.md` and `CLAUDE.md` templates for every repo: `AGENTS.md` points every agent to `.agents/agent-standard.md` and is the only place the repo's commands are written; `CLAUDE.md` imports it, the standard and the shared git flow, plus only critical and Claude-specific notes. |
@@ -402,7 +402,7 @@ disabled and no key on 2026-12-06).
   `STANDARDS_READ_APP_PRIVATE_KEY`, scoped to this repository with
   `contents: read`, and point every git URL of this repo at it (clones and
   npm's `git+ssh` dependencies). What else must be ready before the switch is
-  in `ROADMAP.md`, "Making this repository private".
+  in `docs/roadmap.md`, "Making this repository private".
 
 ## Installing it in a product repo
 
@@ -588,9 +588,9 @@ The global Claude Code hooks in `wavival-coding-config` (`claude/hooks/`, linked
 - [Shared workflows](docs/shared-workflows.md), [runner
   standard](docs/runner-standard.md) and [adoption
   checklist](docs/adoption-checklist.md).
-- [ROADMAP.md](ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
+- [Roadmap](docs/roadmap.md) and [CHANGELOG.md](CHANGELOG.md).
 - Collaborator page on the documentation site: not published yet (see
-  [ROADMAP.md](ROADMAP.md#sites-that-do-not-exist-yet)).
+  [the roadmap](docs/roadmap.md#collaborator-pages-on-the-documentation-site)).
 
 ## Contributing
 

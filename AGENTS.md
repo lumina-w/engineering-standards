@@ -101,7 +101,7 @@ Nothing needs a database, a network service or GitHub credentials.
   fallback identity hides which automation acted.
 - Never pass untrusted values (PR titles, labels, comments) into `run:`
   scripts; pass them through `env:`, to prevent script injection.
-- Never track another repository's adoption here: `ROADMAP.md` holds only
+- Never track another repository's adoption here: `docs/roadmap.md` holds only
   this repository's own pending work.
 - Never move or delete a release tag: consumers pin them.
 
