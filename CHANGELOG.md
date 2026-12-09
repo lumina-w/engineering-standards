@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.1 (2026-12-09)
 
 - `wavival-coding-config` moves to the owner's personal account as `wavival/wavival-coding-config`: it is the owner's personal Claude Code config, not company code. `main_only_repos` accepts `owner/name` entries for main-only repos of the personal account, handled like `personal_repos` (same single owner, the second App token minted for that account, no About metadata or custom properties, the shared secrets and variables copied in). `extra_required_checks` keys it as `wavival/wavival-coding-config`.
 - `repo-sync.yml` validates `main_only_repos` entries (name or `owner/name`) and derives the personal owner from both lists; `propagate-release.yml` and `merge-release-upgrades.yml` mint the personal `lumina-w-release` token when either list has an `owner/name` entry.
