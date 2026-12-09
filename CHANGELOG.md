@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.5 (2026-12-09)
+
+- `shared-release-image-tags.yml` takes the job timeout from a new `timeout-minutes` input (default 40) instead of `${{ inputs.wait-minutes + 10 }}`. Actions expressions have no `+` operator, so GitHub rejected the file: every push to `main` since 2026-12-07 left a failed run with no jobs (e.g. run 48423626100), and no caller could have run it. A caller that raises `wait-minutes` above 30 raises `timeout-minutes` with it.
+
 ## 3.0.4 (2026-12-09)
 
 - `shared-release-design-system.yml` passes `GITHUB_REPOSITORY_ID`, `GITHUB_REPOSITORY_OWNER_ID` and `GITHUB_REPOSITORY_OWNER` into the semantic-release container. npm builds the provenance statement from them, so without them `npm publish` failed with E422 ("repository_id: <empty> does not match") and w-ui 3.10.0 never reached npm (lumina-w/w-ui run 48426596918).
