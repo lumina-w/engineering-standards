@@ -563,13 +563,13 @@ that account, and everything below applies to it too:
   entry in `rules/repo-metadata.json`.
 - A later step copies the organization's shared Actions secrets and variables
   into them (`AUTOMERGE_APP_*`, `RELEASE_APP_*`, `STANDARDS_READ_APP_*`,
-  `NPM_PACKAGES_TOKEN`, `AGENT_TRUSTED_BOTS`) on the runs that write the
-  protection. A dry run lists what it would copy; a value this repo cannot
-  see is reported and never written empty.
+  `NPM_PACKAGES_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `AGENT_TRUSTED_BOTS`) on
+  the runs that write the protection. A dry run lists what it would copy; a
+  value this repo cannot see is reported and never written empty.
 - After rotating one of them in the organization, dispatch repo-sync with
   `dry_run` false to copy it.
-- A secret outside that list (`CLAUDE_CODE_OAUTH_TOKEN`, `GITLEAKS_LICENSE`)
-  is never copied: the owner sets it on the personal repo by hand.
+- A secret outside that list (`GITLEAKS_LICENSE`) is never copied: the owner
+  sets it on the personal repo by hand.
 - `propagate-release.yml` and `merge-release-upgrades.yml` cover them too,
   with a `lumina-w-release` token minted for the same account.
 - Their callers pass every secret by name (`AUTOMERGE_APP_PRIVATE_KEY: ${{
