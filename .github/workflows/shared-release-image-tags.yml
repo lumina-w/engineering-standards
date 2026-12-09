@@ -38,6 +38,10 @@ on:
         description: 'How long to wait for the stg images of a pre-release to be pushed.'
         type: number
         default: 30
+      timeout-minutes:
+        description: 'Job timeout. Keep it above wait-minutes: Actions expressions have no arithmetic, so it cannot be derived from it.'
+        type: number
+        default: 40
       runner-label:
         type: string
         default: ''
@@ -52,7 +56,7 @@ jobs:
   tag:
     name: Tag the release images
     runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
-    timeout-minutes: ${{ inputs.wait-minutes + 10 }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     permissions:
       contents: read
       packages: write

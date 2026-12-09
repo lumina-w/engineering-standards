@@ -354,8 +354,8 @@ CD pushed as `<image>:<stg-tag-prefix>-<sha>`:
 version tag that already points at another digest is never moved: the run
 fails. The caller job grants `contents: read` and `packages: write`. Inputs:
 `tag` (required), `images` (one GHCR image per line, `''` is the repository
-image), `stg-tag-prefix` (`'stg'`), `wait-minutes` (`30`), `runner-label`
-(`''`). Output: `tagged`.
+image), `stg-tag-prefix` (`'stg'`), `wait-minutes` (`30`), `timeout-minutes` (`40`,
+the job timeout, kept above `wait-minutes`), `runner-label` (`''`). Output: `tagged`.
 
 A production deploy that should run the released digest reads it from
 `<image>:vX.Y.Z`; the `main-<sha>` image the `main` CD builds stays for
