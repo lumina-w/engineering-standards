@@ -111,7 +111,7 @@ A repository that consumes the standards follows
 | `setup.sh` | Installer: detects the repo's hook manager and wires layers 1 and 2. |
 | `.github/workflows/`, `.github/actions/` | The reusable workflows and actions the product repos call (`shared-*.yml`, `automerge-dev.yml`, `automerge-main.yml`, `shared-release-flow.yml`, `shared-release-image-tags.yml`, `shared-release-main-only.yml`, `delete-merged-branches.yml`, `shared-update-behind-prs.yml`, `start-postgres`), `repo-sync.yml` with `.github/repo-sync.config.yml`, `propagate-release.yml` (opens the upgrade PR and the adoption issue in every consumer after each release), `merge-release-upgrades.yml` (merges those upgrade PRs as `lumina-w-release` once green), and this repo's own `ci.yml` and `release.yml`. Reference: [`docs/shared-workflows.md`](docs/shared-workflows.md). |
 | `docs/roadmap.md` | Pending work on this repository itself. |
-| `docs/claude-instructions.md` | Canonical copy of the owner's global Claude Code instructions: how the owner works (language, branches, commits, PRs, tests, docs, merges). The `lumina-w/agents` dev and QA agents read it before every run. Below its marker line it is a byte-for-byte copy of `claude/CLAUDE.md` in `wavival-coding-config`, whose `check-instructions.sh` fails when they differ. Prose, not machine-readable. |
+| `docs/claude-instructions.md` | Canonical copy of the owner's global Claude Code instructions: how the owner works (language, branches, commits, PRs, tests, docs, merges). The `lumina-w/agents` dev and QA agents read it before every run. Below its marker line it is a byte-for-byte copy of `claude/CLAUDE.md` in `wavival/wavival-coding-config` (the owner's personal account), whose `check-instructions.sh` fails when they differ. Prose, not machine-readable. |
 | `docs/agent-standard.md` | Team-wide standard for any AI coding agent (Claude Code, Codex, Cursor, Copilot, Gemini) on any person's machine or in CI: branches, commits, verification, collision checks, PRs, merge limits, docs, enforcement layers and how a collaborator sets up a clone. Product repos carry a byte-for-byte copy as `.agents/agent-standard.md`, read through `AGENTS.md`. Holds team rules only; the owner's personal preferences stay in `docs/claude-instructions.md`. Prose, not machine-readable. |
 | `templates/agents/` | `AGENTS.md` and `CLAUDE.md` templates for every repo: `AGENTS.md` points every agent to `.agents/agent-standard.md` and is the only place the repo's commands are written; `CLAUDE.md` imports it, the standard and the shared git flow, plus only critical and Claude-specific notes. |
 | `docs/claude-git-flow.md` | Canonical text of the `CLAUDE.md` "Shared git flow" section, prose for a human or an agent, not machine-readable. See [Shared CLAUDE.md text](#shared-claudemd-text). |
@@ -344,10 +344,12 @@ organization belongs to exactly one of the two kinds, as listed in
 | Kind | Repos | Default branch | Policy |
 |---|---|---|---|
 | Flow (`dev -> stg -> main`) | every product's back, front, page and docs repos (`repos`) | `dev` | `rules/flow.json` |
-| Main-only | shared UI libraries (`w-ui`, `mikairo-ui`), `engineering-standards`, `wavival-coding-config`, `agents`, `.github` (`main_only_repos`) | `main` | `rules/main-only.json` |
+| Main-only | shared UI libraries (`w-ui`, `mikairo-ui`), `engineering-standards`, `agents`, `.github` (`main_only_repos`) | `main` | `rules/main-only.json` |
 | Flow, personal account | `wavival/wavival.dev`, `wavival/nullbreach`, `wavival/wavival-os` (`personal_repos`, owner decision of 2026-12-07) | `dev` | `rules/flow.json`, minus the organization-only features (see below) |
+| Main-only, personal account | `wavival/wavival-coding-config` (an `owner/name` entry of `main_only_repos`, owner decision of 2026-12-09) | `main` | `rules/main-only.json`, minus the organization-only features (see below) |
 
-The personal repos stay in the owner's account:
+The personal repos stay in the owner's account. They all share one owner,
+since one token is minted for it:
 
 - The three Apps (`lumina-w-automerge`, `lumina-w-release`,
   `lumina-w-repo-sync`) are installed there for those repos only.

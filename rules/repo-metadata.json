@@ -101,19 +101,6 @@
       ],
       "category": "standards"
     },
-    "wavival-coding-config": {
-      "product": "luminaw",
-      "kind": "tooling",
-      "component": "Coding Config",
-      "summary": "the owner's versioned Claude Code configuration, rules and hooks.",
-      "website": "https://docs.luminaw.co/coding-config",
-      "stack": [],
-      "topics": [
-        "claude-code",
-        "dotfiles"
-      ],
-      "category": "config"
-    },
     ".github": {
       "product": "luminaw",
       "kind": "tooling",

@@ -110,5 +110,5 @@ Nothing needs a database, a network service or GitHub credentials.
 | Repository | What crosses |
 |---|---|
 | [`agents`](https://github.com/lumina-w/agents) | The AI agents (dev, QA, code review, docs sync); its callers use this repository's flow |
-| [`wavival-coding-config`](https://github.com/lumina-w/wavival-coding-config) | Receives `docs/claude-instructions.md` through `sync-instructions.yml` |
+| [`wavival/wavival-coding-config`](https://github.com/wavival/wavival-coding-config) | The owner's personal Claude Code config (personal account); receives `docs/claude-instructions.md` through `sync-instructions.yml` |
 | Every repository in `.github/repo-sync.config.yml` | Calls the shared workflows, copies the agent standard and git flow, and gets an upgrade PR on each release |
