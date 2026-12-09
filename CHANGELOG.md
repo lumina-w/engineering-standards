@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0 (2026-12-09)
+
+- UI libraries are main-only and public. `shared-release-design-system.yml` publishes to the public npm registry (`registry.npmjs.org`) with npm trusted publishing (OIDC, provenance), only from `main`: no `stg` pre-releases, no GitHub Packages, no `RELEASE_TOKEN` or npm token. It installs nothing on the runner: it builds the `build` stage of the caller's Dockerfile, copies the package and the Storybook (zipped for the release assets) out of it, and runs semantic-release inside the `dev` stage. The React Design System, Release and Versioning standards, the workflow docs and catalog, and the `templates/react-design-system` starter (`.releaserc.json` `"branches": ["main"]`, public `publishConfig`, no `.npmrc`) say the same.
+
+### Adoption
+
+- Callers of `shared-release-design-system.yml` trigger it on `push` to `main` only, grant `id-token: write` (besides `contents`, `issues` and `pull-requests: write`) and stop passing `RELEASE_TOKEN`.
+- Set `.releaserc.json` to `"branches": ["main"]` and `publishConfig` to `{"registry": "https://registry.npmjs.org/", "access": "public"}`; remove any `@lumina-w` line from `.npmrc`.
+- Register the repository and its `release.yml` as the package's trusted publisher on npmjs.com.
+- A library whose `release.yml` installs and publishes on the runner replaces it with a caller of this workflow.
+
 ## 1.15.8 (2026-12-09)
 
 - Documentation standard: every repository keeps its pending work in `docs/roadmap.md` (English, one file, no root `ROADMAP.md`, no dated copies, no other repository's roadmap inside it); work that belongs to no repository goes to the `luminaw-os-back` roadmap. This repository's own `ROADMAP.md` moves to `docs/roadmap.md`, and its "Sites that do not exist yet" section keeps only the collaborator pages it writes: each missing site is tracked by the repository that serves it.

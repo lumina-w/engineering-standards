@@ -88,7 +88,7 @@ repo (see [Repo sync](#repo-sync)).
 | `shared-lighthouse.yml` | Lighthouse CI (performance, accessibility, SEO) for pnpm projects. |
 | `shared-release.yml` | Creates the tag and the GitHub release of one version, after checking the version, the version file and the changelog section. Implements the release standard of dev-standards. |
 | `shared-ci-design-system.yml` | Format, lint, typecheck, unit + SSR coverage, Vite library build, Storybook build, tarball dry-run and Playwright + axe WCAG 2.2 AA audit for `@lumina-w/*-ui` packages. |
-| `shared-release-design-system.yml` | Semantic Release and GitHub Packages publication for `@lumina-w/*-ui` packages: `rc` on `next` from `stg`, `latest` from `main`. |
+| `shared-release-design-system.yml` | Semantic Release and public npm publication (trusted publishing) for `@lumina-w/*-ui` packages, `latest` from `main`, built and released inside the repository's Docker images. |
 
 | Action | Purpose |
 |---|---|
@@ -1261,29 +1261,41 @@ static build and `pnpm pack --dry-run`), `a11y` (Playwright + `axe-core` WCAG
 
 ### `shared-release-design-system.yml`
 
-Runs `semantic-release` for `@lumina-w/*-ui` packages after verifying the
-ref is `refs/heads/stg` or `refs/heads/main` (unless `dry-run: true`) and
-executing the lint, typecheck, coverage and build gates. A push to `stg`
-publishes `X.Y.Z-rc.N` on the `next` dist-tag and a push to `main` publishes
-`X.Y.Z` on `latest`, as the [React design system
-standard](engineering-standard/react-design-system-standard.md) requires;
-`dev` publishes nothing. The channels come from the repository's
-semantic-release config, `"branches": ["main", {"name": "stg", "channel":
-"next", "prerelease": "rc"}]` (the template's `.releaserc.json`). Publishes
-immutable packages to GitHub Packages (`https://npm.pkg.github.com`) and
-creates the matching Git tag and GitHub release without pushing commits back.
+Runs `semantic-release` for the `@lumina-w/*-ui` libraries, which are
+main-only repositories, as the [React design system
+standard](engineering-standard/react-design-system-standard.md) requires:
 
-- Caller trigger: `push` to `stg` and `main`, and `workflow_dispatch`
-- Permissions: `contents: write`, `packages: write`, `issues: write`, `pull-requests: write`
-- Secrets: `RELEASE_TOKEN` (optional; defaults to `github.token`)
+- It refuses any ref other than `refs/heads/main` unless `dry-run: true`.
+- Every push to `main` with a versionable change publishes `X.Y.Z` on
+  `latest` of the public npm registry and creates the Git tag and GitHub
+  release, without pushing commits back. The repository's semantic-release
+  config is `"branches": ["main"]` (the template's `.releaserc.json`).
+- Nothing is installed on the runner: it builds the `build-target` stage,
+  copies `package-dir` and `storybook-dir` out of it (the Storybook zipped as
+  `<storybook-dir>.zip` for the `@semantic-release/github` assets), and runs
+  `pnpm exec semantic-release` inside the `dev-target` stage with the
+  checkout's `.git` and that output mounted.
+- npm trusted publishing (OIDC) authenticates the publication: no npm token
+  exists, and the package registers the caller's repository and workflow as
+  its trusted publisher on npmjs.com.
+
+- Caller trigger: `push` to `main`, and `workflow_dispatch`
+- Permissions: `contents: write`, `issues: write`, `pull-requests: write`, `id-token: write`
+- Secrets: none
 - Check: `Publish package & GitHub release`
 
 | Input | Type | Default | Use |
 |---|---|---|---|
-| `runner-label` | string | `''` | Runner label |
-| `node-version-file` | string | `'.nvmrc'` | Version file passed to `actions/setup-node` |
+| `runner-label` | string | `''` | Runner label; it needs a Docker daemon |
+| `node-version-file` | string | `'.nvmrc'` | Version file passed to the image builds as `NODE_VERSION` |
+| `context` | string | `'.'` | Docker build context |
+| `dockerfile` | string | `''` | Dockerfile path from the repo root. Empty uses `<context>/Dockerfile` |
+| `dev-target` | string | `'dev'` | Stage with the dependencies, git and the source; semantic-release runs in it |
+| `build-target` | string | `'build'` | Stage holding the built package and Storybook under `/app` |
+| `package-dir` | string | `'dist'` | Built package directory inside the build stage |
+| `storybook-dir` | string | `'storybook-static'` | Static Storybook directory inside the build stage; empty skips the archive |
 | `dry-run` | boolean | `false` | Runs `semantic-release --dry-run` without publishing |
-| `timeout-minutes` | number | `20` | Job time limit |
+| `timeout-minutes` | number | `30` | Job time limit |
 
 ## Actions
 

@@ -108,7 +108,7 @@ workflow.
    `vX.Y.Z-rc.N`; the release on `main` adds the `vX.Y.Z` tag to the same
    digest instead of building a new one.
 
-- **Pages, documentation sites and libraries** have no `stg` environment but
+- **Pages and documentation sites** have no `stg` environment but
   do have the `stg` branch. A promotion to `stg` still creates the
   `vX.Y.Z-rc.N` pre-release; it is simply not deployed anywhere.
 - **A promotion with no versionable change** (only `docs`, `chore`, `ci` and
@@ -118,13 +118,13 @@ workflow.
 
 Exceptions to automation:
 
-- **Libraries** published to a package registry (the UI libraries) release
+- **Libraries** (the UI libraries) are main-only repositories and release
   with semantic-release, which applies the same table to the same
-  Conventional Commit titles and follows the same branches: a promotion to
-  `stg` publishes `X.Y.Z-rc.N` on the `next` dist-tag, a promotion to `main`
-  publishes `X.Y.Z` on `latest`, and nothing is published from `dev`. The
+  Conventional Commit titles: every merge into `main` with a versionable
+  change publishes `X.Y.Z` on `latest` of the public npm registry. They have
+  no `dev` or `stg` and no pre-releases. The
   [React Design System Standard](engineering-standard/react-design-system-standard.md)
-  covers their channels.
+  covers their publication.
 
 ### First release
 
