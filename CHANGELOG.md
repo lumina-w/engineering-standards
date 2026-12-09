@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.2 (2026-12-09)
 
 - repo-sync copies `CLAUDE_CODE_OAUTH_TOKEN` into the personal repos with the other shared secrets: Claude Code Review and the dev agent need it, and an organization secret never reaches a personal account, so `wavival/wavival-coding-config` (and the other personal repos) would otherwise need a token set by hand. The organization secret must be shared with `engineering-standards` for repo-sync to read it; when it is not, the copy reports it and writes nothing.
 
