@@ -9,6 +9,7 @@ that repository's own `docs/roadmap.md`.
 
 <!-- toc -->
 - [Making this repository private](#making-this-repository-private)
+- [Developing inside a container](#developing-inside-a-container)
 - [Collaborator pages on the documentation site](#collaborator-pages-on-the-documentation-site)
 <!-- tocstop -->
 
@@ -36,6 +37,22 @@ reusable workflow stored in a private one. When it happens:
    without a token and needs one that can read this repository. It lives in
    the owner's personal account, where a token of the organization's App
    installations does not reach.
+
+## Developing inside a container
+
+This repository has no Docker environment: no `compose.yml`, no
+`Dockerfile` with a `dev` stage and no `.devcontainer/devcontainer.json`,
+although its own container dependencies standard requires one in every
+repository. On 2026-12-09 its tests had to run in ad hoc containers
+(`node:24` with `pyyaml` and `yq` installed at run time, and
+`rhysd/actionlint`), and `node --test tests/commitlint.test.cjs` gave no
+result there. Add the environment (image with Python, PyYAML, yq, Node and
+actionlint; Compose service; devcontainer) as its own task and PR, and
+document the commands in `CLAUDE.md`. Depends on: Claude.
+
+- [ ] `repo-sync.yml` "Open or update the drift issue" step: shellcheck
+  SC2094 (info) reads and writes `$report` in the same pipeline (lines 14
+  and 16 of the script). Harmless today; fix while touching that step.
 
 ## Collaborator pages on the documentation site
 
