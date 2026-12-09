@@ -106,7 +106,7 @@ A library follows the [Container Dependencies Standard](container-dependencies-s
 A library adopts the 2026-12-09 amendment in one PR into `main`:
 
 - `.releaserc.json` with `"branches": ["main"]` and `publishConfig` pointing at `https://registry.npmjs.org/` with `access: public`; no `.npmrc` entry for `@lumina-w`.
-- `release.yml` calls `shared-release-design-system.yml` on `push` to `main`, granting `contents: write`, `issues: write`, `pull-requests: write` and `id-token: write`, instead of installing and publishing on the runner.
+- `release.yml` calls `shared-release-design-system.yml` on `push` to `main`, granting `contents: write`, `issues: write`, `pull-requests: write` and `id-token: write` and passing `RELEASE_APP_PRIVATE_KEY` by name, instead of installing and publishing on the runner.
 - The package registers the repository and `release.yml` as its trusted publisher on npmjs.com.
 
 Known gap: the template has no Dockerfile yet, so a new library adds the four stages before its first release.

@@ -13,6 +13,13 @@
 #      repository's semantic-release config can attach it to the release.
 # The repository's semantic-release config must be `"branches": ["main"]`
 # (templates/react-design-system/.releaserc.json).
+#
+# semantic-release pushes the tag and checks it may push to `main`, which only
+# the owner and the lumina-w-release and lumina-w-automerge Apps may do
+# (`push_allowlist` in rules/main-only.json). It therefore runs with a
+# lumina-w-release App token, never the workflow token (refused there) or a
+# personal token. Callers pass RELEASE_APP_PRIVATE_KEY by name; its client id
+# is the RELEASE_APP_CLIENT_ID organization variable.
 
 name: Release Design System (reusable)
 
@@ -58,6 +65,10 @@ on:
       timeout-minutes:
         type: number
         default: 30
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        description: 'Private key of the lumina-w-release GitHub App (organization secret; its client id is the RELEASE_APP_CLIENT_ID organization variable).'
+        required: true
 
 permissions: {}
 
@@ -83,9 +94,26 @@ jobs:
             exit 1
           fi
 
+      - name: Check the lumina-w-release App configuration
+        if: vars.RELEASE_APP_CLIENT_ID == ''
+        run: |
+          echo "::error::The RELEASE_APP_CLIENT_ID organization variable is missing: the lumina-w-release App cannot mint its token."
+          exit 1
+
+      - name: Get a release app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: docker/setup-buildx-action@v4
 
@@ -157,8 +185,8 @@ jobs:
       - name: Run Semantic Release in the dev image
         env:
           IMAGE: release-dev:${{ github.sha }}
-          GITHUB_TOKEN: ${{ github.token }}
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           PACKAGE_DIR: ${{ inputs.package-dir }}
           STORYBOOK_DIR: ${{ inputs.storybook-dir }}
           DRY_RUN: ${{ inputs.dry-run }}

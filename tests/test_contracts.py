@@ -531,6 +531,11 @@ class StandardsTests(unittest.TestCase):
         self.assertNotIn('actions/setup-node', text)
         self.assertIn('target: ${{ inputs.build-target }}', text)
         self.assertIn('pnpm exec semantic-release', text)
+        # main only admits the owner and the lumina-w Apps, so semantic-release
+        # pushes with the lumina-w-release App token, never the workflow token.
+        self.assertIn('RELEASE_APP_PRIVATE_KEY:', text)
+        self.assertIn('GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}', text)
+        self.assertNotIn('${{ github.token }}', text)
         config = json.loads((ROOT / 'templates/react-design-system/.releaserc.json').read_text())
         self.assertEqual(config['branches'], ['main'])
         package = json.loads((ROOT / 'templates/react-design-system/package.json').read_text())

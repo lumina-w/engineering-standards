@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0 (2026-12-09)
+
+- `shared-release-design-system.yml` runs semantic-release with a `lumina-w-release` App token. With the workflow token, 2.0.0 could not release: `main` of a main-only repo only admits the owner and the lumina-w Apps, so semantic-release's push check failed ("Cannot push to the Git repository", lumina-w/w-ui run 48335882484). The checkout no longer persists the workflow token.
+
+### Adoption
+
+- Callers of `shared-release-design-system.yml` pass `RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}` by name. The `lumina-w-release` App must be installed on the library repository, and the `RELEASE_APP_CLIENT_ID` organization variable and `RELEASE_APP_PRIVATE_KEY` organization secret must be available to it.
+
 ## 2.1.0 (2026-12-09)
 
 - Registers `wavival/wavival-os` (Wavival OS, `os.wavival.dev`): a flow repo in the owner's personal account (`personal_repos`) and the full-stack `app` service of the `wavival` product on port 3001 in `rules/environments.json`.

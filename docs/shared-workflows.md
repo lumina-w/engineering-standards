@@ -1278,10 +1278,15 @@ standard](engineering-standard/react-design-system-standard.md) requires:
 - npm trusted publishing (OIDC) authenticates the publication: no npm token
   exists, and the package registers the caller's repository and workflow as
   its trusted publisher on npmjs.com.
+- semantic-release pushes the tag and checks it may push to `main`, which
+  only the owner and the `lumina-w-release` and `lumina-w-automerge` Apps
+  may do, so it runs with a `lumina-w-release` App token (client id in the
+  `RELEASE_APP_CLIENT_ID` organization variable). The workflow token is
+  refused there, and the run fails when the App is not configured.
 
 - Caller trigger: `push` to `main`, and `workflow_dispatch`
 - Permissions: `contents: write`, `issues: write`, `pull-requests: write`, `id-token: write`
-- Secrets: none
+- Secrets: `RELEASE_APP_PRIVATE_KEY` (required, passed by name)
 - Check: `Publish package & GitHub release`
 
 | Input | Type | Default | Use |
