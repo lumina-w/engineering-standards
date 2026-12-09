@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.4 (2026-12-09)
 
 - `shared-release-design-system.yml` passes `GITHUB_REPOSITORY_ID`, `GITHUB_REPOSITORY_OWNER_ID` and `GITHUB_REPOSITORY_OWNER` into the semantic-release container. npm builds the provenance statement from them, so without them `npm publish` failed with E422 ("repository_id: <empty> does not match") and w-ui 3.10.0 never reached npm (lumina-w/w-ui run 48426596918).
 
