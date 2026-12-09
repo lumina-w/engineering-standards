@@ -523,12 +523,32 @@ class StandardsTests(unittest.TestCase):
         self.assertLess(text.index('name: Scan image with Trivy'), text.index('name: Push image'))
         self.assertIn('exp:[0-9]', text)
 
-    def test_design_system_releases_from_stg_and_main(self):
+    def test_design_system_releases_from_main_to_public_npm(self):
+        # UI libraries are main-only and public: every push to main publishes
+        # to npmjs.com with trusted publishing, built and released in the
+        # repository's own images, never installed on the runner.
         text = (ROOT / '.github/workflows/shared-release-design-system.yml').read_text()
-        self.assertIn('"$REF" != "refs/heads/main" ] && [ "$REF" != "refs/heads/stg" ]', text)
+        self.assertIn('[ "$REF" != "refs/heads/main" ]', text)
+        self.assertNotIn('refs/heads/stg', text)
+        self.assertNotIn('npm.pkg.github.com', text)
+        self.assertNotIn('packages: write', text)
+        self.assertNotIn('RELEASE_TOKEN', text)
+        self.assertIn('id-token: write', text)
+        self.assertIn('ACTIONS_ID_TOKEN_REQUEST_TOKEN', text)
+        self.assertNotIn('pnpm install', text)
+        self.assertNotIn('actions/setup-node', text)
+        self.assertIn('target: ${{ inputs.build-target }}', text)
+        self.assertIn('pnpm exec semantic-release', text)
+        # main only admits the owner and the lumina-w Apps, so semantic-release
+        # pushes with the lumina-w-release App token, never the workflow token.
+        self.assertIn('RELEASE_APP_PRIVATE_KEY:', text)
+        self.assertIn('GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}', text)
+        self.assertNotIn('${{ github.token }}', text)
         config = json.loads((ROOT / 'templates/react-design-system/.releaserc.json').read_text())
-        self.assertIn({'name': 'stg', 'channel': 'next', 'prerelease': 'rc'}, config['branches'])
-        self.assertIn('main', config['branches'])
+        self.assertEqual(config['branches'], ['main'])
+        package = json.loads((ROOT / 'templates/react-design-system/package.json').read_text())
+        self.assertEqual(package['publishConfig'], {'registry': 'https://registry.npmjs.org/', 'access': 'public'})
+        self.assertFalse((ROOT / 'templates/react-design-system/.npmrc').exists())
 
     def test_main_only_release_writes_the_release_pr_files(self):
         workflow = (ROOT / '.github/workflows/shared-release-main-only.yml').read_text()
@@ -892,7 +912,7 @@ class StandardsTests(unittest.TestCase):
             elif current and line.startswith('  - '):
                 lists[current].append(line[4:].strip())
         personal = lists['personal_repos']
-        self.assertEqual(personal, ['wavival/wavival.dev', 'wavival/nullbreach'])
+        self.assertEqual(personal, ['wavival/wavival.dev', 'wavival/nullbreach', 'wavival/wavival-os'])
         for repo in personal:
             with self.subTest(repo=repo):
                 self.assertRegex(repo, r'^[^/]+/[^/]+$')

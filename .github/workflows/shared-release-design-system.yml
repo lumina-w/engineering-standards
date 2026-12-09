@@ -1,10 +1,25 @@
-# Reusable workflow: Semantic Release and GitHub Packages publication for
-# @lumina-w/*-ui design system repositories on the dev -> stg -> main flow.
-# Implements the React design system standard of engineering-standards: a push
-# to stg publishes X.Y.Z-rc.N on the `next` dist-tag, a push to main publishes
-# X.Y.Z on `latest`, and dev publishes nothing. The channels come from the
-# repository's semantic-release config (templates/react-design-system/.releaserc.json:
-# `"branches": ["main", {"name": "stg", "channel": "next", "prerelease": "rc"}]`).
+# Reusable workflow: Semantic Release and public npm publication for the
+# @lumina-w/*-ui libraries, which are main-only repositories. Implements the
+# React design system standard of engineering-standards: every push to `main`
+# publishes `X.Y.Z` on `latest` of https://registry.npmjs.org, with npm trusted
+# publishing (OIDC), so no npm token is stored anywhere.
+#
+# Nothing is installed on the runner (container dependencies standard):
+#   1. the `build` stage of the repository's Dockerfile builds the library
+#      (`dist/`) and its Storybook (`storybook-static/`);
+#   2. semantic-release runs inside the `dev` stage, which holds the locked
+#      dependencies and git, with the checkout's `.git` and the `build` output
+#      mounted in. The Storybook is zipped as `<storybook-dir>.zip` so the
+#      repository's semantic-release config can attach it to the release.
+# The repository's semantic-release config must be `"branches": ["main"]`
+# (templates/react-design-system/.releaserc.json).
+#
+# semantic-release pushes the tag and checks it may push to `main`, which only
+# the owner and the lumina-w-release and lumina-w-automerge Apps may do
+# (`push_allowlist` in rules/main-only.json). It therefore runs with a
+# lumina-w-release App token, never the workflow token (refused there) or a
+# personal token. Callers pass RELEASE_APP_PRIVATE_KEY by name; its client id
+# is the RELEASE_APP_CLIENT_ID organization variable.
 
 name: Release Design System (reusable)
 
@@ -12,23 +27,48 @@ on:
   workflow_call:
     inputs:
       runner-label:
+        description: Runner for the release job; it needs a Docker daemon. Empty is ubuntu-latest
         type: string
         default: ''
       node-version-file:
-        description: File with the Node version (.nvmrc)
+        description: File with the Node version (.nvmrc), passed to the image builds as NODE_VERSION
         type: string
         default: '.nvmrc'
+      context:
+        description: Docker build context, relative to the repo root
+        type: string
+        default: '.'
+      dockerfile:
+        description: Dockerfile path from the repo root. Empty uses <context>/Dockerfile
+        type: string
+        default: ''
+      dev-target:
+        description: Dockerfile stage with the dependencies, git and the source; semantic-release runs in it
+        type: string
+        default: 'dev'
+      build-target:
+        description: Dockerfile stage holding the built package and Storybook under /app
+        type: string
+        default: 'build'
+      package-dir:
+        description: Directory of the built package inside the build stage, relative to /app
+        type: string
+        default: 'dist'
+      storybook-dir:
+        description: Directory of the static Storybook inside the build stage, relative to /app. Empty skips the archive
+        type: string
+        default: 'storybook-static'
       dry-run:
-        description: Compute next version and release notes without publishing
+        description: Compute the next version and release notes without publishing
         type: boolean
         default: false
       timeout-minutes:
         type: number
-        default: 20
+        default: 30
     secrets:
-      RELEASE_TOKEN:
-        description: Optional token with packages:write and contents:write when workflow token is restricted
-        required: false
+      RELEASE_APP_PRIVATE_KEY:
+        description: 'Private key of the lumina-w-release GitHub App (organization secret; its client id is the RELEASE_APP_CLIENT_ID organization variable).'
+        required: true
 
 permissions: {}
 
@@ -39,54 +79,137 @@ jobs:
     timeout-minutes: ${{ inputs.timeout-minutes }}
     permissions:
       contents: write
-      packages: write
       issues: write
       pull-requests: write
+      # npm trusted publishing (OIDC) and provenance.
+      id-token: write
     steps:
       - name: Verify release branch
         env:
           REF: ${{ github.ref }}
           DRY_RUN: ${{ inputs.dry-run }}
         run: |
-          if [ "$DRY_RUN" != "true" ] && [ "$REF" != "refs/heads/main" ] && [ "$REF" != "refs/heads/stg" ]; then
-            echo "::error::Design system publication is only permitted from refs/heads/stg (next) or refs/heads/main (latest) (got '$REF')"
+          if [ "$DRY_RUN" != "true" ] && [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Design system publication is only permitted from refs/heads/main (got '$REF')"
             exit 1
           fi
+
+      - name: Check the lumina-w-release App configuration
+        if: vars.RELEASE_APP_CLIENT_ID == ''
+        run: |
+          echo "::error::The RELEASE_APP_CLIENT_ID organization variable is missing: the lumina-w-release App cannot mint its token."
+          exit 1
+
+      - name: Get a release app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
 
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: docker/setup-buildx-action@v4
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: ${{ inputs.node-version-file }}
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@lumina-w'
-          cache: pnpm
-
-      - name: Install dependencies
+      - name: Read Node version
+        id: node
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: pnpm install --frozen-lockfile
-
-      - name: Run release gates (lint, typecheck, coverage, build)
+          VERSION_FILE: ${{ inputs.node-version-file }}
         run: |
-          pnpm run format:check
-          pnpm run lint
-          pnpm run typecheck
-          pnpm run test:coverage
-          pnpm run build
+          set -euo pipefail
+          if [[ ! -f "$VERSION_FILE" ]]; then
+            echo "::error::$VERSION_FILE not found"
+            exit 1
+          fi
+          version="$(tr -d '[:space:]' < "$VERSION_FILE")"
+          version="${version#v}"
+          if [[ -z "$version" ]]; then
+            echo "::error::$VERSION_FILE is empty"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Run Semantic Release
+      - name: Build dev image
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          target: ${{ inputs.dev-target }}
+          build-args: NODE_VERSION=${{ steps.node.outputs.version }}
+          load: true
+          push: false
+          tags: release-dev:${{ github.sha }}
+          cache-from: type=gha,scope=ci-${{ inputs.dev-target }}
+
+      - name: Build package image
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          target: ${{ inputs.build-target }}
+          build-args: NODE_VERSION=${{ steps.node.outputs.version }}
+          load: true
+          push: false
+          tags: release-build:${{ github.sha }}
+          cache-from: type=gha,scope=release-${{ inputs.build-target }}
+          cache-to: type=gha,mode=max,scope=release-${{ inputs.build-target }}
+
+      # The package and the Storybook are what the build stage produced; the
+      # release publishes exactly those files.
+      - name: Extract build output
         env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-          NODE_AUTH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          IMAGE: release-build:${{ github.sha }}
+          PACKAGE_DIR: ${{ inputs.package-dir }}
+          STORYBOOK_DIR: ${{ inputs.storybook-dir }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/release-output"
+          mkdir -p "$out"
+          id="$(docker create "$IMAGE")"
+          trap 'docker rm -f "$id" >/dev/null' EXIT
+          docker cp "$id:/app/$PACKAGE_DIR" "$out/package"
+          if [[ -n "$STORYBOOK_DIR" ]]; then
+            docker cp "$id:/app/$STORYBOOK_DIR" "$out/storybook"
+            (cd "$out/storybook" && zip -qr "$out/storybook.zip" .)
+          fi
+
+      # semantic-release reads the GitHub Actions environment (env-ci) and the
+      # OIDC request variables for npm trusted publishing, so they are passed
+      # through; the event file lives under RUNNER_TEMP, mounted at the same path.
+      - name: Run Semantic Release in the dev image
+        env:
+          IMAGE: release-dev:${{ github.sha }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PACKAGE_DIR: ${{ inputs.package-dir }}
+          STORYBOOK_DIR: ${{ inputs.storybook-dir }}
           DRY_RUN: ${{ inputs.dry-run }}
         run: |
-          if [ "$DRY_RUN" = "true" ]; then
-            pnpm exec semantic-release --dry-run
-          else
-            pnpm exec semantic-release
+          set -euo pipefail
+          out="$RUNNER_TEMP/release-output"
+          mounts=(-v "$GITHUB_WORKSPACE/.git:/app/.git" -v "$out/package:/app/$PACKAGE_DIR:ro" -v "$RUNNER_TEMP:$RUNNER_TEMP:ro")
+          if [[ -n "$STORYBOOK_DIR" ]]; then
+            mounts+=(-v "$out/storybook.zip:/app/$STORYBOOK_DIR.zip:ro")
           fi
+          args=""
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args="--dry-run"
+          fi
+          docker run --rm "${mounts[@]}" \
+            -e CI=true -e GITHUB_ACTIONS -e GITHUB_TOKEN -e GH_TOKEN \
+            -e GITHUB_REF -e GITHUB_REF_NAME -e GITHUB_SHA -e GITHUB_REPOSITORY \
+            -e GITHUB_EVENT_NAME -e GITHUB_EVENT_PATH -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT \
+            -e GITHUB_SERVER_URL -e GITHUB_API_URL -e GITHUB_WORKFLOW_REF -e GITHUB_JOB \
+            -e GITHUB_WORKSPACE -e RUNNER_ENVIRONMENT \
+            -e ACTIONS_ID_TOKEN_REQUEST_URL -e ACTIONS_ID_TOKEN_REQUEST_TOKEN \
+            -e ARGS="$args" \
+            -w /app --entrypoint sh "$IMAGE" -euc '
+              git config --global --add safe.directory /app
+              pnpm exec semantic-release $ARGS
+            '

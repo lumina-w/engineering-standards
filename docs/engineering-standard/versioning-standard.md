@@ -86,10 +86,11 @@ Backends, frontends, pages and documentation sites.
 UI libraries and any shared package.
 
 - Semantic versions published automatically by semantic-release from
-  Conventional Commits to GitHub Packages, on the same branches as products:
-  `X.Y.Z-rc.N` on the `next` dist-tag when a change reaches `stg`, `X.Y.Z` on
-  `latest` when it reaches `main`, nothing from `dev`. A library is never
-  consumed from a branch or a commit.
+  Conventional Commits to the public npm registry (`registry.npmjs.org`).
+  Libraries are main-only repositories: every merge into `main` with a
+  versionable change publishes `X.Y.Z` on `latest`; there are no `dev` or
+  `stg` branches and no pre-releases. A library is never consumed from a
+  branch or a commit.
 - Design tokens and components are part of the library version. Renaming or
   removing a token or a component prop is a major change.
 - Consumers pin the exact version in their lockfile; Renovate proposes

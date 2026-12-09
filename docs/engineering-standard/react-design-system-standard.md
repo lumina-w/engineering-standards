@@ -1,8 +1,10 @@
 # React Design System Standard
 
-- Status: Approved by the owner on 2026-12-05 (branches `dev -> stg -> main`,
-  shared workflows from this repository, Docker, Renovate auto-merge, major
-  versions only in the matrix, `w-ui` and product libraries).
+- Status: Approved by the owner on 2026-12-05 (shared workflows from this
+  repository, Docker, Renovate auto-merge, major versions only in the matrix,
+  `w-ui` and product libraries); amended on 2026-12-09 (libraries are
+  main-only and published to the public npm registry with trusted
+  publishing, no token).
 - Scope: every UI library of the `lumina-w` organization, the role `ui` in
   [`rules/environments.json`](/rules/environments.json). The template is
   `templates/react-design-system/`.
@@ -85,23 +87,26 @@ Every pull request into `dev`, and every promotion into `stg` and `main`, must p
 
 ## 5. Branch, release and registry model
 
-- **Branches:** a library follows the same `dev -> stg -> main` chain as the products. Work branches (`<type>/<description>`) merge into `dev`; the owner promotes to `stg` and `main`.
-- **Release:** semantic-release derives the version from the Conventional Commit titles, as the [release standard](/docs/release-standard.md) defines for libraries: a promotion to `stg` publishes `X.Y.Z-rc.N` on the `next` dist-tag, a promotion to `main` publishes `X.Y.Z` on `latest`, and nothing is published from `dev`. Consumers test a candidate in their own `stg` before it becomes `latest`. Plugins: `@semantic-release/commit-analyzer`, `@semantic-release/release-notes-generator`, `@semantic-release/npm`, `@semantic-release/github`; nothing is pushed back to the branch.
-- **Workflows:** the shared workflows of this repository, pinned to an exact release tag (`lumina-w/engineering-standards/.github/workflows/<file>@vX.Y.Z`): `shared-ci-design-system.yml`, `shared-commitlint.yml`, `shared-pr-title.yml`, `shared-gitleaks.yml`, `shared-security-audit-node.yml` and `shared-release-design-system.yml`.
-- **Registry:** GitHub Packages (`https://npm.pkg.github.com`) under `@lumina-w`, `publishConfig.access = "restricted"`.
-- **Consumer authentication:** consumers configure `@lumina-w:registry=https://npm.pkg.github.com` in `.npmrc` and read credentials from `NPM_PACKAGES_TOKEN` in CI, BuildKit secrets (`npm_token`) in Docker builds and hosting provider variables (such as Vercel). Never hardcode tokens in `.npmrc`, `Dockerfile` layers or repository files.
+- **Branches:** every library is a main-only repository (`main_only_repos` in `.github/repo-sync.config.yml`, protected through `rules/main-only.json`). Work branches (`<type>/<description>`) start from `main` and merge into `main` through auto-merge once the required checks pass; there are no `dev` or `stg` branches.
+- **Release:** semantic-release derives the version from the Conventional Commit titles, as the [release standard](/docs/release-standard.md) defines for libraries: every merge into `main` with a versionable change publishes `X.Y.Z` on `latest`. There are no pre-releases; a consumer tests a new version in its own `dev` and `stg` before promoting it. The semantic-release config is `"branches": ["main"]` with the plugins `@semantic-release/commit-analyzer`, `@semantic-release/release-notes-generator`, `@semantic-release/npm` and `@semantic-release/github`; nothing is pushed back to the branch.
+- **Workflows:** the shared workflows of this repository, pinned to an exact release tag (`lumina-w/engineering-standards/.github/workflows/<file>@vX.Y.Z`): `shared-ci-design-system.yml` (with `test-image-target: dev`), `shared-docs-check.yml`, `shared-commitlint.yml`, `shared-pr-title.yml`, `shared-gitleaks.yml`, `shared-security-audit-node.yml` and `shared-release-design-system.yml`. The release builds the package in the `build` stage and runs semantic-release in the `dev` stage, so nothing is installed on the runner.
+- **Registry:** the public npm registry (`https://registry.npmjs.org/`) under `@lumina-w`, `publishConfig.access = "public"`. Publication uses npm trusted publishing (OIDC from the repository's release workflow, with provenance): no npm token exists in the repository, its secrets or any workflow. Each package registers its repository and release workflow as its trusted publisher on npmjs.com.
+- **Consumers:** install the packages from the public registry with no `.npmrc` entry, token or BuildKit secret for `@lumina-w`.
 
 ## 6. Containers and local development
 
 A library follows the [Container Dependencies Standard](container-dependencies-standard.md) like every other repository:
 
-- One Dockerfile with the `deps`, `dev`, `build` and `runtime` stages. Storybook and the tests run from `dev`; the package is built and published from `build`; `runtime` serves the built Storybook as a static site.
+- One Dockerfile with the `deps`, `dev`, `build` and `runtime` stages. Storybook and the tests run from `dev`; the package and its Storybook are built in `build` and published from that output, with semantic-release running in `dev` (which holds git); `runtime` serves the built Storybook as a static site.
 - Locally, Storybook runs in Compose at `ui.<product>.localhost:<port>`, with the port of the library's `ui` entry in [`rules/environments.json`](/rules/environments.json) (`w-ui` is 6006).
 - Each published version has its Storybook built from the same commit, attached to the release.
 
 ## 7. Adoption
 
-Gaps known on 2026-12-05:
+A library adopts the 2026-12-09 amendment in one PR into `main`:
 
-- `w-ui` and `mikairo-ui` are still main-only repositories (`main_only_repos` in `.github/repo-sync.config.yml`, protected through `rules/main-only.json`). Each one moves to the flow when it creates `dev` and `stg` and leaves that list, in one change.
-- The template publishes from `main` and `stg` already, but has no Dockerfile and its CI pins the workflows of `lumina-w/agents@v4`.
+- `.releaserc.json` with `"branches": ["main"]` and `publishConfig` pointing at `https://registry.npmjs.org/` with `access: public`; no `.npmrc` entry for `@lumina-w`.
+- `release.yml` calls `shared-release-design-system.yml` on `push` to `main`, granting `contents: write`, `issues: write`, `pull-requests: write` and `id-token: write` and passing `RELEASE_APP_PRIVATE_KEY` by name, instead of installing and publishing on the runner.
+- The package registers the repository and `release.yml` as its trusted publisher on npmjs.com.
+
+Known gap: the template has no Dockerfile yet, so a new library adds the four stages before its first release.

@@ -9,12 +9,35 @@
 
 ### Owner
 
-1. Transfer `lumina-w/wavival-coding-config` to the `wavival` account (Settings, General, Transfer ownership) before this PR merges: its release applies repo-sync and propagates to the new name, and both fail for that repo while it is still in the organization.
+1. Transfer `lumina-w/wavival-coding-config` to the `wavival` account (Settings, General, Transfer ownership). Done on 2026-12-09.
 2. On the `wavival` account (Settings, Applications, Installed GitHub Apps), add `wavival-coding-config` to the selected repositories of the `lumina-w-automerge`, `lumina-w-release` and `lumina-w-repo-sync` installations.
 3. After the release, repo-sync copies the shared secrets and variables into it: `AUTOMERGE_APP_PRIVATE_KEY`, `AUTOMERGE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY`, `RELEASE_APP_CLIENT_ID` (what `automerge.yml`, `update-behind-prs.yml` and `sync-instructions.yml` read), plus `STANDARDS_READ_APP_*`, `NPM_PACKAGES_TOKEN` and `AGENT_TRUSTED_BOTS`. Check the run summary.
 4. Set by hand on `wavival/wavival-coding-config`, since repo-sync never copies them: `CLAUDE_CODE_OAUTH_TOKEN` (`claude-code-review.yml` and the dev agent in `claude.yml`). `GITLEAKS_LICENSE` (`ci.yml`) is optional there: `shared-gitleaks.yml` declares it not required, and gitleaks only asks for a license in organization repos.
 5. In `wavival-coding-config`, `claude.yml` calls `lumina-w/agents` with `secrets: inherit`, which does not cross from a personal account to the organization: pass `CLAUDE_CODE_OAUTH_TOKEN` (and any other secret the dev agent needs) by name instead.
 6. Move or delete the `docs.luminaw.co/coding-config` page wherever `luminaw-docs` plans it, and point the repo's About website elsewhere by hand if wanted.
+
+## 3.0.0 (2026-12-09)
+
+- `shared-release-design-system.yml` runs semantic-release with a `lumina-w-release` App token. With the workflow token, 2.0.0 could not release: `main` of a main-only repo only admits the owner and the lumina-w Apps, so semantic-release's push check failed ("Cannot push to the Git repository", lumina-w/w-ui run 48335882484). The checkout no longer persists the workflow token.
+
+### Adoption
+
+- Callers of `shared-release-design-system.yml` pass `RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}` by name. The `lumina-w-release` App must be installed on the library repository, and the `RELEASE_APP_CLIENT_ID` organization variable and `RELEASE_APP_PRIVATE_KEY` organization secret must be available to it.
+
+## 2.1.0 (2026-12-09)
+
+- Registers `wavival/wavival-os` (Wavival OS, `os.wavival.dev`): a flow repo in the owner's personal account (`personal_repos`) and the full-stack `app` service of the `wavival` product on port 3001 in `rules/environments.json`.
+
+## 2.0.0 (2026-12-09)
+
+- UI libraries are main-only and public. `shared-release-design-system.yml` publishes to the public npm registry (`registry.npmjs.org`) with npm trusted publishing (OIDC, provenance), only from `main`: no `stg` pre-releases, no GitHub Packages, no `RELEASE_TOKEN` or npm token. It installs nothing on the runner: it builds the `build` stage of the caller's Dockerfile, copies the package and the Storybook (zipped for the release assets) out of it, and runs semantic-release inside the `dev` stage. The React Design System, Release and Versioning standards, the workflow docs and catalog, and the `templates/react-design-system` starter (`.releaserc.json` `"branches": ["main"]`, public `publishConfig`, no `.npmrc`) say the same.
+
+### Adoption
+
+- Callers of `shared-release-design-system.yml` trigger it on `push` to `main` only, grant `id-token: write` (besides `contents`, `issues` and `pull-requests: write`) and stop passing `RELEASE_TOKEN`.
+- Set `.releaserc.json` to `"branches": ["main"]` and `publishConfig` to `{"registry": "https://registry.npmjs.org/", "access": "public"}`; remove any `@lumina-w` line from `.npmrc`.
+- Register the repository and its `release.yml` as the package's trusted publisher on npmjs.com.
+- A library whose `release.yml` installs and publishes on the runner replaces it with a caller of this workflow.
 
 ## 1.15.8 (2026-12-09)
 
