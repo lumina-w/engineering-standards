@@ -330,8 +330,50 @@ The tag and the release use the workflow token; after the release on `main`,
 the `lumina-w-release` App opens `chore(release): vX.Y.Z` into `dev` with the
 changelog section and the version file, which `automerge-dev.yml` merges.
 Inputs: `dry-run` (`false`), `runner-label` (`''`), `changelog-file`
-(`'CHANGELOG.md'`, empty skips), `version-file` (`'package.json'`, empty
-skips). Outputs: `tag`, `release-pr`.
+(`'CHANGELOG.md'`, empty skips), `version-file` (`'package.json'`, a JSON
+file with a `version` field or a `pyproject.toml`; empty skips), `components`
+(`''`) and `product-manifest` (`''`). Outputs: `tag`, `release-pr`,
+`image-tags`.
+
+In a monorepo ([Monorepo Standard](engineering-standard/monorepo-standard.md))
+the caller passes `components`, a JSON array with one entry per component:
+
+```yaml
+    with:
+      product-manifest: docs/versions.json
+      components: >-
+        [{"name": "api", "paths": ["api/"], "version-file": "api/pyproject.toml",
+          "changelog": "api/CHANGELOG.md", "images": ["ghcr.io/lumina-w/okroot-api"]},
+         {"name": "web", "paths": ["web/"], "version-file": "web/package.json",
+          "changelog": "web/CHANGELOG.md", "images": ["ghcr.io/lumina-w/okroot-web"]},
+         {"name": "ui", "paths": ["ui/"], "version-file": "ui/package.json"},
+         {"name": "page", "paths": ["page/"], "version-file": "page/package.json"},
+         {"name": "docs", "paths": ["docs/"], "version-file": "docs/package.json"}]
+```
+
+Each component is computed on its own from the PRs that changed a file under
+its `paths`, with tags `<name>-vX.Y.Z-rc.N` and `<name>-vX.Y.Z`; `changelog`
+defaults to `<first path>/CHANGELOG.md`. A component gets a new pre-release
+on `stg` only when a PR touched it since its last one. `tag` lists every
+created tag separated by spaces, one release PR carries every changelog,
+version file and the manifest, and `image-tags` is the matrix for the image
+job:
+
+```yaml
+  images:
+    needs: release
+    if: needs.release.outputs.image-tags != '[]'
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.release.outputs.image-tags) }}
+    permissions:
+      contents: read
+      packages: write
+    uses: lumina-w/engineering-standards/.github/workflows/shared-release-image-tags.yml@vX.Y.Z
+    with:
+      tag: ${{ matrix.tag }}
+      images: ${{ matrix.images }}
+```
 
 The images get their version tags from
 [`shared-release-image-tags.yml`](#shared-release-image-tagsyml), the second
@@ -349,6 +391,9 @@ CD pushed as `<image>:<stg-tag-prefix>-<sha>`:
   `wait-minutes` for them;
 - for `vX.Y.Z`, the images of the commit of the last `vX.Y.Z-rc.N`, so
   production gets exactly the digest staging ran. Nothing is rebuilt.
+
+A monorepo tag carries its component (`api-v1.4.0-rc.1`); the caller passes
+only that component's images.
 
 `docker buildx imagetools create` adds the tag to the existing manifest. A
 version tag that already points at another digest is never moved: the run

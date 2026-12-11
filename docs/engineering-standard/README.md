@@ -29,6 +29,10 @@ approves exceptions. These standards define their subjects in detail:
 - [Security Testing Standard](security-testing-standard.md): SAST and DAST
   by repository type, the manual permission review before a release, and how
   findings are handled.
+- [Monorepo Standard](monorepo-standard.md) (pilot): one repository per
+  product with a folder per component, each versioned and released on its
+  own; how a product migrates into it. Its commands are in
+  [Monorepo Commands](monorepo-commands.md).
 - [Workflow catalog](workflow-catalog.md): the reusable workflows, with the
   status of each against these standards.
 

@@ -1,0 +1,30 @@
+# Fallback for any build that uses the repository root as its context. Each
+# component's Dockerfile has its own <folder>/Dockerfile.dockerignore, which
+# BuildKit uses instead of this file. This one matches web/Dockerfile.
+
+.git
+**/node_modules
+**/.turbo
+**/dist
+**/coverage
+**/storybook-static
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+.backups
+deploy
+
+**/.env
+**/.env.*
+!**/.env.example
+
+# Other components stay out of the context. Their package.json files stay in,
+# so `pnpm install --frozen-lockfile` sees the same workspace as the lockfile.
+api/**
+!api/package.json
+page/**
+!page/package.json
+docs/**
+!docs/package.json
