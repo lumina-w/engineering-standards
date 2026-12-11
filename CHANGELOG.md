@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.1.1 (2026-12-11)
 
 - Monorepo Standard: a product's internal documentation that changes with the code stays in its repository (`api/docs/` for the API notes and the roadmap, `deploy/` for the deploy runbook); only business and historical material goes to Lúmina OS. The migration of a product travels as one pull request per repository, with each step as a commit on that branch.
 
