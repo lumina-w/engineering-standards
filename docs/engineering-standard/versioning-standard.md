@@ -18,6 +18,7 @@ repository in this scope.
 
 <!-- toc -->
 - [Products: deployable repositories](#products-deployable-repositories)
+- [Products in a monorepo](#products-in-a-monorepo)
 - [APIs](#apis)
 - [Libraries](#libraries)
 - [Everything else that is versioned](#everything-else-that-is-versioned)
@@ -59,6 +60,30 @@ Backends, frontends, pages and documentation sites.
   - a frontend, page or documentation site serves `/version.json` with its
     version and commit, written at build time.
 
+## Products in a monorepo
+
+A product that lives in one repository, as the
+[Monorepo Standard](monorepo-standard.md) defines (pilot), versions each
+component instead of each repository. Everything above applies per component,
+with these differences:
+
+- The component is the folder (`api`, `web`, `ui`, `page`, `docs`, `blog`).
+  Its tags are `<component>-vX.Y.Z` and `<component>-vX.Y.Z-rc.N`, its
+  version file is the folder's manifest (`api/pyproject.toml`
+  `[project] version`, `<folder>/package.json`) and its changelog is
+  `<folder>/CHANGELOG.md`.
+- A change belongs to the components whose folders it touches; one release
+  run releases every component that changed.
+- The product manifest is `docs/versions.json` in the same repository, with
+  the product version and the version of each component. The release pull
+  request of each run updates it; there is no cross-repository pull request
+  and no `next` entry.
+- Images carry the component version (`api-v1.4.0-rc.1`, then `api-v1.4.0`
+  on the same digest); `/version.json` and the health endpoint report the
+  component version.
+- The UI library in `ui/` is a component, not a published library: see
+  [Libraries](#libraries).
+
 ## APIs
 
 - The major version is in the URL: `/api/v1`. A breaking change opens
@@ -96,6 +121,12 @@ UI libraries and any shared package.
 - Consumers pin the exact version in their lockfile; Renovate proposes
   upgrades.
 - Each published version has its Storybook built from the same commit.
+- In a monorepo, the product's UI library lives in `ui/` and is not
+  published: it follows the dev, stg and main flow and the component
+  versioning above (`ui-vX.Y.Z`), and its consumers in the same repository
+  declare `workspace:^X.Y.Z`, so a major release forces them to raise the
+  range on purpose. A consumer outside the repository installs the
+  `pnpm pack` tarball attached to the `ui-vX.Y.Z` release.
 
 ## Everything else that is versioned
 

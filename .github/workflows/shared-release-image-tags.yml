@@ -4,6 +4,9 @@
 # A flow repository calls it after shared-release-flow.yml, with the tag that
 # workflow created:
 #
+# In a monorepo the tag carries the component (`api-v1.4.0-rc.1`) and the
+# caller passes only that component's images.
+#
 # - `vX.Y.Z-rc.N` (a push to stg): the images built for that stg commit,
 #   `<image>:<stg-tag-prefix>-<sha>`, also get the tag `vX.Y.Z-rc.N`. The CD
 #   build of the same push may still be running, so it waits for them.
@@ -23,7 +26,7 @@ on:
   workflow_call:
     inputs:
       tag:
-        description: 'The tag shared-release-flow.yml created (its `tag` output), vX.Y.Z-rc.N or vX.Y.Z.'
+        description: 'One tag shared-release-flow.yml created: vX.Y.Z-rc.N or vX.Y.Z, or <component>-vX.Y.Z[-rc.N] in a monorepo (one call per component, with that component images).'
         type: string
         required: true
       images:
@@ -75,10 +78,11 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          if [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-rc\.[1-9][0-9]*$ ]]; then
+          version='([a-z][a-z0-9]*(-[a-z0-9]+)*-)?v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+          if [[ "$TAG" =~ ^${version}-rc\.[1-9][0-9]*$ ]]; then
             kind=prerelease
             rc="$TAG"
-          elif [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+          elif [[ "$TAG" =~ ^${version}$ ]]; then
             kind=release
             rc=$(git tag --list "$TAG-rc.*" | sort -t. -k4 -n | tail -n 1)
             if [ -z "$rc" ]; then
@@ -86,7 +90,7 @@ jobs:
               exit 1
             fi
           else
-            echo "::error::'$TAG' is not a release tag vX.Y.Z or vX.Y.Z-rc.N."
+            echo "::error::'$TAG' is not a release tag [<component>-]vX.Y.Z or [<component>-]vX.Y.Z-rc.N."
             exit 1
           fi
           sha=$(git rev-list -n 1 "$rc")
