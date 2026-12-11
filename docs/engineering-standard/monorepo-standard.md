@@ -70,8 +70,14 @@ standard, and the files to copy are in
   `CODEOWNERS` (one owner rule per folder), `package.json`,
   `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `turbo.json`, `.nvmrc`,
   `lefthook.yml` and the local `compose.yml`.
-- `docs/` is the public site only. Internal documentation of every product
-  lives in `internal/` of the Lúmina W monorepo.
+- `docs/` is the public site only. Internal documentation that changes with
+  the code stays in the product's repository, next to the code it
+  describes: the API contract notes and the repository roadmap in
+  `api/docs/`, the deploy runbook in `deploy/`. Agents and reviewers read it
+  in the same checkout, and it changes in the same pull request as the code.
+- Business and historical material (product decisions, audits, commercial
+  documentation) lives with Lúmina OS's internal documentation, never in a
+  product repository.
 - The API contract is `api/openapi.yaml`, owned by the backend; its
   `info.version` is the `api` version. The documentation site renders it when
   it is public and the web app generates its types from it. There is no copy.
@@ -184,7 +190,7 @@ standard, and the files to copy are in
   monorepo with the folder as Root Directory. The Ignored Build Step is
   `npx turbo-ignore`, so a commit that does not touch the folder or `ui/`
   does not build.
-- A project is relinked when the import PR of its folder reaches `main`. Its
+- A project is relinked when the migration pull request reaches `main`. Its
   settings (production branch, domains, environment variables) are recorded
   before and checked after.
 
@@ -210,21 +216,25 @@ standard, and the files to copy are in
 
 ### Sequence
 
-Every step is a normal pull request through `dev -> stg -> main`; nothing is
-pushed straight to a branch and nothing is force-pushed.
+The whole migration of a product travels as one pull request per
+repository, opened when that repository's work is done; each step below is a
+commit pushed to that branch. The pull requests then follow
+`dev -> stg -> main`; nothing is pushed straight to a protected branch and
+nothing is force-pushed.
 
-1. **Prepare the backend.** Internal documentation leaves `docs/`; the
+1. **Prepare the backend.** Internal documentation leaves `docs/` (to
+   `api/docs/`, `deploy/` or Lúmina OS, as described above); the
    toolchain is aligned (Node, pnpm, `uv`, a `[project] version` in
    `pyproject.toml`).
-2. **Restructure the backend** in one pull request: `git mv` of the Django
-   project to `api/` first, then of the deploy files to `deploy/`, with the
-   new CI, CD and deploy paths. Rulesets do not travel in a pull request: the
-   owner switches the required check to `gate` right before the merge. When
-   it reaches each environment: pull on the VPS where there is a checkout,
+2. **Restructure the backend:** `git mv` of the Django project to `api/`
+   first, then of the deploy files to `deploy/`, with the new CI, CD and
+   deploy paths in the same commits. Rulesets do not travel in a pull
+   request: the owner switches the required check to `gate` right before the
+   migration pull request merges. When it reaches each environment: pull on the VPS where there is a checkout,
    reinstall the cron with `deploy/install-cron.sh`, run
    `deploy/deploy.sh --dry-run`, and check the next nightly backup.
-3. **Rename the repository** once step 2 is stable on `main`, after updating
-   OIDC trust. Then every reference is updated once, in one pull request per
+3. **Rename the repository** once the migration is stable on `main`, after
+   updating OIDC trust. Then every reference is updated once, in one pull request per
    repository, covering both the moved documentation and the new name.
 4. **Workspace root:** `package.json`, `pnpm-workspace.yaml`, `turbo.json`,
    `lefthook.yml`, `compose.yml` and the commands.
@@ -232,8 +242,8 @@ pushed straight to a branch and nothing is force-pushed.
    switch. The old frontend keeps deploying until the unified CD reaches
    `main`.
 6. **Create or import `ui/`.**
-7. **Import `page`, `docs` and `blog`**, one at a time, relinking Vercel when
-   each reaches `main`.
+7. **Import `page`, `docs` and `blog`**, one at a time; Vercel is relinked
+   when the migration pull request reaches `main`.
 8. **Retire** the imported repositories.
 
 Each product has a date, an owner and a definition of done: production
@@ -246,17 +256,18 @@ window closed and the imported repositories deleted.
   last month of its `main`: the first commit after the cutoff becomes a root
   with `git replace --graft`, `git filter-repo --to-subdirectory-filter
   <folder>` makes it permanent, and the result is merged into a branch from
-  `dev` with `--allow-unrelated-histories` in an import pull request.
+  `dev` with `--allow-unrelated-histories` on the migration branch.
 - Tags older than the cutoff are dropped. A baseline tag
   `<component>-vX.Y.Z` with the version in production goes on the imported
   root, so the release workflow computes the next version from it. The notes
   of the dropped releases are copied as text into `<folder>/CHANGELOG.md`.
 - `git filter-repo --analyze` runs first, to catch large binaries.
-- The import pull request regenerates `.gitleaksignore`: its fingerprints
+- Each import regenerates `.gitleaksignore`: its fingerprints
   hold commit hashes and paths, and both change.
 - Links to the old repository (edit links, footers, `repository` fields) are
-  replaced in the same pull request.
-- Only the repository being imported is frozen.
+  replaced in the same commits.
+- A repository is frozen from its import until the migration pull request
+  reaches `main`; the others keep working.
 
 ### Retiring the imported repositories
 
@@ -273,7 +284,8 @@ window closed and the imported repositories deleted.
 
 ### Rollback
 
-- A step that fails is reverted in `dev` and promoted.
+- A failed migration is reverted as a whole: the revert of its merge commit
+  in `dev` is promoted like any change.
 - During the window the imported repositories can deploy again: they are
   unarchived, their images and names are still in GHCR, Vercel is linked back
   and the runner returns. Changes made in the monorepo meanwhile are carried
@@ -285,7 +297,7 @@ window closed and the imported repositories deleted.
 | Area | What can happen | What the standard does |
 |---|---|---|
 | History | `git blame` and `bisect` reach further in `api/` than in imported folders; CodeQL and Dependabot alerts reopen on moved paths; links to old pull requests die with the repositories | Encrypted bundle in R2; one triage of the reopened alerts; old notes in the changelogs |
-| History | `.gitleaksignore` fingerprints stop matching | Regenerated in each import pull request |
+| History | `.gitleaksignore` fingerprints stop matching | Regenerated with each import |
 | Promotion | One promotion moves every component, so a broken component holds back a fix in another | Fast path, feature flags, revert in `dev` |
 | Deploy | `api` and `web` ship together but roll back separately | Expand and contract migrations |
 | GitHub | The rename breaks references by name; the OIDC `sub` claim changes; old required checks block pull requests; Apps lose access | Inventory before migrating; `gate` as the only required check |
@@ -298,4 +310,4 @@ window closed and the imported repositories deleted.
 | Releases | Release pull requests racing on `docs/versions.json`; `v*` and `api-v*` tags side by side | One release pull request per run; explicit tag prefixes |
 | Ownership | Everything in one place | `component:<name>` labels, `CODEOWNERS` per folder, issue templates with a component field |
 | Local and agents | Orphan clones and worktrees; hooks and the Dev and QA agents assume one repository per component | One clone per product; agents read `docs_path`; hooks and Lúmina OS updated |
-| Process | Freezing several repositories holds back delivery | Only the repository being imported is frozen |
+| Process | Freezing several repositories holds back delivery | Imports are the last commits of the branch, so each repository is frozen only from its import to the merge |
