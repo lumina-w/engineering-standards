@@ -23,7 +23,7 @@
     "db:makemigrations": "uv run python manage.py makemigrations",
     "db:check": "uv run python manage.py makemigrations --check --dry-run",
     "db:seed": "uv run python manage.py seed",
-    "db:reset": "node ../scripts/guard-local.mjs \"empty the local database and seed it again\" && uv run python manage.py flush --no-input && uv run python manage.py migrate && uv run python manage.py seed",
+    "db:reset": "node \"$(git rev-parse --show-toplevel)/scripts/guard-local.mjs\" \"empty the local database and seed it again\" && uv run python manage.py flush --no-input && uv run python manage.py migrate && uv run python manage.py seed",
     "manage": "uv run python manage.py",
     "shell": "uv run python manage.py shell",
     "openapi": "uv run python manage.py spectacular --validate --fail-on-warn --file openapi.yaml",
