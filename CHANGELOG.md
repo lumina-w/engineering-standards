@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Monorepo Standard: a product's internal documentation that changes with the code stays in its repository (`api/docs/` for the API notes and the roadmap, `deploy/` for the deploy runbook); only business and historical material goes to Lúmina OS. The migration of a product travels as one pull request per repository, with each step as a commit on that branch.
+
 ## 3.1.0 (2026-12-11)
 
 - Monorepo Standard (pilot) and Monorepo Commands: one repository per product with a folder per component (`api`, `web`, `ui`, `page`, `docs`), each versioned and released on its own, the UI library consumed with `workspace:^` instead of npm, one CI with a `gate` check, one CD, and the migration procedure. okroot migrates first; the standard becomes final after the owner reviews it. The Versioning and release standards gain their monorepo sections, and `templates/monorepo/` the files to copy.
