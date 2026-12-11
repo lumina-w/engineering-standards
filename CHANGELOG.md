@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.0 (2026-12-11)
+
+- Monorepo Standard (pilot) and Monorepo Commands: one repository per product with a folder per component (`api`, `web`, `ui`, `page`, `docs`), each versioned and released on its own, the UI library consumed with `workspace:^` instead of npm, one CI with a `gate` check, one CD, and the migration procedure. okroot migrates first; the standard becomes final after the owner reviews it. The Versioning and release standards gain their monorepo sections, and `templates/monorepo/` the files to copy.
+- `shared-release-flow.yml` takes a `components` input: each component gets `<name>-vX.Y.Z-rc.N` and `<name>-vX.Y.Z` tags from the PRs that touched its paths, a pre-release on `stg` only when it changed, and one `chore(release)` PR with every changelog section, version file and the `product-manifest` (`docs/versions.json`). Version files can be a `pyproject.toml`. A new `image-tags` output feeds `shared-release-image-tags.yml`, which now accepts component tags. Without `components` the workflow behaves as before.
+
 ## 3.0.5 (2026-12-09)
 
 - `shared-release-image-tags.yml` takes the job timeout from a new `timeout-minutes` input (default 40) instead of `${{ inputs.wait-minutes + 10 }}`. Actions expressions have no `+` operator, so GitHub rejected the file: every push to `main` since 2026-12-07 left a failed run with no jobs (e.g. run 48423626100), and no caller could have run it. A caller that raises `wait-minutes` above 30 raises `timeout-minutes` with it.

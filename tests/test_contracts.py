@@ -1674,6 +1674,177 @@ print(json.dumps(json.load(open('{repo.parent / 'prs.json'}'))[number]))
         self.assertNotIn('${{ github.event', text)
 
 
+class FlowReleaseMonorepoTests(unittest.TestCase):
+    """shared-release-flow.yml with `components`: one version per component."""
+
+    workflow = ROOT / '.github/workflows/shared-release-flow.yml'
+    components = json.dumps([
+        {'name': 'api', 'paths': ['api/'], 'version-file': 'api/pyproject.toml', 'changelog': 'api/CHANGELOG.md'},
+        {'name': 'web', 'paths': ['web/'], 'version-file': 'web/package.json', 'changelog': 'web/CHANGELOG.md'},
+        {'name': 'ui', 'paths': ['ui/'], 'version-file': 'ui/package.json'},
+    ])
+
+    def step_code(self, step_id):
+        doc = yaml.safe_load(self.workflow.read_text())
+        return next(s for s in doc['jobs']['release']['steps'] if s.get('id') == step_id)['run']
+
+    def functions(self, step_id='compute'):
+        code = {'__name__': 'release_flow'}
+        exec(self.step_code(step_id), code)
+        return code
+
+    def git(self, repo, *args):
+        env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@t')
+        return subprocess.run(['git', *args], cwd=repo, check=True, capture_output=True, text=True, env=env).stdout.strip()
+
+    def run_compute(self, repo, branch, prs, files, manifest=''):
+        bin_dir = repo.parent / 'bin'
+        bin_dir.mkdir(exist_ok=True)
+        (repo.parent / 'prs.json').write_text(json.dumps(prs))
+        (repo.parent / 'files.json').write_text(json.dumps(files))
+        gh = bin_dir / 'gh'
+        gh.write_text(f"""#!/usr/bin/env python3
+import json, sys
+path = next(a for a in sys.argv[1:] if a.startswith('repos/'))
+parts = path.split('/')
+if parts[-1] == 'files':
+    print('\\n'.join(json.load(open('{repo.parent / 'files.json'}'))[parts[-2]]))
+else:
+    print(json.dumps(json.load(open('{repo.parent / 'prs.json'}'))[parts[-1]]))
+""")
+        gh.chmod(0o755)
+        out, summary = repo.parent / 'out', repo.parent / 'summary'
+        out.write_text('')
+        sha = self.git(repo, 'rev-parse', 'HEAD')
+        env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}', GH_REPO='lumina-w/x', RELEASE_SHA=sha,
+                   BRANCH=branch, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summary), RUNNER_TEMP=str(repo.parent),
+                   COMPONENTS=self.components, PRODUCT_MANIFEST=manifest)
+        run = subprocess.run([sys.executable, '-c', self.step_code('compute')], cwd=repo, env=env, capture_output=True, text=True)
+        values = dict(line.split('=', 1) for line in out.read_text().splitlines() if '=' in line)
+        releases = json.loads(Path(values['releases']).read_text()) if values.get('releases') else []
+        return run, values, releases
+
+    def new_repo(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        repo = tmp / 'repo'
+        repo.mkdir()
+        self.git(repo, 'init', '-q', '-b', 'main')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'chore(config): init')
+        return repo
+
+    def test_touches_and_component_parsing(self):
+        f = self.functions()
+        self.assertTrue(f['touches'](['api/apps/x.py'], ['api/']))
+        self.assertTrue(f['touches'](['api/apps/x.py'], ['api']))
+        self.assertFalse(f['touches'](['apiary/x.py', 'web/a.ts'], ['api/']))
+        self.assertTrue(f['touches'](['pnpm-lock.yaml'], ['web/', 'pnpm-lock.yaml']))
+        self.assertTrue(f['touches'](['anything'], []))
+        parsed = f['parse_components'](self.components, 'CHANGELOG.md', 'package.json')
+        self.assertEqual([c['prefix'] for c in parsed], ['api-v', 'web-v', 'ui-v'])
+        self.assertEqual(parsed[2]['changelog'], 'ui/CHANGELOG.md')
+        self.assertEqual(f['parse_components']('', 'CHANGELOG.md', 'package.json')[0]['prefix'], 'v')
+        for bad in ('[]', '[{"name": "Api", "paths": ["api/"]}]', '[{"name": "api"}]',
+                    '[{"name": "api", "paths": ["a/"]}, {"name": "api", "paths": ["b/"]}]'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                f['parse_components'](bad, 'CHANGELOG.md', 'package.json')
+        self.assertEqual(f['highest'](['v9.0.0', 'api-v1.2.0', 'api-v1.10.0', 'web-v3.0.0'], 'api-v'), (1, 10, 0))
+        self.assertEqual(f['next_rc'](['api-v1.3.0-rc.1', 'web-v1.3.0-rc.4'], (1, 3, 0), 'api-v'), 2)
+
+    def test_each_component_releases_from_its_own_paths(self):
+        repo = self.new_repo()
+        self.git(repo, 'tag', 'v4.0.0')
+        self.git(repo, 'tag', 'api-v1.2.0')
+        self.git(repo, 'tag', 'web-v1.0.0')
+        self.git(repo, 'switch', '-q', '-c', 'dev')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #10 from lumina-w/feature/a')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #11 from lumina-w/fix/b')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #12 from lumina-w/docs/c')
+        prs = {
+            '10': {'title': 'feat(api): add a', 'body': '', 'base': {'ref': 'dev'}, 'merged_at': 'x'},
+            '11': {'title': 'fix(ui): b', 'body': '', 'base': {'ref': 'dev'}, 'merged_at': 'x'},
+            '12': {'title': 'docs(docs): c', 'body': '', 'base': {'ref': 'dev'}, 'merged_at': 'x'},
+            '13': {'title': 'chore(deploy): promote', 'body': '', 'base': {'ref': 'main'}, 'merged_at': 'x'},
+        }
+        files = {'10': ['api/apps/a.py'], '11': ['ui/src/b.tsx', 'web/src/c.tsx'], '12': ['README.md']}
+        self.git(repo, 'switch', '-q', '-c', 'stg')
+        run, out, releases = self.run_compute(repo, 'stg', prs, files)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        tags = {r['component']: r['tag'] for r in releases}
+        self.assertEqual(tags, {'api': 'api-v1.3.0-rc.1', 'web': 'web-v1.0.1-rc.1', 'ui': 'ui-v1.0.0-rc.1'})
+        self.assertEqual(out['version'], 'api-v1.3.0-rc.1 web-v1.0.1-rc.1 ui-v1.0.0-rc.1')
+        for tag in tags.values():
+            self.git(repo, 'tag', tag)
+
+        # A later promotion that only touches api gives no new pre-release to web or ui.
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #14 from lumina-w/fix/d')
+        prs['14'] = {'title': 'fix(api): d', 'body': '', 'base': {'ref': 'dev'}, 'merged_at': 'x'}
+        files['14'] = ['api/apps/d.py']
+        run, out, releases = self.run_compute(repo, 'stg', prs, files)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertEqual([r['tag'] for r in releases], ['api-v1.3.0-rc.2'])
+        self.git(repo, 'tag', 'api-v1.3.0-rc.2')
+
+        self.git(repo, 'switch', '-q', 'main')
+        self.git(repo, 'merge', '-q', '--no-ff', 'stg', '-m', 'Merge pull request #13 from lumina-w/stg')
+        run, out, releases = self.run_compute(repo, 'main', prs, files)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertEqual({r['component']: r['tag'] for r in releases},
+                         {'api': 'api-v1.3.0', 'web': 'web-v1.0.1', 'ui': 'ui-v1.0.0'})
+        self.assertTrue(all(not r['prerelease'] for r in releases))
+        api = next(r for r in releases if r['component'] == 'api')
+        self.assertIn('- feat(api): add a (#10)', api['notes'])
+        self.assertNotIn('fix(ui)', api['notes'])
+
+    def test_manifest_is_no_component_change(self):
+        repo = self.new_repo()
+        self.git(repo, 'tag', 'docs-v1.0.0')
+        self.git(repo, 'switch', '-q', '-c', 'stg')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #1 from lumina-w/fix/a')
+        self.git(repo, 'tag', 'docs-v1.0.1-rc.1')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #2 from lumina-w/chore/release-x')
+        prs = {'1': {'title': 'fix(docs): a', 'body': '', 'base': {'ref': 'dev'}, 'merged_at': 'x'},
+               '2': {'title': 'chore(release): api-v1.0.0', 'body': '', 'base': {'ref': 'dev'}, 'merged_at': 'x'}}
+        files = {'1': ['docs/src/a.md'], '2': ['docs/versions.json', 'api/CHANGELOG.md']}
+        self.components = json.dumps([{'name': 'docs', 'paths': ['docs/']}])
+        run, out, releases = self.run_compute(repo, 'stg', prs, files, manifest='docs/versions.json')
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertEqual(releases, [])
+        run, out, releases = self.run_compute(repo, 'stg', prs, files)
+        self.assertEqual([r['tag'] for r in releases], ['docs-v1.0.1-rc.2'])
+
+    def test_files_step_writes_changelogs_versions_and_manifest(self):
+        f = self.functions('files')
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        pyproject = tmp / 'pyproject.toml'
+        pyproject.write_text('[project]\nname = "okroot"\nversion = "0.3.0"\n\n[tool.ruff]\nversion = "keep"\n')
+        f['write_version'](str(pyproject), '1.0.0')
+        self.assertIn('[project]\nname = "okroot"\nversion = "1.0.0"\n', pyproject.read_text())
+        self.assertIn('[tool.ruff]\nversion = "keep"', pyproject.read_text())
+        bare = tmp / 'bare.toml'
+        bare.write_text('[project]\nname = "x"\n')
+        self.assertEqual(f['set_pyproject_version'](bare.read_text(), '1.2.3'), '[project]\nversion = "1.2.3"\nname = "x"\n')
+        manifest = tmp / 'docs' / 'versions.json'
+        f['update_manifest'](str(manifest), [{'component': 'api', 'version': '1.0.0', 'level': 'patch'},
+                                             {'component': 'web', 'version': '1.0.0', 'level': 'minor'}])
+        data = json.loads(manifest.read_text())
+        self.assertEqual(data, {'components': {'api': '1.0.0', 'web': '1.0.0'}, 'version': '1.0.0'})
+        f['update_manifest'](str(manifest), [{'component': 'ui', 'version': '1.1.0', 'level': 'minor'}])
+        data = json.loads(manifest.read_text())
+        self.assertEqual((data['version'], data['components']['ui'], data['components']['api']), ('1.1.0', '1.1.0', '1.0.0'))
+        changelog = tmp / 'api' / 'CHANGELOG.md'
+        f['write_changelog'](str(changelog), '1.0.0', '### Added\n\n- feat(api): a (#1)', '2026-12-11')
+        self.assertEqual(changelog.read_text(), '# Changelog\n\n## 1.0.0 (2026-12-11)\n\n### Added\n\n- feat(api): a (#1)\n')
+
+    def test_inputs_and_one_release_pr(self):
+        doc = yaml.safe_load(self.workflow.read_text())
+        inputs = doc[True]['workflow_call']['inputs']
+        self.assertEqual((inputs['components']['default'], inputs['product-manifest']['default']), ('', ''))
+        self.assertEqual(doc['concurrency']['group'], 'release-flow-${{ github.repository }}')
+        self.assertEqual(self.workflow.read_text().count('gh pr create'), 1)
+
+
 class WorkflowExpressionTests(unittest.TestCase):
     """Actions expressions have no arithmetic: GitHub rejects the whole file."""
 
@@ -1756,6 +1927,17 @@ elif args[:3] == ['buildx', 'imagetools', 'create']:
         run, _ = self.run_step('Find the staging commit', {'TAG': 'v2.0.0'})
         self.assertNotEqual(run.returncode, 0)
         run, _ = self.run_step('Find the staging commit', {'TAG': 'main'})
+        self.assertNotEqual(run.returncode, 0)
+
+    def test_component_tags_of_a_monorepo(self):
+        self.git(self.repo, 'tag', 'api-v1.3.0-rc.1', self.sha2)
+        self.git(self.repo, 'tag', 'api-v1.3.0')
+        run, out = self.run_step('Find the staging commit', {'TAG': 'api-v1.3.0'})
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((out['kind'], out['sha']), ('release', self.sha2))
+        run, out = self.run_step('Find the staging commit', {'TAG': 'api-v1.3.0-rc.1'})
+        self.assertEqual((out['kind'], out['sha']), ('prerelease', self.sha2))
+        run, _ = self.run_step('Find the staging commit', {'TAG': 'Api-v1.3.0'})
         self.assertNotEqual(run.returncode, 0)
 
     def tag(self, registry, kind='release', tag='v1.3.0', images=''):

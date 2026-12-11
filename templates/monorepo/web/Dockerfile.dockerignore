@@ -1,0 +1,27 @@
+# BuildKit reads this file instead of the root .dockerignore for
+# `docker build --file web/Dockerfile .`. The context is the repository root,
+# because web builds against the workspace's ui package and the root lockfile.
+
+.git
+**/node_modules
+**/.turbo
+**/dist
+**/coverage
+**/storybook-static
+**/.venv
+**/__pycache__
+.backups
+deploy
+
+**/.env
+**/.env.*
+!**/.env.example
+
+# Other components stay out of the context. Their package.json files stay in,
+# so `pnpm install --frozen-lockfile` sees the same workspace as the lockfile.
+api/**
+!api/package.json
+page/**
+!page/package.json
+docs/**
+!docs/package.json

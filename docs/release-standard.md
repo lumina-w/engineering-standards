@@ -20,6 +20,7 @@ a workflow by hand.
   - [Main-only repositories](#main-only-repositories)
   - [Hotfix](#hotfix)
   - [Rollback](#rollback)
+  - [Monorepo](#monorepo)
 - [Changelog](#changelog)
 - [Version file](#version-file)
 - [What the workflow enforces](#what-the-workflow-enforces)
@@ -168,6 +169,29 @@ schema migration relies on the expand and contract split of the
 [Versioning Standard](engineering-standard/versioning-standard.md): the previous
 image must still run on the current schema.
 
+### Monorepo
+
+A product monorepo ([Monorepo Standard](engineering-standard/monorepo-standard.md),
+pilot) releases each component on its own with the same rules, through the
+`components` input of `shared-release-flow.yml`:
+
+- Each component has a name (its folder), the paths that belong to it, its
+  version file and its changelog. Its tags are `<name>-vX.Y.Z-rc.N` on `stg`
+  and `<name>-vX.Y.Z` on `main`.
+- The version of a component is computed from the PRs merged into `dev`
+  that changed a file under its paths, since its latest stable tag. A PR
+  that touches two folders versions both.
+- On `stg` a component gets a new pre-release only when a PR that touches it
+  arrived since its last pre-release, so its tag always points at a commit
+  whose images CD built.
+- On `main` every component with a pending pre-release is released, and one
+  `chore(release)` PR into `dev` carries every changelog section, version
+  file and `docs/versions.json`. The workflow's concurrency group keeps
+  release runs, and so release PRs, in sequence.
+- A repository that already had `v*` tags keeps them; the first component
+  release starts from a baseline tag (`api-vX.Y.Z`) created on the commit of
+  the last `v*` release.
+
 ## Changelog
 
 - Each repo keeps one changelog in
@@ -183,8 +207,8 @@ image must still run on the current schema.
 
 - If the repo has a version file, the release PR sets it to the released
   version. The default is `package.json` (the `version` field); the workflow
-  input `version-file` can name another JSON file with a `version` field, or be
-  empty to skip it.
+  input `version-file` can name another JSON file with a `version` field, a
+  `pyproject.toml` (its `[project] version`), or be empty to skip it.
 - The git tag is the source of truth. A build reads its version from the tag
   of the commit it builds (`git describe --tags`), not from the version file.
 
