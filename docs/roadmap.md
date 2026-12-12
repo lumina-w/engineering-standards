@@ -48,7 +48,7 @@ then repo-sync lists the URLs in the drift issue.
 The other sites repo-sync reports as missing are tracked by the repository
 that serves them:
 
-- `docs.okroot.co`: `okroot-docs`.
+- `docs.okroot.co`: `docs/` of the `okroot` monorepo.
 - `docs.mikairo.co`: `mikairo-docs`.
 - `ui.luminaw.co`: `w-ui`.
 - `ui.mikairo.co`: `mikairo-ui`.

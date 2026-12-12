@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.2 (2026-12-12)
+
+- okroot is one monorepo: repo-sync manages `okroot` instead of `okroot-back`, `okroot-front`, `okroot-page` and `okroot-docs` (the last three are archived, and a sync against them would fail). `rules/repo-metadata.json` gains the `monorepo` kind. For a repository of that kind repo-sync requires `gate` wherever `rules/flow.json` says `ci / gate`, as the Monorepo Standard asks, so a sync no longer puts back the `ci / gate` check the monorepo never reports.
+- `rules/environments.json`: every okroot service names the `okroot` repository and its folder in the new `path` field; the `ui` Storybook port is active.
+
 ## 3.1.1 (2026-12-11)
 
 - Monorepo Standard: a product's internal documentation that changes with the code stays in its repository (`api/docs/` for the API notes and the roadmap, `deploy/` for the deploy runbook); only business and historical material goes to Lúmina OS. The migration of a product travels as one pull request per repository, with each step as a commit on that branch.

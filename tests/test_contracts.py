@@ -88,8 +88,14 @@ class StandardsTests(unittest.TestCase):
                 self.assertRegex(repo, r'^[^/]+(/[^/]+)?$')
         self.assertIn('wavival/wavival-coding-config', main_only)
         self.assertNotIn('wavival-coding-config', main_only)
+        monorepos = {
+            repo for repo, entry in json.loads((ROOT / 'rules/repo-metadata.json').read_text())['repos'].items()
+            if entry['kind'] == 'monorepo'
+        }
         for repo in flow_repos:
             with self.subTest(repo=repo):
+                if repo in monorepos:
+                    continue
                 self.assertRegex(repo, r'-(back|front|page|docs)$|^blog-w$|^luminaw-os-(back|front)$')
 
     def _managed_repos(self):
@@ -308,8 +314,10 @@ class StandardsTests(unittest.TestCase):
                     self.assertIn(service['status'], {'active', 'reserved'})
                     if service['status'] == 'active':
                         self.assertTrue(service['repo'], service)
-                        self.assertNotIn(service['repo'], seen_repos)
-                        seen_repos.add(service['repo'])
+                        # A monorepo lists one service per component folder.
+                        place = (service['repo'], service.get('path'))
+                        self.assertNotIn(place, seen_repos)
+                        seen_repos.add(place)
                     for port in [service['port'], *service.get('extra_ports', [])]:
                         self.assertTrue(port_range[0] <= port <= port_range[1], (key, service))
                         self.assertNotIn(port, seen_ports, (key, service, seen_ports.get(port)))
@@ -923,7 +931,7 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('mikairo-back', repos)
         self.assertIn('w-ui', repos)
         self.assertNotIn('dev', repos)
-        self.assertEqual(repo_list(config, 'w-ui, okroot-back'), ['okroot-back', 'w-ui'])
+        self.assertEqual(repo_list(config, 'w-ui, okroot'), ['okroot', 'w-ui'])
 
     def test_personal_repos_are_owner_name_with_one_owner(self):
         lists, current = {}, None
