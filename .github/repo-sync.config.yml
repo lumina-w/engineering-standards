@@ -6,10 +6,7 @@ repos:
   - terracore-front
   - terracore-page
   - terracore-docs
-  - okroot-back
-  - okroot-front
-  - okroot-page
-  - okroot-docs
+  - okroot
   - blog-w
   - luminaw-page
   - luminaw-docs

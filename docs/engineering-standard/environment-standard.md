@@ -136,6 +136,8 @@ Examples: `api.mikairo.localhost:8000`, `app.os.localhost:5173`,
   base URLs use the registry hostname.
 - A reserved entry (`"status": "reserved"`) holds the port for a repository
   that does not exist yet. It has no server until the repository is created.
+- In a monorepo every service names the same `repo` and its component folder
+  in `path` (`api`, `web`, `ui`, `page`, `docs`).
 
 ## Hosted domains (stg and prod)
 

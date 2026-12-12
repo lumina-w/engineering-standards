@@ -47,6 +47,10 @@
     "tooling": {
       "type": "tooling",
       "category": null
+    },
+    "monorepo": {
+      "type": "monorepo",
+      "category": "product"
     }
   },
   "stack_topics": [
@@ -251,60 +255,24 @@
         "agtech"
       ]
     },
-    "okroot-back": {
+    "okroot": {
       "product": "okroot",
-      "kind": "backend",
-      "component": "Backend",
-      "summary": "Django API that scans food labels for celiac, diabetic and lactose-intolerant users.",
-      "website": "https://app.okroot.co/api",
+      "kind": "monorepo",
+      "component": "Monorepo",
+      "summary": "API, PWA, design system, landing page and docs of the OKroot nutrition app.",
+      "website": "https://app.okroot.co",
       "stack": [
         "django",
         "django-rest-framework",
         "python",
-        "postgresql"
-      ],
-      "topics": [
-        "nutrition"
-      ]
-    },
-    "okroot-front": {
-      "product": "okroot",
-      "kind": "frontend",
-      "component": "Frontend",
-      "summary": "React PWA for personalized nutrition and food label scanning.",
-      "website": "https://app.okroot.co",
-      "stack": [
+        "postgresql",
         "react",
         "typescript",
         "vite",
-        "tailwindcss"
-      ],
-      "topics": [
-        "nutrition"
-      ]
-    },
-    "okroot-page": {
-      "product": "okroot",
-      "kind": "landing",
-      "component": "Landing Page",
-      "summary": "marketing site of the OKroot personalized nutrition app.",
-      "website": "https://okroot.co",
-      "stack": [
+        "tailwindcss",
         "astro",
-        "typescript",
-        "tailwindcss"
+        "storybook"
       ],
-      "topics": [
-        "nutrition"
-      ]
-    },
-    "okroot-docs": {
-      "product": "okroot",
-      "kind": "docs",
-      "component": "Docs",
-      "summary": "public user guides and product help for OKroot.",
-      "website": "https://docs.okroot.co",
-      "stack": [],
       "topics": [
         "nutrition"
       ]

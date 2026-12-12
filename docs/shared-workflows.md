@@ -565,7 +565,7 @@ across the organization instead of being called by a single caller. It reads
 (dispatch it from a release tag: `gh workflow run repo-sync.yml --ref
 vX.Y.Z`), and, for
 every repo listed in `.github/repo-sync.config.yml` (the product, docs and OS
-repos: `terracore-{back,front,page,docs}`, `okroot-{back,front,page,docs}`,
+repos: `terracore-{back,front,page,docs}`, `okroot` (monorepo),
 `mikairo-{back,front,page,docs}`, `luminaw-{page,docs,os-back,os-front}` and
 `blog-w`),
 applies its branch protection (required checks, the up-to-date requirement,
