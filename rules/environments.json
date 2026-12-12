@@ -100,11 +100,11 @@
       "runner_slug": "okroot",
       "database_ports": [55420, 55429],
       "services": [
-        { "role": "api", "repo": "okroot-back", "port": 8002, "status": "active", "stg": "https://stg.okroot.co/api/v1", "prod": "https://app.okroot.co/api/v1" },
-        { "role": "app", "repo": "okroot-front", "port": 5175, "status": "active", "stg": "https://stg.okroot.co", "prod": "https://app.okroot.co" },
-        { "role": "page", "repo": "okroot-page", "port": 4322, "status": "active", "prod": "https://okroot.co" },
-        { "role": "docs", "repo": "okroot-docs", "port": 4403, "status": "active", "prod": null },
-        { "role": "ui", "repo": null, "port": 6016, "extra_ports": [6017, 6018], "status": "reserved" }
+        { "role": "api", "repo": "okroot", "path": "api", "port": 8002, "status": "active", "stg": "https://stg.okroot.co/api/v1", "prod": "https://app.okroot.co/api/v1" },
+        { "role": "app", "repo": "okroot", "path": "web", "port": 5175, "status": "active", "stg": "https://stg.okroot.co", "prod": "https://app.okroot.co" },
+        { "role": "page", "repo": "okroot", "path": "page", "port": 4322, "status": "active", "prod": "https://okroot.co" },
+        { "role": "docs", "repo": "okroot", "path": "docs", "port": 4403, "status": "active", "prod": null },
+        { "role": "ui", "repo": "okroot", "path": "ui", "port": 6016, "extra_ports": [6017, 6018], "status": "active" }
       ],
       "infrastructure": [
         { "role": "db", "service": "postgres", "port": 55420, "status": "active" },

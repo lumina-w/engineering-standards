@@ -337,6 +337,9 @@ jobs:
               "commitlint / Conventional Commits": (("shared-commitlint.yml",),),
               "gitleaks / Secret scan (gitleaks)": (("shared-gitleaks.yml",),),
               "ci / gate": (("shared-ci-django.yml",), ("shared-ci-vite-react.yml",), ("shared-ci-astro.yml",), ("./.github/workflows/kairo-frontend-ci.yml",), ("./.github/workflows/product-ci.yml",)),
+              # A monorepo's ci.yml defines its own top-level `gate` job
+              # (Monorepo Standard), so the check is `gate`, not `ci / gate`.
+              "gate": (("\n  gate:\n    name: gate\n    if: always()",),),
               "audit / pip-audit": (("shared-security-audit-python.yml",),),
               "audit / bandit": (("shared-security-audit-python.yml",),),
               # AND, not just filename: the job name is
@@ -661,8 +664,15 @@ jobs:
                   }
                   branch_plan = [(main_only["branch"], main_only, main_only["required_checks"], [])]
               else:
+                  # A monorepo reports its CI as one top-level `gate` job,
+                  # so it requires `gate` wherever flow.json says `ci / gate`.
+                  is_monorepo = ((metadata.get("repos") or {}).get(repo) or {}).get("kind") == "monorepo"
+
+                  def for_repo(checks):
+                      return ["gate" if is_monorepo and c == "ci / gate" else c for c in checks]
+
                   branch_plan = [
-                      (b, branches_cfg[b], required_checks_by_branch[b], flow.get("required_baseline_checks", {}).get(b, []))
+                      (b, branches_cfg[b], for_repo(required_checks_by_branch[b]), for_repo(flow.get("required_baseline_checks", {}).get(b, [])))
                       for b in chain
                   ]
                   repo_patch = {
