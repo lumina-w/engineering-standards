@@ -171,8 +171,10 @@ drifts from the code.
    each token is for, when to use it, the scale, the contrast pairs, with the
    swatches rendered from the token source, never copied by hand.
 2. **Every component has a Docs page** from
-   `templates/react-design-system/docs/component-docs.mdx`, with these
-   sections in this order:
+   `templates/react-design-system/docs/component-docs.mdx`, copied next to
+   the component as `<component>.mdx` with its name, import and placeholders
+   replaced. It keeps these sections in this order; a States row that does
+   not apply is deleted, a section never is:
 
    | Section | Holds |
    |---|---|
