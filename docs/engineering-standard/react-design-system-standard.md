@@ -1,10 +1,14 @@
 # React Design System Standard
 
-- Status: Approved by the owner on 2026-12-05 (shared workflows from this
-  repository, Docker, Renovate auto-merge, major versions only in the matrix,
-  `w-ui` and product libraries); amended on 2026-12-09 (libraries are
-  main-only and published to the public npm registry with trusted
-  publishing, no token).
+- Status:
+  - Approved by the owner on 2026-12-05 (shared workflows from this
+    repository, Docker, Renovate auto-merge, major versions only in the
+    matrix, `w-ui` and product libraries).
+  - Amended on 2026-12-09: libraries are main-only and published to the
+    public npm registry with trusted publishing, no token.
+  - Amended on 2026-12-13: design tokens, component API, documentation,
+    component status and definition of done, interaction and visual tests,
+    deprecation, design and code parity, libraries inside a product monorepo.
 - Scope: every UI library of the `lumina-w` organization, the role `ui` in
   [`rules/environments.json`](/rules/environments.json). The template is
   `templates/react-design-system/`.
@@ -16,10 +20,16 @@
   - [Using the library in a product](#using-the-library-in-a-product)
 - [2. Validated version matrix](#2-validated-version-matrix)
 - [3. Architecture and boundaries](#3-architecture-and-boundaries)
-- [4. Quality and accessibility gates](#4-quality-and-accessibility-gates)
-- [5. Branch, release and registry model](#5-branch-release-and-registry-model)
-- [6. Containers and local development](#6-containers-and-local-development)
-- [7. Adoption](#7-adoption)
+- [4. Design tokens](#4-design-tokens)
+- [5. Component API conventions](#5-component-api-conventions)
+- [6. Component documentation](#6-component-documentation)
+- [7. Component status and definition of done](#7-component-status-and-definition-of-done)
+- [8. Quality and accessibility gates](#8-quality-and-accessibility-gates)
+- [9. Deprecation and breaking changes](#9-deprecation-and-breaking-changes)
+- [10. Design and code parity](#10-design-and-code-parity)
+- [11. Branch, release and registry model](#11-branch-release-and-registry-model)
+- [12. Containers and local development](#12-containers-and-local-development)
+- [13. Adoption](#13-adoption)
 <!-- tocstop -->
 
 ## 1. Purpose and scope
@@ -54,11 +64,13 @@ The matrix fixes major versions only. The exact versions live in the lockfile an
 | TypeScript | `6` | Strict mode plus declaration emit (`tsconfig.build.json`) |
 | Tailwind CSS | `4` | CSS variable tokens in `./tokens.css`, `@theme` in `./theme.css` |
 | Bundler | Vite `8` | Library mode (`es`), `preserveModules: true` |
-| Component catalog | Storybook `10` | `@storybook/react-vite`, `addon-docs`, `addon-a11y`, `addon-themes` |
+| Component catalog | Storybook `10` | `@storybook/react-vite`, `addon-docs`, `addon-a11y`, `addon-themes`, `addon-vitest` |
+| Headless primitives | Radix UI `1` | One `@radix-ui/react-*` package per complex widget, plus `@radix-ui/react-slot` for `asChild` |
+| Design tokens | DTCG `2025.10` | The Design Tokens Community Group format, the single source of every token |
 | Unit and SSR tests | Vitest `5` | `@vitest/coverage-v8`, Testing Library, `jsdom` |
-| Browser and a11y tests | Playwright `1` | With `@axe-core/playwright` (WCAG 2.2 AA) |
+| Browser, a11y and visual tests | Playwright `1` | With `@axe-core/playwright` (WCAG 2.2 AA) and `toHaveScreenshot` for visual regression |
 | Linting and formatting | ESLint `10`, Prettier `3` | `typescript-eslint`, `eslint-plugin-jsx-a11y` strict |
-| Release automation | semantic-release `26` | See section 5 |
+| Release automation | semantic-release `26` | See section 11 |
 | Dependency updates | Renovate | Extends `configs/renovate/default.json`: patch and minor merge themselves once CI passes, majors wait for review |
 
 ## 3. Architecture and boundaries
@@ -74,7 +86,133 @@ The matrix fixes major versions only. The exact versions live in the lockfile an
    - Declare `"sideEffects": ["**/*.css"]` so bundlers preserve consumer bundle budgets.
 5. **Composition only:** a new component is built from the library's foundation tokens (colour, typography, spacing, radius, shadow, motion) and its existing atoms and, for an organism or template, its molecules. It never carries one-off styles: no hard-coded values, no CSS outside the tokens, no visual that does not come from a lower layer. A new atom uses foundation tokens only. When a component needs a value the foundations do not have, the token is proposed and added to the foundations first.
 
-## 4. Quality and accessibility gates
+## 4. Design tokens
+
+Tokens are the foundations: every visual value a component uses comes from
+one.
+
+1. **One source, in the standard format.** The tokens live in one file in the
+   [Design Tokens Community Group format 2025.10](https://www.designtokens.org/tr/2025.10/format/)
+   (`src/tokens/tokens.tokens.json`: `$value`, `$type`, `$description`,
+   aliases written `{palette.green.600}`). `tokens.css`, the Tailwind
+   `@theme` and the TypeScript types are generated from it, never edited by
+   hand, and CI fails when a generated file differs from what the source
+   produces.
+2. **Three tiers, used in one direction.**
+
+   | Tier | Holds | Named by | Example |
+   |---|---|---|---|
+   | Primitive | Raw values: the palette, the type, spacing and radius scales | What it is | `palette.green.600`, `space.4` |
+   | Semantic | A role in the interface, as an alias of a primitive | What it is for | `color.action`, `color.fg-muted`, `radius.control` |
+   | Component | A value one component needs apart from the semantic tier (optional) | Component, part, property | `button.bg`, `input.border` |
+
+   Components use semantic or component tokens, never a primitive: a theme
+   or a rebrand then repoints aliases instead of editing components. A test
+   fails when a component's source references a primitive. A library starts
+   with primitive and semantic tokens and adds a component token only when
+   a component must diverge from its role.
+3. **Names.** CSS custom properties are `--<library>-<category>-<role>[-<variant>][-<state>]`
+   in kebab-case, with the library prefix (`--w-`, `--okroot-`). A semantic
+   name never describes its appearance (`green`, `dark`, `big`): it
+   describes its purpose, so it survives a change of value.
+4. **Categories.** Colour, typography (family, size, line height, weight,
+   letter spacing as composite styles), spacing, radius, shadow (elevation),
+   motion (duration and easing), z-index layers and breakpoints. A value
+   outside them is proposed as a token first (section 3, rule 5).
+5. **Modes.** Light and dark (and the system preference) change semantic
+   tokens only, and set `color-scheme` so native controls follow. Every
+   text and background pair the semantic tier defines meets WCAG 2.2 AA
+   contrast (4.5:1 for text, 3:1 for large text, non-text UI and focus
+   indicators) in every mode, checked by a test over the token pairs, not by
+   eye.
+6. **User preferences.** Under `prefers-reduced-motion: reduce` the motion
+   tokens remove non-essential movement (durations to `0ms`), not only slow
+   it. Under `forced-colors: active` every component stays usable: states
+   that relied on a shadow, a background or colour alone get a border or
+   outline in system colours.
+
+## 5. Component API conventions
+
+Every component of a library follows the same API, so a consumer, a person or
+an agent can predict a component it has never used.
+
+1. **Names.** `variant` for visual emphasis (`primary`, `secondary`,
+   `tertiary`, `danger`, the set each component documents), `size` for
+   scale (`sm`, `md`, `lg`), boolean props as plain adjectives (`disabled`,
+   `required`, `loading`, never `isDisabled`), events as `on<Event>`
+   (`onOpenChange`, `onValueChange`).
+2. **Controlled and uncontrolled.** A component with state supports both:
+   `value`, `defaultValue` and `onValueChange` (or the native `onChange` for
+   a form field), `open`, `defaultOpen` and `onOpenChange` for anything that
+   opens.
+3. **Native element contract.** A component accepts `ref` (a regular prop in
+   React 19), spreads the remaining native attributes on its root element and
+   merges `className` through the library's `cn` (the consumer's class wins).
+   A component renders one root element.
+4. **Polymorphism.** One mechanism: `asChild` (`@radix-ui/react-slot`), so a
+   product renders a library button as its router's link. No `as` prop.
+5. **Accessible by construction.** A dialog, menu, popover, tooltip, tabs,
+   select, combobox or any widget with focus management is built on its
+   Radix UI primitive, never re-implemented. An icon-only control requires an
+   accessible name in its type (`label` or `aria-label`), so it does not
+   compile without one. Every visible and accessible string is a prop (section
+   3, rule 2).
+6. **Composition over configuration.** A component with more than three
+   optional regions exposes them as composed parts (`Card`, `CardHeader`,
+   `CardBody`) instead of more props.
+
+## 6. Component documentation
+
+Storybook is the documentation site: there is no separate docs site, which
+drifts from the code.
+
+1. **Foundations** are written MDX pages under `Foundations/` (Colors,
+   Typography, Spacing, Shape, Elevation, Motion, Iconography, Brand): what
+   each token is for, when to use it, the scale, the contrast pairs, with the
+   swatches rendered from the token source, never copied by hand.
+2. **Every component has a Docs page** from
+   `templates/react-design-system/docs/component-docs.mdx`, copied next to
+   the component as `<component>.mdx` with its name, import and placeholders
+   replaced. It keeps these sections in this order; a States row that does
+   not apply is deleted, a section never is:
+
+   | Section | Holds |
+   |---|---|
+   | Overview | What it is, one paragraph, and its status (section 7) |
+   | When to use | The cases it is for, and when to use another component instead |
+   | Anatomy | Its named parts |
+   | Variants | Every `variant` and `size`, rendered |
+   | States | Default, hover, focus, active, disabled, loading, error, empty, as they apply |
+   | Props | The table generated from the TypeScript types (`ArgTypes`) |
+   | Accessibility | Keyboard interaction, focus order, what a screen reader announces, the WAI-ARIA pattern it follows, common misuses |
+   | Content | How to write its labels and messages |
+   | Do and don't | Paired examples of correct and incorrect use |
+
+3. **Stories** cover every variant, size and state as separate stories, so
+   each one is tested (section 8). Autodocs pages generated with no written
+   content are not used: a Docs page always carries the sections above.
+4. **Docs are part of the change.** A pull request that changes a
+   component's props, behaviour or appearance updates its Docs page and
+   stories in the same pull request.
+
+## 7. Component status and definition of done
+
+Every exported component carries a status, shown at the top of its Docs page
+and as a Storybook tag (`experimental`, `beta`, `stable`, `deprecated`). A
+component moves up only when it meets every criterion of the next status.
+
+| Status | Meaning | Criteria |
+|---|---|---|
+| `experimental` | Being built; its API changes without notice | Uses tokens only (section 4); follows section 5; has a story |
+| `beta` | Safe in production; its API may still change in a minor release, with a changelog note | The above, plus: every variant, size and state has a story; unit, SSR and interaction tests; axe passes in light and dark |
+| `stable` | Its API changes only in a major release | The above, plus: complete Docs page (section 6); visual baselines; a manual keyboard and screen reader review recorded in the pull request; `forced-colors` and reduced-motion checked; its Figma component linked, when the library has a Figma library (section 10) |
+| `deprecated` | Will be removed in the next major release | See section 9 |
+
+A product may use an `experimental` component only with the owner's approval
+on the component's issue. "Done" for a new component means `beta`; the
+library aims to have every component `stable`.
+
+## 8. Quality and accessibility gates
 
 Every pull request into `dev`, and every promotion into `stg` and `main`, must pass these blocking checks:
 
@@ -82,18 +220,53 @@ Every pull request into `dev`, and every promotion into `stg` and `main`, must p
 - **Type and declaration check:** `pnpm run typecheck` and `pnpm run build` (verifying emitted `.d.ts` files).
 - **Unit, interaction and SSR coverage:** `pnpm run test:coverage` with minimum thresholds of **80% lines, 80% functions, 80% statements and 75% branches**, including `renderToStaticMarkup` SSR assertions.
 - **Storybook build and WCAG 2.2 AA audit:** `pnpm run build-storybook` followed by `pnpm run test:a11y` (Playwright + `axe-core` in light and dark themes).
+- **Interaction tests:** every story with a `play` function runs as a test through `@storybook/addon-vitest`, from the library's `test:stories` script. Behaviour (keyboard, focus, open and close, form state) is asserted in `play` functions, not only rendered.
+- **Visual regression:** the library's `test:visual` script screenshots every story of the built Storybook with Playwright `toHaveScreenshot` in light and dark and compares them with the committed baselines. Baselines are generated and checked only inside the `dev` image, so fonts and rendering match between a workstation and CI; a pull request that changes a baseline shows the image diff for review.
+- **Token checks:** the generated token files match the source, no component references a primitive token, and every semantic contrast pair passes (section 4).
 - **Package tarball verification:** `pnpm pack --dry-run` confirming only compiled `dist/` artifacts and metadata ship.
 - **Security gates:** Gitleaks secret scan and blocking `pnpm audit --audit-level=high`.
 
-## 5. Branch, release and registry model
+Automated checks catch only part of the WCAG failures, so a component reaches
+`stable` only after the manual review section 7 asks for.
+
+## 9. Deprecation and breaking changes
+
+1. A breaking change to a `stable` component (a removed or renamed prop,
+   variant or token, a changed default, a changed DOM or accessible name) is
+   released only in a major version, with a migration note in the changelog.
+2. A component, prop or token is deprecated in a minor release before it is
+   removed: its Docs page says `deprecated`, names the replacement and the
+   major version that removes it; a development-only console warning fires
+   when it is used; the JSDoc `@deprecated` tag makes editors and the
+   `@typescript-eslint/no-deprecated` lint rule flag it in consumers.
+3. It is removed in the next major release, never in the minor that
+   deprecates it.
+
+## 10. Design and code parity
+
+When the library has a Figma library, design and code are one system:
+
+1. Components, variants, props and tokens carry the same names in Figma and
+   in code (Figma variables mirror the token tiers of section 4).
+2. Every `stable` component is linked to its Figma component with
+   [Figma Code Connect](https://developers.figma.com/docs/code-connect)
+   (`*.figma.tsx` next to the component), so Dev Mode and coding agents
+   reading Figma through its MCP server get the library's real import and
+   props instead of generated markup.
+3. A component or token that changes in code changes in Figma in the same
+   release, and the other way round; the pull request links the Figma change.
+
+## 11. Branch, release and registry model
+
 
 - **Branches:** every library is a main-only repository (`main_only_repos` in `.github/repo-sync.config.yml`, protected through `rules/main-only.json`). Work branches (`<type>/<description>`) start from `main` and merge into `main` through auto-merge once the required checks pass; there are no `dev` or `stg` branches.
 - **Release:** semantic-release derives the version from the Conventional Commit titles, as the [release standard](/docs/release-standard.md) defines for libraries: every merge into `main` with a versionable change publishes `X.Y.Z` on `latest`. There are no pre-releases; a consumer tests a new version in its own `dev` and `stg` before promoting it. The semantic-release config is `"branches": ["main"]` with the plugins `@semantic-release/commit-analyzer`, `@semantic-release/release-notes-generator`, `@semantic-release/npm` and `@semantic-release/github`; nothing is pushed back to the branch.
 - **Workflows:** the shared workflows of this repository, pinned to an exact release tag (`lumina-w/engineering-standards/.github/workflows/<file>@vX.Y.Z`): `shared-ci-design-system.yml` (with `test-image-target: dev`), `shared-docs-check.yml`, `shared-commitlint.yml`, `shared-pr-title.yml`, `shared-gitleaks.yml`, `shared-security-audit-node.yml` and `shared-release-design-system.yml`. The release builds the package in the `build` stage and runs semantic-release in the `dev` stage, so nothing is installed on the runner.
 - **Registry:** the public npm registry (`https://registry.npmjs.org/`) under `@lumina-w`, `publishConfig.access = "public"`. Publication uses npm trusted publishing (OIDC from the repository's release workflow, with provenance): no npm token exists in the repository, its secrets or any workflow. Each package registers its repository and release workflow as its trusted publisher on npmjs.com.
 - **Consumers:** install the packages from the public registry with no `.npmrc` entry, token or BuildKit secret for `@lumina-w`.
+- **A library inside a product monorepo** (the `ui/` component of the [Monorepo Standard](monorepo-standard.md#the-ui-library)) follows that standard instead of this section: it lives in the product repository and its `dev -> stg -> main` flow, is consumed with `workspace:^`, is versioned with `ui-vX.Y.Z` tags and is not published to a registry. Sections 1 to 10 and 12 apply to it unchanged.
 
-## 6. Containers and local development
+## 12. Containers and local development
 
 A library follows the [Container Dependencies Standard](container-dependencies-standard.md) like every other repository:
 
@@ -101,7 +274,7 @@ A library follows the [Container Dependencies Standard](container-dependencies-s
 - Locally, Storybook runs in Compose at `ui.<product>.localhost:<port>`, with the port of the library's `ui` entry in [`rules/environments.json`](/rules/environments.json) (`w-ui` is 6006).
 - Each published version has its Storybook built from the same commit, attached to the release.
 
-## 7. Adoption
+## 13. Adoption
 
 A library adopts the 2026-12-09 amendment in one PR into `main`:
 
@@ -109,4 +282,6 @@ A library adopts the 2026-12-09 amendment in one PR into `main`:
 - `release.yml` calls `shared-release-design-system.yml` on `push` to `main`, granting `contents: write`, `issues: write`, `pull-requests: write` and `id-token: write` and passing `RELEASE_APP_PRIVATE_KEY` by name, instead of installing and publishing on the runner.
 - The package registers the repository and `release.yml` as its trusted publisher on npmjs.com.
 
-Known gap: the template has no Dockerfile yet, so a new library adds the four stages before its first release.
+A library adopts the 2026-12-13 amendment (sections 4 to 10) in its own pull requests, foundations first, then one atomic layer at a time: every existing component starts as `experimental` or `beta` by the criteria of section 7, and moves up as it meets them.
+
+Known gaps: the template has no Dockerfile yet, so a new library adds the four stages before its first release; and it does not have the `test:stories`, `test:visual` and token checks of section 8 or a Docs page yet, so a new library adds them with its first component.
