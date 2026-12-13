@@ -1,0 +1,60 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ButtonStories from '@/components/atoms/button.stories';
+
+<Meta of={ButtonStories} />
+
+# Button
+
+**Status:** `beta`
+
+One paragraph: what the component is and what it does for the person using
+the interface.
+
+## When to use
+
+- The cases it is for.
+- When to use another component instead, and which one.
+
+## Anatomy
+
+1. **Container:** the clickable area.
+2. **Label:** the visible text.
+3. **Icon (optional):** before or after the label.
+
+## Variants
+
+<Canvas of={ButtonStories.Primary} />
+<Canvas of={ButtonStories.Secondary} />
+
+## States
+
+| State    | Story                                  |
+| -------- | -------------------------------------- |
+| Default  | <Canvas of={ButtonStories.Primary} />  |
+| Disabled | <Canvas of={ButtonStories.Disabled} /> |
+
+Also document hover, focus, active, loading, error and empty, where they apply.
+
+## Props
+
+<ArgTypes of={ButtonStories} />
+
+## Accessibility
+
+- **Keyboard:** which keys do what (`Enter` and `Space` activate it).
+- **Focus:** where focus goes before, during and after the interaction.
+- **Screen reader:** what is announced (role, name, state).
+- **Pattern:** the WAI-ARIA Authoring Practices pattern it follows, with its link.
+- **Common misuses:** for example, an icon-only button without `aria-label`.
+
+## Content
+
+How to write its label: a verb that names the action, sentence case, at most
+three words.
+
+## Do and don't
+
+| Do                          | Don't                                  |
+| --------------------------- | -------------------------------------- |
+| One primary button per view | Two primary buttons next to each other |
