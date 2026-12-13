@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- React Design System Standard, amended: design tokens in the DTCG 2025.10 format with primitive, semantic and component tiers (components never use a primitive), naming, modes with tested contrast pairs, reduced motion and forced colors (section 4); one component API (names, controlled and uncontrolled state, `ref` and `className`, `asChild`, Radix UI for widgets with focus management) (section 5); written Foundations pages and a Docs page per component from `templates/react-design-system/docs/component-docs.mdx` (section 6); component status `experimental`, `beta`, `stable`, `deprecated` with the criteria to move up (section 7); interaction tests with `@storybook/addon-vitest`, visual regression with Playwright in the `dev` image, token checks and a manual accessibility review for `stable` (section 8); deprecation in a minor and removal in a major (section 9); Figma parity with Code Connect (section 10). A library inside a product monorepo follows the Monorepo Standard for branches, release and registry (section 11).
+
 ## 3.1.2 (2026-12-12)
 
 - okroot is one monorepo: repo-sync manages `okroot` instead of `okroot-back`, `okroot-front`, `okroot-page` and `okroot-docs` (the last three are archived, and a sync against them would fail). `rules/repo-metadata.json` gains the `monorepo` kind. For a repository of that kind repo-sync requires `gate` wherever `rules/flow.json` says `ci / gate`, as the Monorepo Standard asks, so a sync no longer puts back the `ci / gate` check the monorepo never reports.
