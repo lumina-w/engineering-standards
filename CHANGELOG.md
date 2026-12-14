@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.1.4 (2026-12-14)
 
 - Container Dependencies Standard, amended: section 8 sets the baseline majors of the shared services and workflows (PostgreSQL 19, Redis 8, certbot v5, `lumina-w/agents` v6), pinned the same in local Compose, CI and deploy, and the procedure for a major upgrade per tool. A Renovate major PR that conflicts or needs a migration is closed with a link to the section and replaced by an own PR.
 
