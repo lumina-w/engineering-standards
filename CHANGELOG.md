@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.0.0 (2026-12-14)
 
 - The agent standard is enforced, not only written. New Claude Code hooks: `guard_container_only.sh` denies the project toolchain on the host in a repo with a Compose file ("Develop inside the container"); `guard_no_em_dash.sh` denies writes, edits and commands with the em-dash, and `guard_reply_em_dash.sh` sends back a chat reply that has one; `inject_agent_standard.sh` adds the whole agent standard and the Docker environment's state to the session at every start and after every compaction. The pre-commit hook rejects added lines with the em-dash (`hooks/guard_no_em_dash.sh`).
 - The Claude Code hooks are committed in `.claude/standards/` instead of linked from `node_modules` into a git-ignored `.claude/hooks/`. The links never existed in a worktree, a fresh clone or a cloud session, so until now the registered hooks did not run there. `setup.sh` and the release upgrade PR copy them, rewrite `.claude/settings.json` and drop the old links and registrations.
