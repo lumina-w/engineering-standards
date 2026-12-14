@@ -4,7 +4,8 @@
   in every environment, four stages in every repository, Vercel sites deployed
   prebuilt, `uv` and `pnpm` only, Renovate, hardened runtime, image scanning,
   mandatory `.dockerignore`, dev containers, toolchain versions read from
-  their files)
+  their files); amended on 2026-12-14 (baseline majors of the shared
+  services and the major upgrade procedure, section 8)
 - Scope: every Lúmina W product repository: backends, frontends, landings,
   documentation sites, internal tools, and the shared workflows in
   `lumina-w/engineering-standards` (in `lumina-w/agents` until 2026-12-05)
@@ -21,6 +22,7 @@
   - [5. Local development](#5-local-development)
   - [6. CI](#6-ci)
   - [7. Sites deployed on Vercel and libraries](#7-sites-deployed-on-vercel-and-libraries)
+  - [8. Service images and major upgrades](#8-service-images-and-major-upgrades)
 - [Verification](#verification)
 - [Adoption](#adoption)
 <!-- tocstop -->
@@ -176,6 +178,55 @@ rules 1 to 6 like every other repository:
   production serves it.
 - A library is built and published from the `build` stage; its Storybook runs
   from the `dev` stage.
+
+### 8. Service images and major upgrades
+
+Every repository runs the same major version of each shared service and
+workflow, in every place it appears: the local Compose file, the CI job
+services, the deploy Compose file and the workflow callers. The baseline:
+
+| Tool | Major | Where it is pinned |
+|---|---|---|
+| PostgreSQL | `19` (`postgres:19-alpine` in Compose, `postgres:19` in CI) | Compose files, CI services |
+| Redis | `8` (`redis:8-alpine` in Compose, `redis:8` in CI) | Compose files, CI services |
+| certbot | `v5` (`certbot/certbot:v5.x.y`) | Deploy Compose file |
+| `lumina-w/agents` workflows | `v6` | `claude.yml`, `qa.yml`, `claude-code-review.yml` |
+
+A major upgrade is one pull request per tool against `dev`, changing every
+place at once, so local, CI and the deployed environments never run
+different majors. Renovate opens these PRs and they wait for review:
+
+- Clean, green checks and no migration needed: reviewed and merged as it is.
+- Conflicting, missing a file, or needing a migration: closed with a comment
+  that links this section, and replaced by an own PR that follows the
+  procedure below. Closing it stops Renovate from proposing that major
+  again, so the own PR is opened at the same time.
+
+Procedure per tool:
+
+- **PostgreSQL.** A major version cannot read the data directory of an
+  older one.
+  - No environment holds data yet: change the image tags and run the full
+    test suite and the backup and restore tests.
+  - An environment holds data: take a `pg_dump` backup with the deploy
+    backup script, change the image, start the new server on a fresh
+    volume, restore the backup, run the migrations and check the
+    application. Rehearse it in `stg` with a copy of the `prod` backup
+    before `prod`. Keep the old volume until the new one is verified.
+- **Redis.** Redis holds cache, the broker queue and task results, never
+  data that must survive. Change the image tags and run the full test
+  suite. Before a deploy, let the workers drain the queue.
+- **certbot.** Change the image tag and check that every `certbot`
+  subcommand and flag the deploy scripts use still exists in the new major
+  (its changelog lists removals). Run the certificate renewal in `stg` with
+  `--dry-run` before `prod`.
+- **`lumina-w/agents` workflows.** Read the release notes of the new major
+  and apply every breaking change to the callers and to the repository
+  settings (secrets, variables, GitHub Apps) in the same PR.
+
+A repository that adopts a new baseline major updates its own docs in the
+same PR. The baseline itself changes here first, in its own PR, and the
+product repositories follow it.
 
 ## Verification
 
