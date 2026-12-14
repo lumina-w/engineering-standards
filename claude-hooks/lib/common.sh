@@ -75,7 +75,7 @@ lw_mentions() {
 lw_hooks_dir() {
   local d
   for d in "${LW_SELF_DIR%/*}/hooks" "${CLAUDE_PROJECT_DIR:-}/node_modules/@lumina-w/dev-standards/hooks"; do
-    if [ -x "$d/guard_protected_commit.sh" ]; then
+    if [ -f "$d/guard_protected_commit.sh" ]; then
       (cd "$d" && pwd -P)
       return 0
     fi
@@ -271,7 +271,7 @@ lw_run() {
   LW_OUT="$(
     cd "$dir" 2>/dev/null || exit 3
     if [ "$conf" = 1 ]; then export LUMINA_MERGE_CONFIRMED=1; else unset LUMINA_MERGE_CONFIRMED; fi
-    "$LW_HOOKS/$script" "$@" 2>&1 >/dev/null
+    bash "$LW_HOOKS/$script" "$@" 2>&1 >/dev/null
   )"
 }
 

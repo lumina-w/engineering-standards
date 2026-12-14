@@ -1,0 +1,111 @@
+# Reusable workflow: the server-side check of the agent standard rules the
+# local hooks enforce, so a change that skipped them (a commit with
+# --no-verify, an agent without Claude Code, an edit in the GitHub UI) still
+# cannot merge.
+#
+#   em-dash      no line a pull request adds contains U+2014.
+#   claude-hooks the repo commits the Claude Code hooks in .claude/standards/,
+#                identical to the engineering-standards tag named in its
+#                README, and registers every one of them in
+#                .claude/settings.json. Committed, they run in every clone,
+#                worktree and cloud session; this job keeps them from being
+#                removed, edited or unregistered.
+#
+# Callers run it on pull_request. The script is inline, like the other shared
+# checks, so a repo cannot weaken it by editing a file of its own.
+
+name: Agent standard (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      runner-label:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  em-dash:
+    runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No added line contains the em-dash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
+            echo "Not a pull request event: nothing to compare."
+            exit 0
+          fi
+          dash="$(printf '\342\200\224')"
+          hits="$(git diff --no-color --no-ext-diff -U0 --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" | awk -v dash="$dash" '
+            /^\+\+\+ / { file = substr($0, 5); sub(/^b\//, "", file); next }
+            /^@@ / { split($3, a, ","); line = substr(a[1], 2) + 0; next }
+            /^\+/ { if (index($0, dash)) print file ":" line; line++ }')"
+          if [ -n "$hits" ]; then
+            echo "::error::The em-dash (U+2014) is not allowed anywhere (agent standard). Use a comma, colon, period or parentheses."
+            printf '%s\n' "$hits" | while IFS= read -r hit; do
+              echo "::error file=${hit%%:*},line=${hit##*:}::em-dash (U+2014)"
+            done
+            exit 1
+          fi
+          echo "No added line contains the em-dash."
+
+  claude-hooks:
+    runs-on: ${{ startsWith(inputs.runner-label, '[') && fromJSON(inputs.runner-label) || inputs.runner-label || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: The committed hooks match their release and are registered
+        run: |
+          set -euo pipefail
+          readme=.claude/standards/README
+          if [ ! -f "$readme" ]; then
+            echo "::error::.claude/standards/ is missing. Run 'bash node_modules/@lumina-w/dev-standards/setup.sh --claude' (or merge the engineering-standards upgrade PR) and commit .claude/standards/ and .claude/settings.json."
+            exit 1
+          fi
+          tag="$(grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' "$readme" | head -1)"
+          if [ -z "$tag" ]; then
+            echo "::error file=$readme::It does not name the engineering-standards release the hooks come from."
+            exit 1
+          fi
+          git clone --quiet --depth 1 --branch "$tag" \
+            https://github.com/lumina-w/engineering-standards.git "$RUNNER_TEMP/standards"
+          failed=0
+          for f in $(cd .claude/standards && find . -type f ! -name README | sed 's#^\./##' | sort); do
+            if [ ! -f "$RUNNER_TEMP/standards/$f" ]; then
+              echo "::error file=.claude/standards/$f::Not a file of engineering-standards $tag."
+              failed=1
+            elif ! cmp -s ".claude/standards/$f" "$RUNNER_TEMP/standards/$f"; then
+              echo "::error file=.claude/standards/$f::Differs from engineering-standards $tag. Never edit these files: change the rule in engineering-standards."
+              failed=1
+            fi
+          done
+          for f in $(jq -r '.hooks[][].hooks[].command' "$RUNNER_TEMP/standards/claude-hooks/settings.json" |
+            grep -oE 'claude-hooks/[A-Za-z0-9_.-]+\.sh' | sort -u); do
+            [ -f ".claude/standards/$f" ] || {
+              echo "::error::.claude/standards/$f is missing."
+              failed=1
+            }
+          done
+          if [ ! -f .claude/settings.json ]; then
+            echo "::error::.claude/settings.json is missing: the hooks are not registered."
+            exit 1
+          fi
+          while IFS= read -r command; do
+            if ! jq -e --arg c "$command" '[.. | objects | .command? | strings] | index($c)' .claude/settings.json >/dev/null; then
+              echo "::error file=.claude/settings.json::Hook not registered: $command"
+              failed=1
+            fi
+          done < <(jq -r '.hooks[][].hooks[].command' "$RUNNER_TEMP/standards/claude-hooks/settings.json")
+          [ "$failed" = 0 ] || exit 1
+          echo "The Claude Code hooks of engineering-standards $tag are committed and registered."

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # guard_protected_commit.sh: git pre-commit hook.
-# Blocks direct commits on dev, stg and main. Concluding a conflicted merge
+# Blocks direct commits on dev, stg and main, and added lines with the
+# em-dash (guard_no_em_dash.sh). Concluding a conflicted merge
 # (MERGE_HEAD exists) is not a direct commit: it is delegated to
 # guard_merge_confirmation.sh.
 #
@@ -25,8 +26,11 @@ self_dir() {
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
 if [ -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then
-  exec "$(self_dir)/guard_merge_confirmation.sh"
+  exec bash "$(self_dir)/guard_merge_confirmation.sh"
 fi
+
+# The em-dash rule of the agent standard, on the lines this commit adds.
+bash "$(self_dir)/guard_no_em_dash.sh" --staged || exit 1
 
 # symbolic-ref also resolves the branch before the first commit; with a
 # detached HEAD the commit does not land on any branch.

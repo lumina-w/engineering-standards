@@ -83,9 +83,13 @@ verification steps. Read both before changing a rule.
   standards being refined: every change of that part accumulates in it and
   it merges once, so a part is one release and one round of upgrade PRs.
 - Branch rules go in `hooks/` only. `claude-hooks/` calls them and translates
-  the exit code; its only own rules are the working tree ones in
-  `guard_branch_scoped_git.sh`. Adapters never emit `allow`; `deny` wins over
-  `ask`; a command that sets `LUMINA_MERGE_CONFIRMED=1` itself is `ask`.
+  the exit code; its own rules are the working tree ones in
+  `guard_branch_scoped_git.sh` and the agent standard ones git cannot see
+  (`guard_container_only.sh`, `guard_reply_em_dash.sh`,
+  `inject_agent_standard.sh`). The files a consumer commits in
+  `.claude/standards/` are listed twice, `VENDORED` in `setup.sh` and in
+  `propagate-release.yml`: change both or neither (a test checks it).
+  Adapters never emit `allow`; `deny` wins over `ask`; a command that sets `LUMINA_MERGE_CONFIRMED=1` itself is `ask`.
 - The type and scope lists, the header limit and the ` (#<number>)` suffix
   pattern exist twice, in `commitlint/index.js` and in
   `hooks/guard_commit_format.sh`. Change both or neither.

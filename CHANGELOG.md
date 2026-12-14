@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- The agent standard is enforced, not only written. New Claude Code hooks: `guard_container_only.sh` denies the project toolchain on the host in a repo with a Compose file ("Develop inside the container"); `guard_no_em_dash.sh` denies writes, edits and commands with the em-dash, and `guard_reply_em_dash.sh` sends back a chat reply that has one; `inject_agent_standard.sh` adds the whole agent standard and the Docker environment's state to the session at every start and after every compaction. The pre-commit hook rejects added lines with the em-dash (`hooks/guard_no_em_dash.sh`).
+- The Claude Code hooks are committed in `.claude/standards/` instead of linked from `node_modules` into a git-ignored `.claude/hooks/`. The links never existed in a worktree, a fresh clone or a cloud session, so until now the registered hooks did not run there. `setup.sh` and the release upgrade PR copy them, rewrite `.claude/settings.json` and drop the old links and registrations.
+- `shared-agent-standard.yml`: on every pull request, no added line may contain the em-dash, and `.claude/standards/` must match its release and be registered in `.claude/settings.json`.
+
+### Adoption
+
+- Merge the upgrade PR: it commits `.claude/standards/` and the new `.claude/settings.json`. Remove the `.claude/hooks/guard_*.sh` lines from `.gitignore`.
+- Call `shared-agent-standard.yml` on `pull_request` and make its `em-dash` and `claude-hooks` jobs required checks.
+- Agents that ran tests, linters or installs on the host now get a `deny` with the `docker compose` command to use: bring the repo's Compose environment up first (`docker compose --env-file .env.local up --build -d`).
+
 ## 3.1.4 (2026-12-14)
 
 - Container Dependencies Standard, amended: section 8 sets the baseline majors of the shared services and workflows (PostgreSQL 19, Redis 8, certbot v5, `lumina-w/agents` v6), pinned the same in local Compose, CI and deploy, and the procedure for a major upgrade per tool. A Renovate major PR that conflicts or needs a migration is closed with a link to the section and replaced by an own PR.
