@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.5 (2026-12-14)
+
+- Global agent instructions (`docs/claude-instructions.md`): new mandatory section "Local servers and containers are stopped when the work ends". Before handing work back, an agent stops the dev servers, background processes and containers it started locally or in dev (`docker compose down`, never `-v`), checks both Docker engines, reports any stack it was asked to keep up, and never touches deployed environments or stacks started by others.
+
 ## 3.1.4 (2026-12-14)
 
 - Container Dependencies Standard, amended: section 8 sets the baseline majors of the shared services and workflows (PostgreSQL 19, Redis 8, certbot v5, `lumina-w/agents` v6), pinned the same in local Compose, CI and deploy, and the procedure for a major upgrade per tool. A Renovate major PR that conflicts or needs a migration is closed with a link to the section and replaced by an own PR.
