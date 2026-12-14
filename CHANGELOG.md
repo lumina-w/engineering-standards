@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.4 (2026-12-14)
+
+- Container Dependencies Standard, amended: section 8 sets the baseline majors of the shared services and workflows (PostgreSQL 19, Redis 8, certbot v5, `lumina-w/agents` v6), pinned the same in local Compose, CI and deploy, and the procedure for a major upgrade per tool. A Renovate major PR that conflicts or needs a migration is closed with a link to the section and replaced by an own PR.
+
 ## 3.1.3 (2026-12-13)
 
 - React Design System Standard, amended: design tokens in the DTCG 2025.10 format with primitive, semantic and component tiers (components never use a primitive), naming, modes with tested contrast pairs, reduced motion and forced colors (section 4); one component API (names, controlled and uncontrolled state, `ref` and `className`, `asChild`, Radix UI for widgets with focus management) (section 5); written Foundations pages and a Docs page per component from `templates/react-design-system/docs/component-docs.mdx` (section 6); component status `experimental`, `beta`, `stable`, `deprecated` with the criteria to move up (section 7); interaction tests with `@storybook/addon-vitest`, visual regression with Playwright in the `dev` image, token checks and a manual accessibility review for `stable` (section 8); deprecation in a minor and removal in a major (section 9); Figma parity with Code Connect (section 10). A library inside a product monorepo follows the Monorepo Standard for branches, release and registry (section 11).
