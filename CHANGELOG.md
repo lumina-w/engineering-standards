@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.2.0 (2026-12-15)
 
 - React Design System Standard, amended (section 8): new blocking **WCAG layout checks** in `test:a11y` for three criteria axe cannot measure: 1.4.10 Reflow (no horizontal scroll at 320 CSS pixels), 1.4.12 Text Spacing (no clipped text with the criterion's spacing injected) and 2.4.11 Focus Not Obscured (no focused element entirely covered while tabbing through templates and pages). Both libraries documented these criteria as reviewed by hand only.
 
