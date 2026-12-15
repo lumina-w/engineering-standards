@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.2.1 (2026-12-15)
 
 - React Design System Standard, WCAG layout checks (section 8) corrected before any library adopted them: 1.4.12 Text Spacing now flags any element whose content outgrows its box, not only one with `overflow: hidden`, so text that spills out of a fixed-height control fails too (scroll containers excepted); 2.4.11 Focus Not Obscured runs on every story, not only templates and pages, which a library with atoms only does not have yet; and each check fails when it selects no story.
 
