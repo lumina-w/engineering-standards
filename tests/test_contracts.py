@@ -373,11 +373,14 @@ class StandardsTests(unittest.TestCase):
                                cwd=consumer, capture_output=True, text=True, check=True)
             self.assertIn('exit 0', existing.read_text())
             self.assertTrue((consumer / '.git/hooks/commit-msg').exists())
-            self.assertTrue((consumer / '.claude/hooks/guard_branch_scoped_git.sh').exists())
+            self.assertTrue((consumer / '.claude/standards/claude-hooks/guard_branch_scoped_git.sh').is_file())
             settings = json.loads((consumer / '.claude/settings.json').read_text())
-            commands = [hook['command'] for entry in settings['hooks']['PreToolUse'] for hook in entry['hooks']]
-            self.assertEqual(len(commands), 3)
-            self.assertEqual(len(set(commands)), 3)
+            reference = json.loads((ROOT / 'claude-hooks/settings.json').read_text())
+            commands = [hook['command'] for entries in settings['hooks'].values()
+                        for entry in entries for hook in entry['hooks']]
+            wanted = [hook['command'] for entries in reference['hooks'].values()
+                      for entry in entries for hook in entry['hooks']]
+            self.assertEqual(sorted(commands), sorted(wanted))
 
     def test_installer_keeps_existing_claude_settings(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -396,7 +399,142 @@ class StandardsTests(unittest.TestCase):
             settings = json.loads((consumer / '.claude/settings.json').read_text())
             self.assertEqual(settings['permissions'], own['permissions'])
             self.assertEqual(settings['hooks']['PreToolUse'][0], own['hooks']['PreToolUse'][0])
-            self.assertEqual(len(settings['hooks']['PreToolUse']), 2)
+            self.assertEqual(len(settings['hooks']['PreToolUse']), 3)
+
+    def _hook(self, script, payload, env=None):
+        clean = {k: v for k, v in os.environ.items()
+                 if k not in ('CI', 'GITHUB_ACTIONS', 'CLAUDE_CODE_REMOTE', 'REMOTE_CONTAINERS',
+                              'CODESPACES', 'DEVCONTAINER')}
+        clean.update(env or {})
+        run = subprocess.run(['bash', str(ROOT / script)], input=json.dumps(payload),
+                             capture_output=True, text=True, env=clean)
+        return json.loads(run.stdout) if run.stdout.strip() else {}
+
+    def test_container_guard_keeps_the_toolchain_off_the_host(self):
+        if Path('/.dockerenv').exists() or Path('/run/.containerenv').exists():
+            self.skipTest('inside a container the guard allows everything by design')
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+            decide = lambda command: self._hook('claude-hooks/guard_container_only.sh', {
+                'tool_input': {'command': command}, 'cwd': str(repo)}).get(
+                'hookSpecificOutput', {}).get('permissionDecision', 'pass')
+            self.assertEqual(decide('pnpm test'), 'ask')
+            (repo / 'compose.yml').write_text('services: {}\n')
+            cases = {
+                'pnpm run test': 'deny',
+                'cd ui && pnpm exec vitest run': 'deny',
+                'FOO=1 npx prettier --check .': 'deny',
+                "bash -c 'npm ci'": 'deny',
+                'python3 -m pytest -q': 'deny',
+                'python3 manage.py migrate': 'deny',
+                'timeout 60 node_modules/.bin/eslint .': 'deny',
+                'sudo -E uv sync': 'deny',
+                "docker compose run --rm ui sh -c 'pnpm test; pnpm lint'": 'pass',
+                'docker compose exec api pytest': 'pass',
+                'python3 scripts/docs_toc.py --fix': 'pass',
+                'git status && ls': 'pass',
+                'echo pnpm': 'pass',
+                'grep -rn pnpm package.json': 'pass',
+            }
+            for command, expected in cases.items():
+                with self.subTest(command=command):
+                    self.assertEqual(decide(command), expected)
+
+    def test_em_dash_guards(self):
+        dash = chr(0x2014)
+        decide = lambda tool_input: self._hook('claude-hooks/guard_no_em_dash.sh', {
+            'tool_input': tool_input, 'cwd': str(ROOT)}).get('hookSpecificOutput', {}).get(
+            'permissionDecision', 'pass')
+        self.assertEqual(decide({'file_path': 'a.md', 'content': f'a {dash} b'}), 'deny')
+        self.assertEqual(decide({'old_string': 'x', 'new_string': f'a{dash}'}), 'deny')
+        self.assertEqual(decide({'edits': [{'new_string': 'a'}, {'new_string': dash}]}), 'deny')
+        self.assertEqual(decide({'command': f'git commit -m "a {dash} b"'}), 'deny')
+        self.assertEqual(decide({'command': "grep -P '\\x{2014}' -r ."}), 'pass')
+        self.assertEqual(decide({'file_path': 'a.md', 'content': 'a, b'}), 'pass')
+        stop = lambda payload: self._hook('claude-hooks/guard_reply_em_dash.sh', payload)
+        self.assertEqual(stop({'last_assistant_message': f'x {dash} y'}).get('decision'), 'block')
+        self.assertEqual(stop({'last_assistant_message': f'x {dash} y', 'stop_hook_active': True}), {})
+        self.assertEqual(stop({'last_assistant_message': 'x, y'}), {})
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            git = lambda *args: subprocess.run(['git', *args], cwd=repo, capture_output=True, text=True)
+            git('init', '-q', '-b', 'feature/x')
+            (repo / 'old.md').write_text(f'kept {dash}\n')
+            git('add', '.')
+            git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--no-verify', '-m', 'x')
+            (repo / 'old.md').write_text(f'kept {dash}\nnew line\n')
+            git('add', '.')
+            guard = lambda: subprocess.run(['bash', str(ROOT / 'hooks/guard_protected_commit.sh')],
+                                           cwd=repo, capture_output=True, text=True)
+            self.assertEqual(guard().returncode, 0, 'lines written before the rule do not block')
+            (repo / 'new.md').write_text(f'a {dash} b\n')
+            git('add', '.')
+            blocked = guard()
+            self.assertEqual(blocked.returncode, 1)
+            self.assertIn('new.md:1', blocked.stderr)
+
+    def test_session_start_injects_the_whole_agent_standard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+            (repo / '.agents').mkdir()
+            (repo / '.agents/agent-standard.md').write_text('# Agent standard\nRULE-MARKER\n')
+            out = self._hook('claude-hooks/inject_agent_standard.sh', {'cwd': str(repo), 'source': 'compact'})
+            context = out['hookSpecificOutput']['additionalContext']
+            self.assertEqual(out['hookSpecificOutput']['hookEventName'], 'SessionStart')
+            self.assertIn('RULE-MARKER', context)
+            self.assertIn('session event: compact', context)
+            self.assertIn('no Compose file', context)
+
+    def test_vendored_hooks_are_one_list(self):
+        setup = (ROOT / 'setup.sh').read_text()
+        listed = re.search(r"VENDORED='([^']*)'", setup).group(1).split()
+        self.assertEqual(listed, self._propagate_functions()['VENDORED'])
+        for name in listed:
+            with self.subTest(name=name):
+                self.assertTrue((ROOT / name).is_file())
+        reference = json.loads((ROOT / 'claude-hooks/settings.json').read_text())
+        for entries in reference['hooks'].values():
+            for entry in entries:
+                for hook in entry['hooks']:
+                    script = re.search(r'\.claude/standards/(\S+\.sh)', hook['command']).group(1)
+                    self.assertIn(script, listed)
+        self.assertNotIn(chr(0x2014), ''.join((ROOT / name).read_text() for name in listed))
+
+    def test_installer_moves_the_old_linked_hooks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            consumer = Path(directory)
+            subprocess.run(['git', 'init', '-q', str(consumer)], check=True)
+            package = consumer / 'node_modules/@lumina-w/dev-standards'
+            package.parent.mkdir(parents=True)
+            shutil.copytree(ROOT, package, ignore=shutil.ignore_patterns('.git', 'node_modules', '__pycache__'))
+            (consumer / '.claude/hooks').mkdir(parents=True)
+            old = consumer / '.claude/hooks/guard_protected_commit.sh'
+            old.symlink_to(package / 'claude-hooks/guard_protected_commit.sh')
+            legacy = 'bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/guard_protected_commit.sh'
+            (consumer / '.claude/settings.json').write_text(json.dumps({'hooks': {'PreToolUse': [
+                {'matcher': 'Bash', 'hooks': [{'type': 'command', 'command': legacy}]}]}}))
+            subprocess.run(['bash', str(package / 'setup.sh'), '--manager=none'],
+                           cwd=consumer, capture_output=True, text=True, check=True)
+            self.assertFalse(old.exists() or old.is_symlink())
+            text = (consumer / '.claude/settings.json').read_text()
+            self.assertNotIn('/.claude/hooks/', text)
+            self.assertIn('/.claude/standards/claude-hooks/guard_protected_commit.sh', text)
+            register = self._propagate_functions()['register_hooks']
+            reference = json.loads((ROOT / 'claude-hooks/settings.json').read_text())
+            migrated = register({'hooks': {'PreToolUse': [
+                {'matcher': 'Bash', 'hooks': [{'type': 'command', 'command': legacy}]}]}}, reference)
+            self.assertEqual(migrated, register(json.loads(json.dumps(migrated)), reference))
+            self.assertNotIn('/.claude/hooks/', json.dumps(migrated))
+
+    def test_agent_standard_workflow_is_reusable_only(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/shared-agent-standard.yml').read_text())
+        self.assertEqual(list(workflow[True]), ['workflow_call'])
+        self.assertEqual(set(workflow['jobs']), {'em-dash', 'claude-hooks'})
+        text = (ROOT / '.github/workflows/shared-agent-standard.yml').read_text()
+        self.assertNotIn(chr(0x2014), text)
+        self.assertIn('BASE_SHA: ${{ github.event.pull_request.base.sha }}', text)
 
     def test_agent_standard_and_templates(self):
         standard = (ROOT / 'docs/agent-standard.md').read_text()
@@ -631,6 +769,8 @@ class StandardsTests(unittest.TestCase):
         def fake(files):
             def gh(*args, data=None, check=True):
                 path = args[0]
+                if path.startswith('repos/lumina-w/engineering-standards/contents/claude-hooks/settings.json'):
+                    return enc((ROOT / 'claude-hooks/settings.json').read_text())
                 if path.startswith('repos/lumina-w/engineering-standards/contents/'):
                     return enc('new ' + path.split('/contents/')[1].split('?')[0])
                 if path.endswith('/branches/dev'):
@@ -642,13 +782,18 @@ class StandardsTests(unittest.TestCase):
             return gh
         preset = '"github>lumina-w/engineering-standards//configs/renovate/default.json'
         pinned = {'renovate.json': f'{{"extends": [{preset}#v1.8.0"]}}'}
+        # A consumer also gets the committed Claude Code hooks: every vendored file,
+        # their README and the settings that register them.
+        hooks = len(code['VENDORED']) + 2
         cases = (
-            ({'.github/workflows/ci.yml': caller}, 3),
-            ({'.github/workflows/ci.yml': caller, '.claude/shared-git-flow.md': 'old'}, 4),
-            ({'.github/workflows/ci.yml': caller, '.agents/agent-standard.md': 'new docs/agent-standard.md'}, 2),
-            ({'.github/workflows/ci.yml': caller, 'renovate.json': f'{{"extends": [{preset}"]}}'}, 3),
-            ({'.github/workflows/ci.yml': caller, 'renovate.json': f'{{"extends": [{preset}#v2.0.0"]}}'}, 2),
-            ({'.github/workflows/ci.yml': caller, **pinned, '.github/dependabot.yml': 'x'}, 4),
+            ({'.github/workflows/ci.yml': caller}, 3 + hooks),
+            ({'.github/workflows/ci.yml': caller, '.claude/shared-git-flow.md': 'old'}, 4 + hooks),
+            ({'.github/workflows/ci.yml': caller, '.agents/agent-standard.md': 'new docs/agent-standard.md'},
+             2 + hooks),
+            ({'.github/workflows/ci.yml': caller, 'renovate.json': f'{{"extends": [{preset}"]}}'}, 3 + hooks),
+            ({'.github/workflows/ci.yml': caller, 'renovate.json': f'{{"extends": [{preset}#v2.0.0"]}}'},
+             2 + hooks),
+            ({'.github/workflows/ci.yml': caller, **pinned, '.github/dependabot.yml': 'x'}, 4 + hooks),
             ({'.github/workflows/ci.yml': 'jobs: {}\n'}, 0),
         )
         for files, expected in cases:

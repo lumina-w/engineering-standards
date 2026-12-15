@@ -63,7 +63,7 @@ if [ "$confirm_only" -eq 0 ] && git rev-parse --git-dir >/dev/null 2>&1; then
   fi
   target="$(git symbolic-ref --quiet --short HEAD 2>/dev/null)" || target=""
   if [ -n "$target" ] && [ ${#sources[@]} -gt 0 ]; then
-    "$(self_dir)/guard_push_chain.sh" --merge "$target" "${sources[@]}" || exit 1
+    bash "$(self_dir)/guard_push_chain.sh" --merge "$target" "${sources[@]}" || exit 1
   fi
 fi
 
