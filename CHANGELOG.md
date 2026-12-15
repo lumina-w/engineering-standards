@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- React Design System Standard, WCAG layout checks (section 8) corrected before any library adopted them: 1.4.12 Text Spacing now flags any element whose content outgrows its box, not only one with `overflow: hidden`, so text that spills out of a fixed-height control fails too (scroll containers excepted); 2.4.11 Focus Not Obscured runs on every story, not only templates and pages, which a library with atoms only does not have yet; and each check fails when it selects no story.
+
 ## 4.2.0 (2026-12-15)
 
 - React Design System Standard, amended (section 8): new blocking **WCAG layout checks** in `test:a11y` for three criteria axe cannot measure: 1.4.10 Reflow (no horizontal scroll at 320 CSS pixels), 1.4.12 Text Spacing (no clipped text with the criterion's spacing injected) and 2.4.11 Focus Not Obscured (no focused element entirely covered while tabbing through templates and pages). Both libraries documented these criteria as reviewed by hand only.
