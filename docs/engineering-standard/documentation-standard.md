@@ -212,7 +212,7 @@ says. A repository that still releases by hand writes the same
 | `docs/roadmap.md` | The repository's pending work, each item saying what is missing and who it depends on; a closed item is deleted, its history stays in git and the pull requests | none |
 
 Public user guides live in the product's `*-docs` repository. Internal
-company documentation lives in `luminaw-os-back`.
+company documentation lives in `luminaw`.
 
 A repository's pending work lives in that repository's `docs/roadmap.md`:
 
@@ -220,7 +220,7 @@ A repository's pending work lives in that repository's `docs/roadmap.md`:
   (`roadmap-YYYY-MM-DD.md`) or another repository's roadmap kept inside it.
 - An item that spans several repositories is written in each one it touches.
 - Work that belongs to no repository (organization settings and secrets,
-  runners and hosts, the owner's own tasks) goes to the `luminaw-os-back`
+  runners and hosts, the owner's own tasks) goes to the `luminaw`
   roadmap.
 - No roadmap lives outside a repository, such as a loose file in a local
   folder.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.1 (2026-12-15)
+
+- Documentation references to `luminaw-os-back`, renamed to `luminaw`: the Documentation Standard sends internal company documentation and work that belongs to no repository to `luminaw`, and the Internal Product Integration Standard (1.4.1, editorial) and its README point to the commercial model and ADR-014 at `api/docs/ipi-program/` of `lumina-w/luminaw`.
+
 ## 4.3.0 (2026-12-15)
 
 - React Design System Standard, amended. Section 3, new rule 6: every list of names is alphabetical, in the documentation (the Storybook sidebar inside each layer, lists and tables in READMEs, Docs pages and `docs/`) and in the code (barrel exports, import and export specifiers, `package.json` subpath exports, component props), enforced by `eslint-plugin-perfectionist`; the atomic layer order, scales, the fixed sections of a page and Anatomy parts keep their own order. Section 6: Foundations are defined as exactly eight pages, now listed alphabetically (Brand, Colors, Elevation, Iconography, Motion, Shape, Spacing, Typography), each with what it holds and what it does not; Brand includes the logo files, favicons, app icons and social card image the library publishes.
