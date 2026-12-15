@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.2.0 (2026-12-15)
+
+- React Design System Standard, amended (section 8): new blocking **WCAG layout checks** in `test:a11y` for three criteria axe cannot measure: 1.4.10 Reflow (no horizontal scroll at 320 CSS pixels), 1.4.12 Text Spacing (no clipped text with the criterion's spacing injected) and 2.4.11 Focus Not Obscured (no focused element entirely covered while tabbing through templates and pages). Both libraries documented these criteria as reviewed by hand only.
+
+### Adoption
+
+- Applies to the repos with a design system library: `luminaw` (`ui/`) and `terracore` (`ui/`).
+- Add the three checks of section 8 to `test:a11y`, run against the built Storybook inside the `dev` image, as Playwright tests that fail the job.
+- Fix every story they flag, or list a story the criterion exempts by id with its reason, next to the test.
+- Update the Accessibility section of the Typography (1.4.12), Spacing (1.4.10) and Elevation (2.4.11) Foundations pages to name the new test instead of "reviewed per component".
+- One PR per library.
+
 ## 4.1.0 (2026-12-15)
 
 - React Design System Standard, amended (section 6): every Foundations page follows the new `templates/react-design-system/docs/foundation-docs.mdx` with fixed sections in a fixed order (Overview, When to use which, Tokens, Modes and preferences, Accessibility, In code, Do and don't), and names the WCAG 2.2 success criteria its foundation carries, listed per page. Until now the standard named the eight pages but not their structure, so the libraries drifted apart.
