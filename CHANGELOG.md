@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.1.0 (2026-12-15)
 
 - React Design System Standard, amended (section 6): every Foundations page follows the new `templates/react-design-system/docs/foundation-docs.mdx` with fixed sections in a fixed order (Overview, When to use which, Tokens, Modes and preferences, Accessibility, In code, Do and don't), and names the WCAG 2.2 success criteria its foundation carries, listed per page. Until now the standard named the eight pages but not their structure, so the libraries drifted apart.
 
