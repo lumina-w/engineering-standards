@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.1 (2026-12-15)
 
 - Documentation references to `luminaw-os-back`, renamed to `luminaw`: the Documentation Standard sends internal company documentation and work that belongs to no repository to `luminaw`, and the Internal Product Integration Standard (1.4.1, editorial) and its README point to the commercial model and ADR-014 at `api/docs/ipi-program/` of `lumina-w/luminaw`.
 
