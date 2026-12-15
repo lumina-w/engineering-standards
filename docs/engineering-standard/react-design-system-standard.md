@@ -84,7 +84,13 @@ The matrix fixes major versions only. The exact versions live in the lockfile an
    - `./theme.css`: Tailwind v4 `@theme` mapping and base layers for Tailwind v4 consumers.
    - `./styles.css`: precompiled stylesheet fallback when a consumer does not run Tailwind v4 over library sources.
    - Declare `"sideEffects": ["**/*.css"]` so bundlers preserve consumer bundle budgets.
-5. **Composition only:** a new component is built from the library's foundation tokens (colour, typography, spacing, radius, shadow, motion) and its existing atoms and, for an organism or template, its molecules. It never carries one-off styles: no hard-coded values, no CSS outside the tokens, no visual that does not come from a lower layer. A new atom uses foundation tokens only. When a component needs a value the foundations do not have, the token is proposed and added to the foundations first.
+5. **Composition only:** a new component is built from the library's foundation tokens (colour, motion, radius, shadow, spacing, typography) and its existing atoms and, for an organism or template, its molecules. It never carries one-off styles: no hard-coded values, no CSS outside the tokens, no visual that does not come from a lower layer. A new atom uses foundation tokens only. When a component needs a value the foundations do not have, the token is proposed and added to the foundations first.
+6. **Alphabetical order:** every list of names is sorted alphabetically (case-insensitive, by the English name), in the documentation and in the code, so a person or an agent finds an entry without reading the whole list, and two pull requests that add entries do not fight over where to put them:
+   - **Storybook:** inside `Foundations/` and inside each atomic layer, pages and components sort alphabetically (`parameters.options.storySort` with `method: 'alphabetical'`).
+   - **Documentation:** every list or table of components, Foundations pages, token groups, props or files in a README, a Docs page or `docs/` (the WCAG table of section 6 included).
+   - **Code:** the exports of every barrel file (`src/index.ts` and each layer's index), the specifiers of every `import` and `export`, the subpath keys of `package.json` `exports`, and the props of every component's props type. ESLint enforces it with `eslint-plugin-perfectionist` (`sort-imports`, `sort-named-imports`, `sort-exports`, `sort-named-exports`, `sort-object-types` and `sort-interfaces`, all with `type: 'alphabetical'`), so `pnpm run lint --fix` sorts and CI fails on an unsorted list.
+
+   Four orders carry meaning and keep it: the atomic layers (`Foundations`, `Atoms`, `Molecules`, `Organisms`, `Templates`), a scale (`xs` to `xl`, palette steps, durations), the fixed sections of a Foundations or Docs page (section 6), and the parts of an Anatomy section, in the order they appear on screen. Inside an `exports` entry, the condition keys keep Node's resolution order (`types` first).
 
 ## 4. Design tokens
 
@@ -115,9 +121,9 @@ one.
    in kebab-case, with the library prefix (`--w-`, `--okroot-`). A semantic
    name never describes its appearance (`green`, `dark`, `big`): it
    describes its purpose, so it survives a change of value.
-4. **Categories.** Colour, typography (family, size, line height, weight,
-   letter spacing as composite styles), spacing, radius, shadow (elevation),
-   motion (duration and easing), z-index layers and breakpoints. A value
+4. **Categories.** Breakpoints, colour, motion (duration and easing),
+   radius, shadow (elevation), spacing, typography (family, size, line
+   height, weight, letter spacing as composite styles) and z-index layers. A value
    outside them is proposed as a token first (section 3, rule 5).
 5. **Modes.** Light and dark (and the system preference) change semantic
    tokens only, and set `color-scheme` so native controls follow. Every
@@ -166,11 +172,22 @@ an agent can predict a component it has never used.
 Storybook is the documentation site: there is no separate docs site, which
 drifts from the code.
 
-1. **Foundations** are written MDX pages under `Foundations/` (Colors,
-   Typography, Spacing, Shape, Elevation, Motion, Iconography, Brand), each
-   from `templates/react-design-system/docs/foundation-docs.mdx`. Every page
-   keeps these sections in this order; a section is never deleted, and one
-   with nothing to say says so in one sentence:
+1. **Foundations** are the visual decisions every component reads and no component owns: the token categories of section 4 and the brand assets, documented as written MDX pages under `Foundations/`. There are exactly these eight pages, in this order (alphabetical, section 3, rule 6):
+
+   | Page | Holds | Does not hold |
+   |---|---|---|
+   | Brand | The brand marks, their clear space and minimum size, and the files the library publishes from them (logo files, favicons, app and maskable icons, social card image), with the size and use of each | Product copy, voice and tone, marketing imagery |
+   | Colors | The palette (primitive), the colour roles (semantic) with their light and dark values, the contrast pairs, the focus ring and selection colours | Chart palettes of one product, a component's own colours (component tokens live with the component) |
+   | Elevation | Shadows, the z-index layer order, blur and opacity | The animation of what floats (Motion) |
+   | Iconography | The icon set, its sizes, how an icon gets an accessible name, the catalog | Illustrations, the brand mark (Brand) |
+   | Motion | Durations, easings, reduced-motion behaviour, the loops that exist | The transitions of one component (its Docs page) |
+   | Shape | Radii, border widths, the focus outline | Shadows (Elevation), space (Spacing) |
+   | Spacing | The spacing scale, the layout tokens (container, gutter, section padding, reading width), sizes (control heights, touch target, icon boxes), the gap, inset and offset roles, breakpoints | Grids or page layouts of one product (templates) |
+   | Typography | Typefaces, the primitive families and weights, the text styles (size, line height, tracking, weight, case) and the type scale | Guidelines for writing labels and messages (each Docs page's Content section) |
+
+   Anything else is not a foundation: a component, a pattern or a template has its own Docs page, and product guidance lives in the product. A value a component needs that no foundation has is proposed as a token first (section 3, rule 5) and then documented on its page.
+
+   Each page is built from `templates/react-design-system/docs/foundation-docs.mdx` and keeps these sections in this order; a section is never deleted, and one with nothing to say says so in one sentence:
 
    | Section | Holds |
    |---|---|
@@ -186,14 +203,14 @@ drifts from the code.
 
    | Page | WCAG 2.2 success criteria |
    |---|---|
-   | Colors | 1.4.1 Use of Color, 1.4.3 Contrast (Minimum), 1.4.11 Non-text Contrast |
-   | Typography | 1.3.1 Info and Relationships (heading level follows the outline, not the size), 1.4.4 Resize Text, 1.4.12 Text Spacing |
-   | Spacing | 2.5.8 Target Size (Minimum), 1.4.10 Reflow |
-   | Shape | 2.4.7 Focus Visible, 1.4.11 Non-text Contrast (borders and the focus outline) |
-   | Elevation | 2.4.11 Focus Not Obscured (Minimum) (the layer order), 1.4.11 Non-text Contrast (a floating surface keeps a border under forced colours) |
-   | Motion | 2.2.2 Pause, Stop, Hide, 2.3.1 Three Flashes or Below Threshold, 2.3.3 Animation from Interactions |
-   | Iconography | 1.1.1 Non-text Content, 1.4.11 Non-text Contrast, 2.5.3 Label in Name |
    | Brand | 1.1.1 Non-text Content (the mark's text alternative), 1.4.11 Non-text Contrast (the mark on its backgrounds) |
+   | Colors | 1.4.1 Use of Color, 1.4.3 Contrast (Minimum), 1.4.11 Non-text Contrast |
+   | Elevation | 1.4.11 Non-text Contrast (a floating surface keeps a border under forced colours), 2.4.11 Focus Not Obscured (Minimum) (the layer order) |
+   | Iconography | 1.1.1 Non-text Content, 1.4.11 Non-text Contrast, 2.5.3 Label in Name |
+   | Motion | 2.2.2 Pause, Stop, Hide, 2.3.1 Three Flashes or Below Threshold, 2.3.3 Animation from Interactions |
+   | Shape | 1.4.11 Non-text Contrast (borders and the focus outline), 2.4.7 Focus Visible |
+   | Spacing | 1.4.10 Reflow, 2.5.8 Target Size (Minimum) |
+   | Typography | 1.3.1 Info and Relationships (heading level follows the outline, not the size), 1.4.4 Resize Text, 1.4.12 Text Spacing |
 2. **Every component has a Docs page** from
    `templates/react-design-system/docs/component-docs.mdx`, copied next to
    the component as `<component>.mdx` with its name, import and placeholders
@@ -311,7 +328,9 @@ A library adopts the 2026-12-09 amendment in one PR into `main`:
 - `release.yml` calls `shared-release-design-system.yml` on `push` to `main`, granting `contents: write`, `issues: write`, `pull-requests: write` and `id-token: write` and passing `RELEASE_APP_PRIVATE_KEY` by name, instead of installing and publishing on the runner.
 - The package registers the repository and `release.yml` as its trusted publisher on npmjs.com.
 
-A library adopts the WCAG layout checks of section 8 in one PR that adds the three checks to `test:a11y`, fixes what they find (or lists an exempt story with its reason) and updates the Accessibility section of the Typography, Spacing and Elevation pages to name these tests.
+A library adopts alphabetical order (section 3, rule 6) and the Foundations scope (section 6) in one PR: `storySort` alphabetical inside each layer, `eslint-plugin-perfectionist` with the rules of rule 6 and `lint --fix` applied, the lists and tables of its docs sorted, and anything on a Foundations page that rule 1 of section 6 does not list moved to the component or product that owns it.
+
+A library adopts the WCAG layout checks of section 8 in one PR that adds the three checks to `test:a11y`, fixes what they find (or lists an exempt story with its reason) and updates the Accessibility section of the Elevation, Spacing and Typography pages to name these tests.
 
 A library adopts the 2026-12-15 amendment (the Foundations page structure of section 6) in one PR that restructures its `src/foundations/` pages and changes nothing else.
 
