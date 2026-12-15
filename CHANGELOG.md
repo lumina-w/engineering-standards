@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Roadmap (`docs/roadmap.md`): records the local tooling gaps found on the workstation and the owner's file naming guard, which a hook in `wavival-coding-config` enforces but the global instructions do not describe.
+
 ## 4.0.0 (2026-12-14)
 
 - The agent standard is enforced, not only written. New Claude Code hooks: `guard_container_only.sh` denies the project toolchain on the host in a repo with a Compose file ("Develop inside the container"); `guard_no_em_dash.sh` denies writes, edits and commands with the em-dash, and `guard_reply_em_dash.sh` sends back a chat reply that has one; `inject_agent_standard.sh` adds the whole agent standard and the Docker environment's state to the session at every start and after every compaction. The pre-commit hook rejects added lines with the em-dash (`hooks/guard_no_em_dash.sh`).
