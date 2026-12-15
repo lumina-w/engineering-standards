@@ -246,6 +246,10 @@ Every pull request into `dev`, and every promotion into `stg` and `main`, must p
 - **Storybook build and WCAG 2.2 AA audit:** `pnpm run build-storybook` followed by `pnpm run test:a11y` (Playwright + `axe-core` in light and dark themes).
 - **Interaction tests:** every story with a `play` function runs as a test through `@storybook/addon-vitest`, from the library's `test:stories` script. Behaviour (keyboard, focus, open and close, form state) is asserted in `play` functions, not only rendered.
 - **Visual regression:** the library's `test:visual` script screenshots every story of the built Storybook with Playwright `toHaveScreenshot` in light and dark and compares them with the committed baselines. Baselines are generated and checked only inside the `dev` image, so fonts and rendering match between a workstation and CI; a pull request that changes a baseline shows the image diff for review.
+- **WCAG layout checks:** three criteria axe cannot measure are asserted by Playwright on the built Storybook, in the library's `test:a11y`:
+  - **1.4.10 Reflow:** every story at a 320 CSS pixel wide viewport scrolls only vertically (`document.documentElement.scrollWidth` is at most `window.innerWidth`). A story whose content the criterion exempts (a data table, a map, code) is listed by id with that reason.
+  - **1.4.12 Text Spacing:** with line height 1.5, paragraph spacing 2em, letter spacing 0.12em and word spacing 0.16em injected on every element, no element that holds text clips it: none whose `overflow` hides or clips content has a `scrollHeight` or `scrollWidth` larger than its client box.
+  - **2.4.11 Focus Not Obscured (Minimum):** in every template and page story, tabbing through every focusable element leaves each one at least partly visible: `document.elementFromPoint` returns the element or a descendant at some point of its box, so a sticky header or a floating layer never covers it entirely.
 - **Token checks:** the generated token files match the source, no component references a primitive token, and every semantic contrast pair passes (section 4).
 - **Package tarball verification:** `pnpm pack --dry-run` confirming only compiled `dist/` artifacts and metadata ship.
 - **Security gates:** Gitleaks secret scan and blocking `pnpm audit --audit-level=high`.
@@ -305,6 +309,8 @@ A library adopts the 2026-12-09 amendment in one PR into `main`:
 - `.releaserc.json` with `"branches": ["main"]` and `publishConfig` pointing at `https://registry.npmjs.org/` with `access: public`; no `.npmrc` entry for `@lumina-w`.
 - `release.yml` calls `shared-release-design-system.yml` on `push` to `main`, granting `contents: write`, `issues: write`, `pull-requests: write` and `id-token: write` and passing `RELEASE_APP_PRIVATE_KEY` by name, instead of installing and publishing on the runner.
 - The package registers the repository and `release.yml` as its trusted publisher on npmjs.com.
+
+A library adopts the WCAG layout checks of section 8 in one PR that adds the three checks to `test:a11y`, fixes what they find (or lists an exempt story with its reason) and updates the Accessibility section of the Typography, Spacing and Elevation pages to name these tests.
 
 A library adopts the 2026-12-15 amendment (the Foundations page structure of section 6) in one PR that restructures its `src/foundations/` pages and changes nothing else.
 
