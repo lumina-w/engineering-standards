@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.0.1 (2026-12-15)
 
 - Roadmap (`docs/roadmap.md`): records the local tooling gaps found on the workstation and the owner's file naming guard, which a hook in `wavival-coding-config` enforces but the global instructions do not describe.
 
