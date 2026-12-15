@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- React Design System Standard, amended. Section 3, new rule 6: every list of names is alphabetical, in the documentation (the Storybook sidebar inside each layer, lists and tables in READMEs, Docs pages and `docs/`) and in the code (barrel exports, import and export specifiers, `package.json` subpath exports, component props), enforced by `eslint-plugin-perfectionist`; the atomic layer order, scales, the fixed sections of a page and Anatomy parts keep their own order. Section 6: Foundations are defined as exactly eight pages, now listed alphabetically (Brand, Colors, Elevation, Iconography, Motion, Shape, Spacing, Typography), each with what it holds and what it does not; Brand includes the logo files, favicons, app icons and social card image the library publishes.
+
+### Adoption
+
+- Applies to the repos with a design system library: `luminaw` (`ui/`) and `terracore` (`ui/`).
+- Set `parameters.options.storySort` to `{ method: 'alphabetical', order: ['Foundations', 'Atoms', 'Molecules', 'Organisms', 'Templates'] }` in `.storybook/preview`.
+- Add `eslint-plugin-perfectionist` with `sort-imports`, `sort-named-imports`, `sort-exports`, `sort-named-exports`, `sort-object-types` and `sort-interfaces` (`type: 'alphabetical'`), run `pnpm run lint --fix` and commit the result.
+- Sort the lists and tables of components, pages, props and files in the library's README, Docs pages and `docs/`.
+- Check every Foundations page against the table of section 6, and move what it does not list to the component or product that owns it.
+- One PR per library.
+
 ## 4.2.1 (2026-12-15)
 
 - React Design System Standard, WCAG layout checks (section 8) corrected before any library adopted them: 1.4.12 Text Spacing now flags any element whose content outgrows its box, not only one with `overflow: hidden`, so text that spills out of a fixed-height control fails too (scroll containers excepted); 2.4.11 Focus Not Obscured runs on every story, not only templates and pages, which a library with atoms only does not have yet; and each check fails when it selects no story.
