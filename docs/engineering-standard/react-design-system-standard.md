@@ -167,9 +167,33 @@ Storybook is the documentation site: there is no separate docs site, which
 drifts from the code.
 
 1. **Foundations** are written MDX pages under `Foundations/` (Colors,
-   Typography, Spacing, Shape, Elevation, Motion, Iconography, Brand): what
-   each token is for, when to use it, the scale, the contrast pairs, with the
-   swatches rendered from the token source, never copied by hand.
+   Typography, Spacing, Shape, Elevation, Motion, Iconography, Brand), each
+   from `templates/react-design-system/docs/foundation-docs.mdx`. Every page
+   keeps these sections in this order; a section is never deleted, and one
+   with nothing to say says so in one sentence:
+
+   | Section | Holds |
+   |---|---|
+   | Overview | What the foundation governs and the principle behind it, one paragraph |
+   | When to use which | How to pick each role by purpose, and which role to use instead |
+   | Tokens | Semantic roles first, then the primitives they point at, with tables, swatches and specimens rendered from the token source, never copied by hand. Colors also renders its contrast pairs |
+   | Modes and preferences | What changes in dark mode, under `prefers-reduced-motion` and under `forced-colors`, and what does not |
+   | Accessibility | The WCAG 2.2 success criteria the foundation carries (table below), each with the value the tokens meet and the test that checks it |
+   | In code | The CSS custom property, the Tailwind utility and the atom that read the tokens |
+   | Do and don't | Paired examples of correct and incorrect use |
+
+   The criteria each page names, at least:
+
+   | Page | WCAG 2.2 success criteria |
+   |---|---|
+   | Colors | 1.4.1 Use of Color, 1.4.3 Contrast (Minimum), 1.4.11 Non-text Contrast |
+   | Typography | 1.3.1 Info and Relationships (heading level follows the outline, not the size), 1.4.4 Resize Text, 1.4.12 Text Spacing |
+   | Spacing | 2.5.8 Target Size (Minimum), 1.4.10 Reflow |
+   | Shape | 2.4.7 Focus Visible, 1.4.11 Non-text Contrast (borders and the focus outline) |
+   | Elevation | 2.4.11 Focus Not Obscured (Minimum) (the layer order), 1.4.11 Non-text Contrast (a floating surface keeps a border under forced colours) |
+   | Motion | 2.2.2 Pause, Stop, Hide, 2.3.1 Three Flashes or Below Threshold, 2.3.3 Animation from Interactions |
+   | Iconography | 1.1.1 Non-text Content, 1.4.11 Non-text Contrast, 2.5.3 Label in Name |
+   | Brand | 1.1.1 Non-text Content (the mark's text alternative), 1.4.11 Non-text Contrast (the mark on its backgrounds) |
 2. **Every component has a Docs page** from
    `templates/react-design-system/docs/component-docs.mdx`, copied next to
    the component as `<component>.mdx` with its name, import and placeholders
@@ -281,6 +305,8 @@ A library adopts the 2026-12-09 amendment in one PR into `main`:
 - `.releaserc.json` with `"branches": ["main"]` and `publishConfig` pointing at `https://registry.npmjs.org/` with `access: public`; no `.npmrc` entry for `@lumina-w`.
 - `release.yml` calls `shared-release-design-system.yml` on `push` to `main`, granting `contents: write`, `issues: write`, `pull-requests: write` and `id-token: write` and passing `RELEASE_APP_PRIVATE_KEY` by name, instead of installing and publishing on the runner.
 - The package registers the repository and `release.yml` as its trusted publisher on npmjs.com.
+
+A library adopts the 2026-12-15 amendment (the Foundations page structure of section 6) in one PR that restructures its `src/foundations/` pages and changes nothing else.
 
 A library adopts the 2026-12-13 amendment (sections 4 to 10) in its own pull requests, foundations first, then one atomic layer at a time: every existing component starts as `experimental` or `beta` by the criteria of section 7, and moves up as it meets them.
 

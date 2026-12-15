@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- React Design System Standard, amended (section 6): every Foundations page follows the new `templates/react-design-system/docs/foundation-docs.mdx` with fixed sections in a fixed order (Overview, When to use which, Tokens, Modes and preferences, Accessibility, In code, Do and don't), and names the WCAG 2.2 success criteria its foundation carries, listed per page. Until now the standard named the eight pages but not their structure, so the libraries drifted apart.
+
+### Adoption
+
+- Applies to the repos with a design system library: `luminaw` (`ui/`) and `terracore` (`ui/`).
+- Restructure each page under `src/foundations/` with the sections of `templates/react-design-system/docs/foundation-docs.mdx`, in that order, keeping the token tables and swatches rendered from the token source. A section with nothing to say keeps its heading and says so in one sentence.
+- In each page's Accessibility section, name the WCAG 2.2 success criteria of its row in section 6 of the standard, with the value the tokens meet and the test that checks it.
+- One PR per library, foundations only, before any component work that depends on them.
+
 ## 4.0.1 (2026-12-15)
 
 - Roadmap (`docs/roadmap.md`): records the local tooling gaps found on the workstation and the owner's file naming guard, which a hook in `wavival-coding-config` enforces but the global instructions do not describe.

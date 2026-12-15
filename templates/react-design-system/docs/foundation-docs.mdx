@@ -1,0 +1,56 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+import { TokenTable } from '@/foundations/blocks';
+
+<Meta title="Foundations/Spacing" />
+
+# Spacing
+
+One paragraph: what this foundation governs and the one principle behind it
+(for example, "Space is measured in steps of 4px; a product never invents a
+measure").
+
+## When to use which
+
+- How to pick a role by purpose, never by how it looks today.
+- One line per role group: what it is for, and the role to use instead when
+  it is not.
+
+## Tokens
+
+Semantic roles first, the primitives they point at last. Every table and
+swatch is rendered from the token source, never copied by hand.
+
+<TokenTable group="gap" preview="bar" />
+
+<TokenTable group="space" preview="bar" />
+
+## Modes and preferences
+
+What changes in dark mode, under `prefers-reduced-motion: reduce` and under
+`forced-colors: active`, and what stays the same. When nothing changes, say
+so in one sentence.
+
+## Accessibility
+
+The WCAG 2.2 success criteria this foundation carries (the table in section 6
+of the React Design System Standard), each with the value the tokens meet and
+the test that checks it:
+
+- **2.5.8 Target Size (Minimum):** every interactive target is at least
+  `size-touch-target`.
+- **1.4.10 Reflow:** layout tokens are fluid, so content reflows at 320 CSS
+  pixels without horizontal scrolling.
+
+## In code
+
+How a component or a product reads the tokens: the CSS custom property
+(`var(--w-gap-md)`), the Tailwind utility (`gap-md`) and the atom that applies
+them, if one does.
+
+## Do and don't
+
+| Do                                         | Don't                             |
+| ------------------------------------------ | --------------------------------- |
+| Space siblings with a `gap-*` role         | Use a value of the scale directly |
+| Ask for a new token when a role is missing | Hard-code `13px` in one component |
