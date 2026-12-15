@@ -35,6 +35,7 @@ repo (see [Repo sync](#repo-sync)).
   - [Identities](#identities)
   - [Repo sync](#repo-sync)
 - [Shared CI/CD workflows (`shared-*.yml`)](#shared-cicd-workflows-shared-yml)
+  - [`shared-agent-standard.yml`](#shared-agent-standardyml)
   - [`shared-commitlint.yml`](#shared-commitlintyml)
   - [`shared-pr-title.yml`](#shared-pr-titleyml)
   - [`shared-validate-pr-base.yml`](#shared-validate-pr-baseyml)
@@ -69,6 +70,7 @@ repo (see [Repo sync](#repo-sync)).
 | `shared-release-main-only.yml` | Releases a main-only repo on every push to `main`: computes the next version from the titles of the PRs merged since the last `vX.Y.Z` tag, creates the tag and the GitHub release, and optionally moves the major tag. |
 | `shared-update-behind-prs.yml` | Updates every open PR that is behind its base after each push to it, and a PR when it is opened, as `lumina-w-automerge`; skips drafts, forks and `no-auto-update`. |
 | `delete-merged-branches.yml` | Deletes remote branches whose PR was merged into `dev`, when the branch tip is still the PR head. |
+| `shared-agent-standard.yml` | Agent standard rules on each pull request: no added em-dash, and the committed Claude Code hooks match their release and are registered. |
 | `shared-commitlint.yml` | Conventional Commits lint of the commits each push introduces. |
 | `shared-pr-title.yml` | Conventional Commits lint of the PR title (part of the merge commit message). |
 | `shared-validate-pr-base.yml` | Enforces the PR direction `dev -> stg -> main`, and fails while auto-merge is armed on a PR into `stg` or `main`. |
@@ -736,6 +738,31 @@ Third-party actions are pinned: `actions/checkout@v7`,
 `peter-evans/repository-dispatch@v4`, `treosh/lighthouse-ci-action@v12`,
 `actions/upload-artifact@v7`, `actions/github-script@v8` and `aquasecurity/trivy-action` by commit SHA
 (v0.36.0).
+
+### `shared-agent-standard.yml`
+
+The server-side half of the agent standard hooks, so a change that skipped
+them (a commit with `--no-verify`, an agent without Claude Code, an edit in the
+GitHub UI) cannot merge. Call it on `pull_request` and make both jobs required.
+
+- `em-dash`: no line the pull request adds contains U+2014. Lines that were
+  already there do not fail it.
+- `claude-hooks`: `.claude/standards/README` names the release the hooks come
+  from; every file in `.claude/standards/` must be identical to that tag, every
+  hook of `claude-hooks/settings.json` must be there, and each must be
+  registered in `.claude/settings.json`. The upgrade PR of each release keeps
+  them current.
+
+```yaml
+on:
+  pull_request:
+jobs:
+  agent-standard:
+    uses: lumina-w/engineering-standards/.github/workflows/shared-agent-standard.yml@v4.0.0
+```
+
+The scripts are inline, so a repository cannot weaken the check by editing a
+file of its own.
 
 ### `shared-commitlint.yml`
 
