@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.4.0 (2026-12-16)
 
 - React Design System Standard, amended. Section 6: the Brand foundation holds the marks only (each mark from its master, when to use which, clear space, minimum size, the colour roles and backgrounds it may sit on, its text alternative). The files generated from the marks (favicons, app and maskable icons, social card image, logo rasters) are a delivery, not a design decision, so they move to a new first Storybook section, `Guides/`, as `Guides/Brand files` with each file's subpath, size, purpose and the `<head>` and manifest snippet. A mark in an interface goes through the `Logo` component; voice, illustration and marketing imagery stay in the brand guidelines. The section cites the split made by Material 3, Carbon, Atlassian, Primer and GOV.UK Frontend.
 
