@@ -9,6 +9,8 @@
   - Amended on 2026-12-13: design tokens, component API, documentation,
     component status and definition of done, interaction and visual tests,
     deprecation, design and code parity, libraries inside a product monorepo.
+  - Amended on 2026-12-16: the Brand foundation holds the marks only; the
+    files generated from them are documented under `Guides/` (section 6).
 - Scope: every UI library of the `lumina-w` organization, the role `ui` in
   [`rules/environments.json`](/rules/environments.json). The template is
   `templates/react-design-system/`.
@@ -90,7 +92,7 @@ The matrix fixes major versions only. The exact versions live in the lockfile an
    - **Documentation:** every list or table of components, Foundations pages, token groups, props or files in a README, a Docs page or `docs/` (the WCAG table of section 6 included).
    - **Code:** the exports of every barrel file (`src/index.ts` and each layer's index), the specifiers of every `import` and `export`, the subpath keys of `package.json` `exports`, and the props of every component's props type. ESLint enforces it with `eslint-plugin-perfectionist` (`sort-imports`, `sort-named-imports`, `sort-exports`, `sort-named-exports`, `sort-object-types` and `sort-interfaces`, all with `type: 'alphabetical'`), so `pnpm run lint --fix` sorts and CI fails on an unsorted list.
 
-   Four orders carry meaning and keep it: the atomic layers (`Foundations`, `Atoms`, `Molecules`, `Organisms`, `Templates`), a scale (`xs` to `xl`, palette steps, durations), the fixed sections of a Foundations or Docs page (section 6), and the parts of an Anatomy section, in the order they appear on screen. Inside an `exports` entry, the condition keys keep Node's resolution order (`types` first).
+   Four orders carry meaning and keep it: the top-level sections (`Guides`, `Foundations`, `Atoms`, `Molecules`, `Organisms`, `Templates`), a scale (`xs` to `xl`, palette steps, durations), the fixed sections of a Foundations or Docs page (section 6), and the parts of an Anatomy section, in the order they appear on screen. Inside an `exports` entry, the condition keys keep Node's resolution order (`types` first).
 
 ## 4. Design tokens
 
@@ -172,11 +174,11 @@ an agent can predict a component it has never used.
 Storybook is the documentation site: there is no separate docs site, which
 drifts from the code.
 
-1. **Foundations** are the visual decisions every component reads and no component owns: the token categories of section 4 and the brand assets, documented as written MDX pages under `Foundations/`. There are exactly these eight pages, in this order (alphabetical, section 3, rule 6):
+1. **Foundations** are the visual decisions every component reads and no component owns: the token categories of section 4 and the brand marks, documented as written MDX pages under `Foundations/`. There are exactly these eight pages, in this order (alphabetical, section 3, rule 6):
 
    | Page | Holds | Does not hold |
    |---|---|---|
-   | Brand | The brand marks, their clear space and minimum size, and the files the library publishes from them (logo files, favicons, app and maskable icons, social card image), with the size and use of each | Product copy, voice and tone, marketing imagery |
+   | Brand | Each brand mark rendered from its master, when to use which, its clear space and minimum size, the colour roles and backgrounds it may sit on, its text alternative | The files generated from the marks (favicons, app and maskable icons, social card image, logo rasters: `Guides/Brand files`), the `Logo` component (its Docs page), product copy, voice and tone, illustrations and marketing imagery |
    | Colors | The palette (primitive), the colour roles (semantic) with their light and dark values, the contrast pairs, the focus ring and selection colours | Chart palettes of one product, a component's own colours (component tokens live with the component) |
    | Elevation | Shadows, the z-index layer order, blur and opacity | The animation of what floats (Motion) |
    | Iconography | The icon set, its sizes, how an icon gets an accessible name, the catalog | Illustrations, the brand mark (Brand) |
@@ -186,6 +188,14 @@ drifts from the code.
    | Typography | Typefaces, the primitive families and weights, the text styles (size, line height, tracking, weight, case) and the type scale | Guidelines for writing labels and messages (each Docs page's Content section) |
 
    Anything else is not a foundation: a component, a pattern or a template has its own Docs page, and product guidance lives in the product. A value a component needs that no foundation has is proposed as a token first (section 3, rule 5) and then documented on its page.
+
+   The test for a foundation is that it is a decision components or people apply when they design: a token, a scale, a rule of use. A file a product copies into its build is not a decision but a delivery, so it is documented where a product integrates the library:
+
+   - **`Guides/`** is the first Storybook section, before `Foundations/`, with written MDX pages on how a product installs and wires up the library. `Guides/Brand files` lists every file the library generates from the marks: its package subpath, its size and format, what it is for (browser tab, iOS home screen, web app manifest `any` or `maskable`, Open Graph card, in-page raster) and the `<head>` and manifest snippet that uses it. The Brand page links to it and repeats none of it.
+   - **A mark shown in an interface** goes through a component (the `Logo` molecule), never an `<img>` of a generated file, so its alternative text and clear space are applied once.
+   - **The brand itself** (voice and tone, illustration, photography, marketing layouts) is not part of a component library: it lives in the brand guidelines of the organization.
+
+   This follows the split the large public systems make. Material 3 keeps colour, type, icons, motion and shape as [styles](https://m3.material.io/styles), and Carbon calls them [elements](https://carbondesignsystem.com/elements/color/overview/). Atlassian documents its [logo use](https://atlassian.design/foundations/logos) (clearance, colour, alignment) apart from the [Logo component](https://atlassian.design/components/logo/) that renders it in a product. GitHub keeps [Primer foundations](https://primer.style/foundations) apart from its [brand toolkit](https://brand.github.com/). GOV.UK Frontend documents its favicons and manifest icons in the [page template](https://design-system.service.gov.uk/styles/page-template) a service copies, not among its styles.
 
    Each page is built from `templates/react-design-system/docs/foundation-docs.mdx` and keeps these sections in this order; a section is never deleted, and one with nothing to say says so in one sentence:
 
@@ -333,6 +343,8 @@ A library adopts alphabetical order (section 3, rule 6) and the Foundations scop
 A library adopts the WCAG layout checks of section 8 in one PR that adds the three checks to `test:a11y`, fixes what they find (or lists an exempt story with its reason) and updates the Accessibility section of the Elevation, Spacing and Typography pages to name these tests.
 
 A library adopts the 2026-12-15 amendment (the Foundations page structure of section 6) in one PR that restructures its `src/foundations/` pages and changes nothing else.
+
+A library adopts the 2026-12-16 amendment (Brand holds the marks, `Guides/Brand files` holds what is generated from them) in one PR that adds `Guides` first in `storySort`, moves the generated files table and their usage out of the Brand page into `Guides/Brand files`, and changes nothing else.
 
 A library adopts the 2026-12-13 amendment (sections 4 to 10) in its own pull requests, foundations first, then one atomic layer at a time: every existing component starts as `experimental` or `beta` by the criteria of section 7, and moves up as it meets them.
 
