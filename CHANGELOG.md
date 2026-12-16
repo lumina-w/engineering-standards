@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Global agent instructions (`docs/claude-instructions.md`), "Git: one branch per task": a task is everything asked for in one request, so it goes in one branch and one single PR, never split by its parts; a part that cannot share the PR (another repository, a blocked dependency) is split only after saying why and asking.
+
 ## 4.3.1 (2026-12-15)
 
 - Documentation references to `luminaw-os-back`, renamed to `luminaw`: the Documentation Standard sends internal company documentation and work that belongs to no repository to `luminaw`, and the Internal Product Integration Standard (1.4.1, editorial) and its README point to the commercial model and ADR-014 at `api/docs/ipi-program/` of `lumina-w/luminaw`.
