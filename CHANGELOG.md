@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.3 (2026-12-16)
 
 - Global agent instructions (`docs/claude-instructions.md`), "Git: push and PR only when I authorize": Claude commits on the task branch but never pushes or opens a PR until the owner explicitly authorizes it, even when everything is green; then it opens one single PR per repo. Before pushing to a task's open PR it checks the PR is still open, and never pushes to a branch whose PR merged. A server kept up for review runs from the task's worktree, not the main checkout.
 
