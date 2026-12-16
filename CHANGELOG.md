@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.2 (2026-12-15)
 
 - Global agent instructions (`docs/claude-instructions.md`), "Git: one branch per task": a task is everything asked for in one request, so it goes in one branch and one single PR, never split by its parts; a part that cannot share the PR (another repository, a blocked dependency) is split only after saying why and asking.
 
