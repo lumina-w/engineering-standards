@@ -146,8 +146,9 @@ up (`docker compose --env-file .env.local up --build`, or the command the
 repo's `AGENTS.md` gives) and from then on everything runs in it:
 
 - Dependencies, toolchains and env files live in the image and the Compose
-  project, never on the workstation. The workstation has Docker and git, and
-  nothing else is installed for the project: no `pip install`, `npm install`,
+  project, never on the workstation. The workstation has Docker Engine with
+  the Compose v2 and Buildx plugins, and git; nothing else is installed for
+  the project: no `pip install`, `npm install`,
   `uv sync` or language runtime on the host, not even for the editor (the
   editor attaches through `.devcontainer/devcontainer.json`).
 - Installing, adding a dependency, running tests, linters, migrations and
@@ -163,6 +164,13 @@ repo's `AGENTS.md` gives) and from then on everything runs in it:
   task and PR.
 - Parallel worktrees of one repo never run their servers at the same time
   (ports belong to the repo role, see the Environment Standard).
+- Before `docker compose up`, the agent checks whether a Compose project of
+  the same product is already running or building (`docker compose ls`, and
+  running `docker compose` processes such as `pgrep -af 'docker compose'`).
+  If one is, it does not start a second one on it: it uses the running one
+  or tells the person operating it, since another agent or person may own
+  it. It starts only the services or profiles the task needs
+  (`docker compose up --build <service>`), never extra profiles.
 
 ## Commits
 

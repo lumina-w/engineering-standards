@@ -2,13 +2,16 @@
 
 ## Unreleased
 
+- Workstation requirement: the Agent standard ("Develop inside the container"), the Container Dependencies Standard (section 5) and the Environment Standard ("Running every environment in Docker") now say the workstation has Docker Engine with the Compose v2 and Buildx plugins, and git. Without Buildx, Compose falls back to the classic builder and reuses the layer cache poorly.
+- Container Dependencies Standard, section 5: the `dev` images (`<product>-<component>:dev`) and the BuildKit cache persist between sessions and an unchanged lockfile reuses them; cleanup is `docker builder prune` or removing one product's images, never a routine `docker system prune -a`.
+- Agent standard, "Develop inside the container": before `docker compose up` an agent checks for a Compose project of the same product already running or building (`docker compose ls`, running `docker compose` processes) and does not start a second one on it; it starts only the services or profiles the task needs, never extra profiles.
 - New Design System Documentation Standard (`docs/engineering-standard/design-system-documentation-standard.md`): how every React component library documents `Guides/` (exactly `Brand files` and `Installation`) and `Foundations/` (the eight pages). It fixes the sidebar and files, the H2 of each page and the H3 under Tokens in order, when to write text and when a table, the columns and row order of every documentation block, the Accessibility, In code and Do and don't patterns (four rows, a sentence and a sample per cell), the token names the pages rely on, a readiness checklist before the first atom and the checks that enforce it. The documentation renders only in the light theme; dark values are documented as data.
 - React Design System Standard, amended (2026-12-18). Section 2: no theme addon, and `tailwind-merge` 3 for `cn`. Section 3: components live under `src/components/<layer>/`, and the package exports `./base.css` (page colours, links, selection, focus outline), included in `styles.css`. Section 4, new rule 7: an `on-<fill>` role per fill, the control heights `control-sm`, `control-md` and `control-lg`, the composite text styles and a layer order with popovers, toasts and tooltips above a modal are required. Section 5: `cn` merges classes with `tailwind-merge` extended with the theme's keys, proven by a test. Sections 6 and 8: documentation pages follow the new standard and are tested in light; stories are still tested in light and dark through `data-theme`.
 - `templates/react-design-system`: `docs/foundation-docs.mdx` rewritten to the new structure, new `docs/guide-docs.mdx`, `cn` on `tailwind-merge` with a test, `src/styles/base.css` exported as `./base.css`, Storybook forced light (`addon-themes` removed, `manager.ts` added, `storySort` set), the accessibility test sets `data-theme` per mode, and the `primary-on` role renamed `on-primary`.
 
 ### Adoption
 
-- Applies to the repos with a design system library: `luminaw` (`ui/`) and `terracore` (`ui/`).
+- Design system documentation: applies to the repos with a design system library: `luminaw` (`ui/`) and `terracore` (`ui/`).
 - One PR per library, as section 10 of the Design System Documentation Standard and section 13 of the React Design System Standard say.
 
 ## 4.3.3 (2026-12-16)
