@@ -46,8 +46,14 @@ The starters in `templates/` are set up this way.
 
 A line that cannot be written otherwise carries the marker
 `allow-parent-path` in a comment on that line, with the reason. Today there
-is one: `setup.sh` builds relative symlink targets, which by nature climb out
-of the link's directory so the hooks work both in a container and on the host.
+are two:
+
+- `setup.sh` builds relative symlink targets, which by nature climb out of
+  the link's directory so the hooks work both in a container and on the
+  host.
+- A Storybook Docs page imports its own stories file by relative path
+  (`./button.stories`): Storybook's indexer resolves the CSF file named in
+  `of={}` without the bundler's aliases, and fails to start with `@/`.
 
 Not covered: lockfiles and `CHANGELOG.md` (history, not paths), and generated
 or vendored files a caller excludes.

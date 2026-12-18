@@ -1,7 +1,8 @@
 # Design System Documentation Standard
 
 - Status: approved by the owner on 2026-12-18. Component pages (section 6)
-  approved by the owner on 2026-12-18.
+  approved by the owner on 2026-12-18. Amended on 2026-12-18: tones under
+  `Variants`, inert practice samples and the relative stories import.
 - Scope: the written Storybook documentation of every React component
   library of the `lumina-w` organization, whatever the product, whether the
   library is its own repository or the `ui/` component of a product monorepo.
@@ -40,6 +41,7 @@
   - [Sidebar and stories](#sidebar-and-stories)
   - [Page sections](#page-sections)
   - [Variants](#variants)
+  - [Tones](#tones)
   - [Light and dark](#light-and-dark)
 - [7. Documentation blocks](#7-documentation-blocks)
 - [8. Token names the documentation relies on](#8-token-names-the-documentation-relies-on)
@@ -396,6 +398,16 @@ One folder per component, named after it in kebab case, inside its layer:
 | `src/components/<layer>/<component>/index.ts` | The component's public exports |
 | `src/components/<layer>/index.ts` | The exports of every component of the layer, alphabetically |
 
+The Docs page imports its stories by relative path, with the
+`allow-parent-path` marker and its reason on the line (an exception of the
+Path Standard). Storybook's indexer resolves the CSF file named in `of={}`
+without the bundler's aliases and fails to start with `@/`. Every other
+import of the page uses the alias:
+
+```js
+import * as ButtonStories from './button.stories'; // allow-parent-path: Storybook's indexer resolves the CSF file of of={} without aliases
+```
+
 A file the component needs and no other component uses (a variant map, a
 hook) stays in its folder. A file two components share moves to the lowest
 layer both read, or to `src/lib/`.
@@ -446,7 +458,7 @@ one size.`):
 | `Overview` | Status, what it is and what it does for the person using the interface | `**Status:** \`<status>\``, one paragraph of two or three sentences, then `<ThemePreview of={Stories.Playground} />` |
 | `When to use` | The cases it is for, and the cases another component is for | Bullets `- **<Case>:** <sentence>`, sorted by case; a bullet for a case another component covers names it with a link: `Use [<Component>](?path=/docs/<layer>-<component>--docs) instead.` |
 | `Anatomy` | Its named parts | A numbered list in the order the parts appear on screen (`1. **Container:** <sentence>`), then `<ThemePreview of={Stories.Playground} />` |
-| `Variants` | Every value of the `variant` prop | One H3 per variant (below). A component with no variants says so in one sentence |
+| `Variants` | Every value of the `variant` prop, then every value of the `tone` prop when the component has one | One H3 per variant, then one `### Tones` H3 (below). A component with no variants says so in one sentence |
 | `Sizes` | Every value of the `size` prop | The sizes table |
 | `States` | Every state the component has | The states table |
 | `Shared tokens` | The tokens every variant reads (radius, focus ring, text style, height) | `<ComponentTokens rows={...} />` |
@@ -500,6 +512,26 @@ holds, in this order:
 5. `<ComponentTokens rows={...} />` with the tokens this variant reads and
    the others do not (fill, text, border, hover), one row per part.
 
+### Tones
+
+A `tone` prop is a second visual axis that only recolours the component
+(the text roles of a text or an icon, the brand treatment of a logo), so it
+never gets an H3 per value. It is one last H3 under `## Variants`,
+`### Tones`, after the variant H3 or after the sentence of a component with
+no variants: one sentence on the default and when to pick another tone,
+then this table, rows in the order of the component's tone type:
+
+| Column | Cell |
+|---|---|
+| `Tone` | The prop value in code formatting |
+| `Use` | Where the tone fits, one sentence |
+| `Role` | The colour roles it reads, in code formatting (`fg-muted`) |
+| `Light` | The tone's story in the light theme |
+| `Dark` | The same story in the dark theme |
+
+The `Light` and `Dark` cells are one `ThemePreview` per row with
+`layout="cells"`, as in the sizes and states tables.
+
 ### Light and dark
 
 `ThemePreview` shows a story twice, side by side, in two cards captioned
@@ -540,7 +572,7 @@ row order are fixed; the rendering details follow the library's tokens.
 | `BrandMarks` | Brand, `Marks` | Not a table: one figure per treatment on its own background, caption with the treatment name and its export name | Alphabetical by treatment |
 | `BrandContrast` | Brand, `Mark contrast` | `Background`, `Ring contrast`, `Dot contrast`, `Preview` (one column per coloured part of the mark) | Alphabetical by background |
 | `ResponsiveSpacing` | Spacing, `Responsive values` | A device selector (`Mobile`, `Tablet`, `Desktop`, `aria-pressed`), a live ruler of the selected role, then the table `Role`, `Mobile (<width>)`, `Tablet (<width>)`, `Desktop (<width>)` with values measured in the browser | Layout roles, then the shell sizes |
-| `PracticeExample` | Every Do and don't cell | A bordered `aria-hidden` sample box marked `data-practice-example`, which the page test counts | Not applicable |
+| `PracticeExample` | Every Do and don't cell | A bordered `inert` sample box marked `data-practice-example`, which the page test counts. `inert`, not `aria-hidden`: a sample may hold buttons or fields, and `aria-hidden` around a focusable control fails axe (`aria-hidden-focus`) | Not applicable |
 | `ThemePreview` | Component pages: Overview, Anatomy, each variant, the sizes and states tables | Not a table: two cards captioned `Light` and `Dark`, each `data-theme` scoped and marked `data-theme-preview`, rendering the story passed in `of`. With `layout="cells"` it renders the two cards as the `Light` and `Dark` cells of a table row | Not applicable |
 | `ComponentTokens` | Component pages: each variant and `Shared tokens` | `Part`, `CSS custom property`, `Tailwind`, `Light`, `Dark`. Each mode cell is a preview and its value, read from the token source; the `rows` prop gives the part and the token name only | In the order of the Anatomy parts |
 
@@ -606,7 +638,7 @@ test where one is named:
 | Every table of looping previews has one pause button in its header and none in its rows, and pausing it stops its previews | `e2e/foundations.a11y.spec.ts` |
 | Every contrast pair meets its minimum in both modes, every duration is `0ms` under reduced motion, every colour role and text style has a utility, the control heights and the layer order hold | `tests/foundations.test.ts` |
 | A block throws on a token that `tokens.css` does not publish | `src/foundations/blocks.tsx`, through the page tests |
-| Every component page has the H2 of section 6 in order, an H3 per variant with a `ThemePreview` and a `ComponentTokens`, and four Do and don't rows | `e2e/components.a11y.spec.ts` |
+| Every component page has the H2 of section 6 in order, an H3 per variant with a `ThemePreview` and a `ComponentTokens`, a `ThemePreview` per row of `Tones`, and four Do and don't rows. The test reads only the page's own headings, never one a story renders inside a preview (a heading component shows real `h2`) | `e2e/components.a11y.spec.ts` |
 | Every component's only sidebar stories are `Docs` and `Playground`: the Storybook index lists every other story with the `!dev` tag | `e2e/components.a11y.spec.ts` |
 | Every `ThemePreview` has one `light` and one `dark` card, and axe passes on both | `e2e/components.a11y.spec.ts` |
 
