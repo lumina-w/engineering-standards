@@ -43,6 +43,7 @@
   - [Variants](#variants)
   - [Tones](#tones)
   - [Light and dark](#light-and-dark)
+  - [One component per page](#one-component-per-page)
 - [7. Documentation blocks](#7-documentation-blocks)
 - [8. Token names the documentation relies on](#8-token-names-the-documentation-relies-on)
 - [9. Ready for the first atom](#9-ready-for-the-first-atom)
@@ -557,6 +558,20 @@ The `Light` and `Dark` cells are one `ThemePreview` per row with
   and is not clipped.
 - axe checks both cards of every `ThemePreview` on the page. The visual
   baselines are taken from the stories in both modes, not from the page.
+
+### One component per page
+
+- A page renders only its own component. A pairing with another component
+  (a label and its field, a checkbox and its text) is a molecule and is
+  shown on the molecule's page; on the atom's page a Do and don't sample of
+  it is code, not a rendering.
+- Every mention of a foundation is a link to its page, such as "a text
+  style of the `[Typography](?path=/docs/foundations-typography--docs)`
+  foundation".
+- Previews and samples carry the `sb-unstyled` class, and every rule of the
+  documentation stylesheet skips it (`:not(.sb-unstyled *)`), so the page
+  never recolours the component or changes its margins.
+- Numbered lists keep their markers, and table cells align to the top.
 
 ## 7. Documentation blocks
 

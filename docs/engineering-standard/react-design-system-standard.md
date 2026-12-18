@@ -28,6 +28,13 @@
     a tooltip; interactive controls show the pointer cursor (section 5). The
     Overview of a Docs page shows no rendering, and its Props table has a
     `Required` column (section 6).
+  - Amended a fourth time on 2026-12-18: every state change eases in and
+    out; links carry no resting underline and no icon but the external
+    one; a field requires a name, says why it is read-only and holds its
+    own password toggle, a `field` icon button with no fill; a tooltip
+    takes four sides (section 5). A component page shows only its
+    component, and every foundation it names is a link (section 6 of the
+    Design System Documentation Standard).
 - Scope: every UI library of the `lumina-w` organization, the role `ui` in
   [`rules/environments.json`](/rules/environments.json). The template is
   `templates/react-design-system/`.
@@ -223,6 +230,43 @@ an agent can predict a component it has never used.
    - The tooltip meets WCAG 2.2 1.4.13 Content on Hover or Focus (Escape
      closes it, the pointer can move onto it) and renders in the top layer
      (the popover API), so no container with hidden overflow clips it.
+   - A read-only field is not a disabled one: its value is selected,
+     copied and sent with the form, and its text keeps full contrast. Its
+     type still requires a `readOnlyReason`, shown in the same tooltip.
+9. **State changes ease in and out.**
+   - Every visual state change of a control (hover, focus, press, checked,
+     pressed, shown, hidden) is a transition on the way in and on the way
+     out, with the `micro` duration and the `standard` easing tokens; one
+     utility (such as `transition-control`) lists the animated properties.
+   - A pressed control gives feedback: a button scales down slightly while
+     pressed (about 97%, 94% for an icon button), a checkbox box shrinks
+     and its check grows and fades in.
+   - A toggle that swaps two glyphs (eye and eye-off) keeps both mounted and
+     cross-fades them; revealed text fades in.
+   - Under reduced motion only the colour changes: no scale and no
+     movement.
+10. **Links.**
+    - No resting underline. On hover and on focus an underline draws from
+      left to right and leaves towards the right, with the `base` duration.
+    - The underline belongs to an inner span around the text, so it keeps
+      the same distance from the text in every variant, whatever the height
+      of the hit area.
+    - A link never carries an icon, except the external link icon, centred
+      vertically on the text.
+    - When the link colour has less than 3:1 against the body text, an
+      inline link is set semibold, so it is not told apart by colour alone
+      (WCAG 2.2 1.4.1).
+11. **Fields.**
+    - A text field requires an accessible name in its type: `aria-label`,
+      `aria-labelledby` or an `id` a label points at.
+    - A password field holds its own reveal toggle, named by a prop, with
+      `aria-pressed`.
+    - A control inside a field is an icon button of the `field` variant,
+      kept for that use only: it has no fill in any state, so it never
+      covers the field; hover and pressed only darken the icon.
+12. **Tooltip sides.** A tooltip takes `top` (the default), `right`,
+    `bottom` or `left`, centred on its trigger; the documentation shows it
+    on a neutral trigger, not on another atom.
 
 ## 6. Component documentation
 
