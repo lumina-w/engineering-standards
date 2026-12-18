@@ -1,7 +1,7 @@
-import { ArgTypes, Meta } from '@storybook/addon-docs/blocks';
+import { Meta } from '@storybook/addon-docs/blocks';
 
 import * as ButtonStories from './button.stories'; // allow-parent-path: Storybook's indexer resolves the CSF file of of={} without aliases
-import { ComponentTokens, PracticeExample, ThemePreview } from '@/foundations/blocks';
+import { ComponentTokens, PracticeExample, PropsTable, ThemePreview } from '@/foundations/blocks';
 
 {/_ Copy into the component's folder as <component>.mdx. The form of every
 section is fixed by the Design System Documentation Standard, section 6. _/}
@@ -17,8 +17,6 @@ section is fixed by the Design System Documentation Standard, section 6. _/}
 One paragraph of two or three sentences: what the component is and what it
 does for the person using the interface.
 
-<ThemePreview of={ButtonStories.Playground} />
-
 ## When to use
 
 - **Confirming a form:** one sentence on the case it is for.
@@ -28,7 +26,7 @@ does for the person using the interface.
 
 1. **Container:** the clickable area.
 2. **Label:** the visible text, passed as children.
-3. **Icon (optional):** before or after the label.
+3. **Icon:** before the label, required on every variant but the ghost ones.
 
 <ThemePreview of={ButtonStories.Playground} />
 
@@ -96,9 +94,9 @@ Light and Dark, ascending by height, one ThemePreview layout="cells" per row. _/
     </tr>
     <tr>
       <td>
-        Disabled (<code>disabled</code>)
+        Disabled (<code>disabled</code>, <code>disabledReason</code>)
       </td>
-      <td>The action is not available yet; the button stays focusable.</td>
+      <td>The action is not available yet; the button stays focusable and its tooltip gives the reason.</td>
       <ThemePreview of={ButtonStories.Disabled} layout="cells" />
     </tr>
   </tbody>
@@ -117,7 +115,7 @@ Light and Dark, ascending by height, one ThemePreview layout="cells" per row. _/
 
 ## Props
 
-<ArgTypes of={ButtonStories} />
+<PropsTable of={ButtonStories} requiredWhen={{ disabledReason: 'When disabled is true' }} />
 
 ## Accessibility
 

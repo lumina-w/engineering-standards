@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- React Design System Standard, section 5, new rules 7 and 8: a filled or outlined button leads with a required icon on the left and the ghost variants carry none; a group of buttons puts the primary one at the right end, ordered from right to left by emphasis; interactive controls show the pointer cursor; every disabled control stays focusable with `aria-disabled`, requires a `disabledReason` in its type and shows it in a tooltip on hover and focus; a loading button is disabled the same way and requires a `loadingReason`; the tooltip renders in the top layer so no clipping container hides it.
+- Design System Documentation Standard, section 6: the component Overview shows no rendering (Anatomy shows it); the Props section uses the new `PropsTable` block (`Name`, `Required`, `Type`, `Default`, `Description`, with `requiredWhen` for conditionally required props), fed by `react-docgen-typescript`; pseudo-state stories name the control (`pseudo: { hover: ['button'] }`), never `true`; `ThemePreview` forces those states in both cards and clips to its radius.
+- React design system template: `docs/component-docs.mdx` drops the Overview preview and uses `PropsTable`; Storybook generates argTypes with `react-docgen-typescript`.
+
 ## 4.3.7 (2026-12-18)
 
 - Design System Documentation Standard, section 6, amended from the first fourteen atoms built with it: a `tone` prop is documented as one last `### Tones` H3 under `## Variants`, a table `Tone`, `Use`, `Role`, `Light`, `Dark` with a `ThemePreview` per row, instead of an H3 per tone; a Docs page imports its stories by relative path with the `allow-parent-path` marker, because Storybook's indexer resolves the CSF file of `of={}` without the bundler's aliases (Path Standard, second exception); `PracticeExample` is `inert` instead of `aria-hidden`, which fails axe (`aria-hidden-focus`) as soon as a sample holds a button or a field; the page test reads only the page's own headings, never one a story renders inside a preview. The template `docs/component-docs.mdx` imports its stories that way.
