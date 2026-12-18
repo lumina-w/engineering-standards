@@ -1,16 +1,20 @@
 # Design System Documentation Standard
 
-- Status: approved by the owner on 2026-12-18.
+- Status: approved by the owner on 2026-12-18. Component pages (section 6)
+  approved by the owner on 2026-12-18.
 - Scope: the written Storybook documentation of every React component
   library of the `lumina-w` organization, whatever the product, whether the
   library is its own repository or the `ui/` component of a product monorepo.
-  It details section 6 of the
+  It covers `Guides/`, `Foundations/` and the page of every component, and
+  details section 6 of the
   [React Design System Standard](react-design-system-standard.md), which
-  stays the source of the page list and the WCAG criteria.
+  stays the source of the page list and the WCAG criteria of Foundations.
 - Placeholders: `<prefix>` is the library's CSS custom property prefix
   (`--<prefix>-color-action`), `<package>` its npm name, `<Product>` the
   product name a mark spells, `<library-root>` the folder that holds the
-  library's `package.json`.
+  library's `package.json`, `<Layer>` an atomic layer (`Atoms`, `Molecules`,
+  `Organisms`, `Templates`) and `<layer>` its folder, `<Component>` a
+  component name and `<component>` its kebab-case file name.
 
 ## Contents
 
@@ -31,11 +35,17 @@
   - [Accessibility](#accessibility)
   - [In code](#in-code)
   - [Do and don't](#do-and-dont)
-- [6. Documentation blocks](#6-documentation-blocks)
-- [7. Token names the documentation relies on](#7-token-names-the-documentation-relies-on)
-- [8. Ready for the first atom](#8-ready-for-the-first-atom)
-- [9. Enforcement](#9-enforcement)
-- [10. Adoption](#10-adoption)
+- [6. Component pages](#6-component-pages)
+  - [Files](#files)
+  - [Sidebar and stories](#sidebar-and-stories)
+  - [Page sections](#page-sections)
+  - [Variants](#variants)
+  - [Light and dark](#light-and-dark)
+- [7. Documentation blocks](#7-documentation-blocks)
+- [8. Token names the documentation relies on](#8-token-names-the-documentation-relies-on)
+- [9. Ready for the first atom](#9-ready-for-the-first-atom)
+- [10. Enforcement](#10-enforcement)
+- [11. Adoption](#11-adoption)
 <!-- tocstop -->
 
 ## 1. Principles
@@ -52,12 +62,15 @@
    - `.storybook/manager.ts` sets the manager theme to `themes.light`.
    - No theme toolbar or theme decorator exists.
    - Dark values are still documented, as data: a `Light` and a `Dark` column
-     (section 6). A Do and don't sample never paints a dark background.
+     (section 7). A Do and don't sample never paints a dark background.
+   - A component page shows its dark rendering only inside a `ThemePreview`
+     card (section 6, Light and dark), which applies the dark theme to that
+     card alone; the page around it stays light.
    - Component stories are still tested in both modes (section 8 of the React
      Design System Standard): the test sets `data-theme`, not a toolbar.
 4. **Generated, never copied.** Every variable name, value, Tailwind utility,
    contrast ratio and preview of a token is rendered from the token source by
-   the library's documentation blocks (section 6). A block throws when a
+   the library's documentation blocks (section 7). A block throws when a
    token it renders is not published in `tokens.css`. Hand-written content is
    limited to prose, the `uses` strings, code snippets, the two Guides
    reference tables and the Do and don't rows.
@@ -67,7 +80,8 @@
    does not exist.
 6. **Alphabetical order** (section 3, rule 6 of the React Design System
    Standard), except the fixed orders this standard defines: the sidebar
-   sections, the H2 of each page, the H3 under `Tokens`, a scale, and the
+   sections, the H2 of each page, the H3 under `Tokens`, a scale, the
+   variants of a component (section 6), the rows of a States table, and the
    rows of Do and don't.
 
 ## 2. Sidebar and files
@@ -93,7 +107,7 @@ No other Guides or Foundations page exists. The shared files are:
 
 | File | Holds |
 |---|---|
-| `src/foundations/blocks.tsx` | The documentation blocks of section 6 and the `tokens` re-export |
+| `src/foundations/blocks.tsx` | The documentation blocks of section 7 and the `tokens` re-export |
 | `src/foundations/contrast.ts` | `contrastRatio(foreground, background)`: WCAG relative luminance, a translucent `#RRGGBBAA` foreground composited over an opaque background |
 | `src/foundations/contrast-pairs.ts` | Every foreground and background pair the colour roles define, each `text` (4.5:1), `non-text` (3:1) or `decorative` |
 | `.storybook/preview.tsx` | The light theme, `storySort`, the styles import |
@@ -112,12 +126,12 @@ Every page file starts the same way:
 
 ### Headings
 
-- One H1. The H2 are exactly the list of the page (sections 4 and 5), in
+- One H1. The H2 are exactly the list of the page (sections 4, 5 and 6), in
   that order. A section with nothing to say keeps its heading and says so in
   one sentence.
 - Under `## Tokens` there is one H3 per rendered block, so every table or
-  grid has a heading. An installation guide's `## CSS integration` is the
-  only other H2 with H3.
+  grid has a heading. An installation guide's `## CSS integration` and a
+  component page's `## Variants` are the only other H2 with H3.
 - No H4.
 
 ### Text forms
@@ -151,10 +165,10 @@ Every page file starts the same way:
 
 ### Tables
 
-- Generated tables come from a block (section 6). Hand-written tables are
+- Generated tables come from a block (section 7). Hand-written tables are
   raw HTML `<table>` with `<thead>` and `<tbody>`, never Markdown pipe
   tables, so a cell can hold a preview.
-- Column headers are the exact strings of section 6.
+- Column headers are the exact strings of section 7.
 - Rows sort ascending by value when the table is a scale, otherwise
   alphabetically by the first column.
 - A preview that needs the full width (a layout width, a breakpoint) goes in
@@ -297,7 +311,7 @@ Notes that belong to a page:
 - **Motion:** the `Durations` intro says the bars share one timeline, the
   previews loop unless reduced motion is requested, and the button in the
   `Preview` header pauses them.
-- **Spacing:** `Responsive values` holds the interactive block (section 6)
+- **Spacing:** `Responsive values` holds the interactive block (section 7)
   and a note on which values are fixed and which are fluid. `Breakpoints`
   notes that custom properties cannot be used in media queries.
 - **Typography:** the `Text styles` intro says components use a text style
@@ -360,9 +374,154 @@ The last H2 of every Guides and Foundations page:
 - A sample uses the light theme. One that must show a mark or a fill uses
   the light artwork on its intended background.
 
-## 6. Documentation blocks
+## 6. Component pages
 
-`src/foundations/blocks.tsx` exports these blocks. Names, props, columns and
+Every component of `Atoms`, `Molecules`, `Organisms` and `Templates` has one
+Docs page and one stories file. A story opened from the sidebar shows the
+rendered component and nothing else: Storybook has no place for prose there.
+So the Docs page holds everything a person needs (when to use it, its
+variants, sizes, states, tokens, props, accessibility and content), and the
+sidebar never sends a reader to a bare variant.
+
+### Files
+
+One folder per component, named after it in kebab case, inside its layer:
+
+| File | Holds |
+|---|---|
+| `src/components/<layer>/<component>/<component>.tsx` | The component, its variants and its props type |
+| `src/components/<layer>/<component>/<component>.stories.tsx` | `Playground`, then one story per variant, size and state |
+| `src/components/<layer>/<component>/<component>.mdx` | The Docs page, from `templates/react-design-system/docs/component-docs.mdx` |
+| `src/components/<layer>/<component>/<component>.test.tsx` | Unit, server rendering and interaction tests |
+| `src/components/<layer>/<component>/index.ts` | The component's public exports |
+| `src/components/<layer>/index.ts` | The exports of every component of the layer, alphabetically |
+
+A file the component needs and no other component uses (a variant map, a
+hook) stays in its folder. A file two components share moves to the lowest
+layer both read, or to `src/lib/`.
+
+### Sidebar and stories
+
+Each component has exactly two sidebar entries, `Docs` first:
+
+```text
+Atoms
+  Button
+    Docs
+    Playground
+```
+
+- The stories file sets `title: '<Layer>/<Component>'`, `component`,
+  `tags` with the status of section 7 of the React Design System Standard,
+  and the default `args`.
+- `Playground` is the only story in the sidebar: the default variant, every
+  prop editable in the Controls panel, and the accessibility panel. It has
+  no `tags` of its own.
+- Every other story carries `tags: ['!dev']`: it stays out of the sidebar,
+  is still tested (axe, visual regression and its `play` function) and is
+  shown by the Docs page.
+- One story per value of each axis, with every other axis at its default:
+  one per variant (`Primary`, `Danger`), per size (`Small`, `Large`) and per
+  state (`Disabled`, `Loading`). The default value of an axis has no story
+  of its own: `Playground` shows it. A story never combines two axes, except
+  `Matrix`, which renders every variant in every size and state for the
+  visual baselines and is never shown on the page.
+- Story names are the value in PascalCase. The variant name comes from the
+  `variant` prop, never from a colour (`Danger`, not `Red`).
+- Hover, focus and active are not reachable without a pointer, so their
+  stories force them with `storybook-addon-pseudo-states`
+  (`parameters: { pseudo: { hover: true } }`), at the same version as
+  `storybook`. Every other state is a prop.
+- Behaviour (keyboard, click, focus, loading) is asserted in `play`
+  functions, not only rendered.
+
+### Page sections
+
+The H2 of every component page, in this order. A section that does not
+apply keeps its heading and says why in one sentence (`This component has
+one size.`):
+
+| H2 | Holds | Form |
+|---|---|---|
+| `Overview` | Status, what it is and what it does for the person using the interface | `**Status:** \`<status>\``, one paragraph of two or three sentences, then `<ThemePreview of={Stories.Playground} />` |
+| `When to use` | The cases it is for, and the cases another component is for | Bullets `- **<Case>:** <sentence>`, sorted by case; a bullet for a case another component covers names it with a link: `Use [<Component>](?path=/docs/<layer>-<component>--docs) instead.` |
+| `Anatomy` | Its named parts | A numbered list in the order the parts appear on screen (`1. **Container:** <sentence>`), then `<ThemePreview of={Stories.Playground} />` |
+| `Variants` | Every value of the `variant` prop | One H3 per variant (below). A component with no variants says so in one sentence |
+| `Sizes` | Every value of the `size` prop | The sizes table |
+| `States` | Every state the component has | The states table |
+| `Shared tokens` | The tokens every variant reads (radius, focus ring, text style, height) | `<ComponentTokens rows={...} />` |
+| `Props` | The props, generated from the TypeScript types | `<ArgTypes of={Stories} />`, then a paragraph only for a prop whose type does not explain it |
+| `Accessibility` | The WCAG criteria, the keyboard, what a screen reader announces | Bullets in the form of section 5, then the keyboard table, then one paragraph naming the WAI-ARIA Authoring Practices pattern with its link |
+| `Content` | How to write its labels and messages, which always come in through props | Bullets `- **<Label>:** <sentence>`, sorted by label |
+| `Do and don't` | Four paired examples | The table of section 5 |
+
+The sizes table, ascending by height:
+
+| Column | Cell |
+|---|---|
+| `Size` | The prop value in code formatting |
+| `Height token` | The control height role (`control-sm`) |
+| `Use` | Where the size fits, one sentence |
+| `Light` | The size's story in the light theme |
+| `Dark` | The same story in the dark theme |
+
+The states table, rows in this order and only those that apply: default,
+hover, focus, active, pressed, selected, disabled, loading, invalid,
+read-only, empty.
+
+| Column | Cell |
+|---|---|
+| `State` | The state, and the prop or attribute that sets it (`disabled`, `aria-busy`) |
+| `When` | When the component is in it, one sentence |
+| `Light` | The state's story in the light theme |
+| `Dark` | The same story in the dark theme |
+
+The `Light` and `Dark` cells of both tables are one `ThemePreview` per row
+with `layout="cells"`, which renders its two cards into the two cells.
+
+The keyboard table:
+
+| Column | Cell |
+|---|---|
+| `Key` | The key in `<kbd>` (`Enter`, `Space`, `Tab`, `Shift + Tab`, `Escape`) |
+| `Action` | What it does, one sentence |
+
+### Variants
+
+Each variant is an H3 named after it (`### Primary`), ordered by emphasis,
+from most to least, as the component's variant type lists them. Every H3
+holds, in this order:
+
+1. One sentence: what the variant is.
+2. `**When to use:** <sentences>`
+3. `**When not to use:** <sentences>`, naming the variant or component to
+   use instead.
+4. `<ThemePreview of={Stories.<Variant>} />`
+5. `<ComponentTokens rows={...} />` with the tokens this variant reads and
+   the others do not (fill, text, border, hover), one row per part.
+
+### Light and dark
+
+`ThemePreview` shows a story twice, side by side, in two cards captioned
+`Light` and `Dark` (stacked below the `sm` breakpoint):
+
+- Each card is an element with `data-theme="light"` or `data-theme="dark"`,
+  the `bg` background of its theme, the `border` boundary and the `card`
+  radius. Because every role is a custom property scoped to `[data-theme]`,
+  the component inside the dark card resolves every token to its dark value.
+  A dark background behind the light component is never used: it shows a
+  rendering no person sees.
+- The library's `tokens.css` declares each mode on `[data-theme="<mode>"]`,
+  a selector that matches any element, not only the root (section 9).
+- The page around the cards stays light: the page chrome, the prose, the
+  tables and the Do and don't samples.
+- axe checks both cards of every `ThemePreview` on the page. The visual
+  baselines are taken from the stories in both modes, not from the page.
+
+## 7. Documentation blocks
+
+`src/foundations/blocks.tsx` exports these blocks, for the Guides,
+Foundations and component pages. Names, props, columns and
 row order are fixed; the rendering details follow the library's tokens.
 
 | Block | Used in | Columns, in order | Rows |
@@ -382,6 +541,8 @@ row order are fixed; the rendering details follow the library's tokens.
 | `BrandContrast` | Brand, `Mark contrast` | `Background`, `Ring contrast`, `Dot contrast`, `Preview` (one column per coloured part of the mark) | Alphabetical by background |
 | `ResponsiveSpacing` | Spacing, `Responsive values` | A device selector (`Mobile`, `Tablet`, `Desktop`, `aria-pressed`), a live ruler of the selected role, then the table `Role`, `Mobile (<width>)`, `Tablet (<width>)`, `Desktop (<width>)` with values measured in the browser | Layout roles, then the shell sizes |
 | `PracticeExample` | Every Do and don't cell | A bordered `aria-hidden` sample box marked `data-practice-example`, which the page test counts | Not applicable |
+| `ThemePreview` | Component pages: Overview, Anatomy, each variant, the sizes and states tables | Not a table: two cards captioned `Light` and `Dark`, each `data-theme` scoped and marked `data-theme-preview`, rendering the story passed in `of`. With `layout="cells"` it renders the two cards as the `Light` and `Dark` cells of a table row | Not applicable |
+| `ComponentTokens` | Component pages: each variant and `Shared tokens` | `Part`, `CSS custom property`, `Tailwind`, `Light`, `Dark`. Each mode cell is a preview and its value, read from the token source; the `rows` prop gives the part and the token name only | In the order of the Anatomy parts |
 
 Previews render through `var(<variable>)`, never the literal value, so a
 preview shows what the published CSS produces. The cell of a token with no
@@ -398,7 +559,7 @@ than five seconds):
   icon (`aria-hidden`), at least `control-sm` high;
 - it pauses and resumes every preview of that table and nothing else.
 
-## 7. Token names the documentation relies on
+## 8. Token names the documentation relies on
 
 Role names describe purpose, never appearance or brand (no `teal`, `dark`,
 `big`, or an easing named after the product). These names are
@@ -414,7 +575,7 @@ required, so every library's pages read the same way:
 | Text styles | `display`, `heading-1`, `heading-2`, `heading-3`, `title`, `body`, `body-sm`, `control`, `label`, `caption`, `eyebrow` |
 | Easings | `standard`, `linear` |
 
-## 8. Ready for the first atom
+## 9. Ready for the first atom
 
 A library starts its atoms only when all of these hold, each checked by a
 test where one is named:
@@ -425,13 +586,16 @@ test where one is named:
   keys, and a unit test proves the consumer's class wins.
 - Every fill that holds content has its `on-<fill>` role, and its pair is in
   `contrast-pairs.ts`, passing in both modes.
-- The control heights and the text styles of section 7 exist, with their
+- The control heights and the text styles of section 8 exist, with their
   utilities.
 - The layer order puts popovers, toasts and tooltips above a modal.
 - The Tailwind v4 snippet of Installation has its `@source` line.
-- Every page passes the checks of section 9.
+- `tokens.css` declares each mode on `[data-theme="<mode>"]`, so a
+  `ThemePreview` card can scope a mode to itself.
+- `ThemePreview` and `ComponentTokens` exist in `src/foundations/blocks.tsx`.
+- Every page passes the checks of section 10.
 
-## 9. Enforcement
+## 10. Enforcement
 
 | Check | Where |
 |---|---|
@@ -442,11 +606,18 @@ test where one is named:
 | Every table of looping previews has one pause button in its header and none in its rows, and pausing it stops its previews | `e2e/foundations.a11y.spec.ts` |
 | Every contrast pair meets its minimum in both modes, every duration is `0ms` under reduced motion, every colour role and text style has a utility, the control heights and the layer order hold | `tests/foundations.test.ts` |
 | A block throws on a token that `tokens.css` does not publish | `src/foundations/blocks.tsx`, through the page tests |
+| Every component page has the H2 of section 6 in order, an H3 per variant with a `ThemePreview` and a `ComponentTokens`, and four Do and don't rows | `e2e/components.a11y.spec.ts` |
+| Every component's only sidebar stories are `Docs` and `Playground`: the Storybook index lists every other story with the `!dev` tag | `e2e/components.a11y.spec.ts` |
+| Every `ThemePreview` has one `light` and one `dark` card, and axe passes on both | `e2e/components.a11y.spec.ts` |
 
-## 10. Adoption
+## 11. Adoption
 
 A library adopts this standard in one pull request that restructures its
 `src/guides/` and `src/foundations/` pages, adds the blocks and checks it
-lacks, and changes nothing else. A token it lacks (section 7 or 8) is added
+lacks, and changes nothing else.
+
+Component pages follow section 6 from the first component. A library that
+already has components moves each one into its folder and rewrites its page
+in one pull request per layer. A token it lacks (section 8 or 9) is added
 in the same pull request, with its pairs and tests, before the page that
 documents it.

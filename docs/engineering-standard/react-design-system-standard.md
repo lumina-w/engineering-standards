@@ -17,6 +17,11 @@
     always in the light theme; text styles, control heights and an
     `on-<fill>` role per fill are required semantic tokens; `cn` merges
     classes with `tailwind-merge`; the package exports `./base.css`.
+  - Amended again on 2026-12-18: one folder per component; the sidebar
+    shows only `Docs` and `Playground` per component, the other stories are
+    hidden with `!dev` and shown by the Docs page; every variant has its own
+    block on the Docs page; dark rendering is shown in `ThemePreview` cards
+    (section 6).
 - Scope: every UI library of the `lumina-w` organization, the role `ui` in
   [`rules/environments.json`](/rules/environments.json). The template is
   `templates/react-design-system/`.
@@ -84,7 +89,7 @@ The matrix fixes major versions only. The exact versions live in the lockfile an
 
 ## 3. Architecture and boundaries
 
-1. **Atomic Design hierarchy:** `src/components/atoms/`, `src/components/molecules/`, `src/components/organisms/`, `src/components/templates/`, plus `src/foundations/` and `src/guides/` (documentation), `src/styles/` and `src/lib/`. A layer only imports from layers below it (`atoms` -> `molecules` -> `organisms` -> `templates`).
+1. **Atomic Design hierarchy:** `src/components/atoms/`, `src/components/molecules/`, `src/components/organisms/`, `src/components/templates/`, plus `src/foundations/` and `src/guides/` (documentation), `src/styles/` and `src/lib/`. A layer only imports from layers below it (`atoms` -> `molecules` -> `organisms` -> `templates`). Each component is a folder inside its layer (`src/components/atoms/button/`) holding the component, its stories, its Docs page, its tests and an `index.ts`; each layer has an `index.ts` that exports its components ([Design System Documentation Standard](design-system-documentation-standard.md), section 6).
 2. **Zero business coupling:** Never import product OpenAPI schemas, IndexedDB/outbox modules, application routers (`react-router`, `next/navigation`), global state stores, environment singletons or `react-i18next`. Pass labels, accessible names and polymorphic link renderers through explicit props.
 3. **SSR and hydration safety:** Components must render cleanly via `renderToStaticMarkup` in Node without reading `window`, `document` or `localStorage` during render. Browser APIs belong inside `useEffect` or event handlers.
 4. **Tree-shakeable package exports:**
@@ -100,7 +105,7 @@ The matrix fixes major versions only. The exact versions live in the lockfile an
    - **Documentation:** every list or table of components, Foundations pages, token groups, props or files in a README, a Docs page or `docs/` (the WCAG table of section 6 included).
    - **Code:** the exports of every barrel file (`src/index.ts` and each layer's index), the specifiers of every `import` and `export`, the subpath keys of `package.json` `exports`, and the props of every component's props type. ESLint enforces it with `eslint-plugin-perfectionist` (`sort-imports`, `sort-named-imports`, `sort-exports`, `sort-named-exports`, `sort-object-types` and `sort-interfaces`, all with `type: 'alphabetical'`), so `pnpm run lint --fix` sorts and CI fails on an unsorted list.
 
-   Four orders carry meaning and keep it: the top-level sections (`Guides`, `Foundations`, `Atoms`, `Molecules`, `Organisms`, `Templates`), a scale (`xs` to `xl`, palette steps, durations), the fixed sections of a Foundations or Docs page (section 6), and the parts of an Anatomy section, in the order they appear on screen. Inside an `exports` entry, the condition keys keep Node's resolution order (`types` first).
+   Five orders carry meaning and keep it: the top-level sections (`Guides`, `Foundations`, `Atoms`, `Molecules`, `Organisms`, `Templates`), a scale (`xs` to `xl`, palette steps, durations, sizes), the fixed sections of a Foundations or Docs page (section 6), the parts of an Anatomy section, in the order they appear on screen, and the variants of a component, by emphasis from most to least, as its variant type lists them (`primary` first). Inside an `exports` entry, the condition keys keep Node's resolution order (`types` first).
 
 ## 4. Design tokens
 
@@ -245,26 +250,39 @@ drifts from the code.
    | Spacing | 1.4.10 Reflow, 2.5.8 Target Size (Minimum) |
    | Typography | 1.3.1 Info and Relationships (heading level follows the outline, not the size), 1.4.4 Resize Text, 1.4.12 Text Spacing |
 2. **Every component has a Docs page** from
-   `templates/react-design-system/docs/component-docs.mdx`, copied next to
-   the component as `<component>.mdx` with its name, import and placeholders
-   replaced. It keeps these sections in this order; a States row that does
-   not apply is deleted, a section never is:
+   `templates/react-design-system/docs/component-docs.mdx`, copied into the
+   component's folder as `<component>.mdx` with its name, import and
+   placeholders replaced. It holds everything a person needs, because a
+   story opened from the sidebar shows only the rendered component.
+
+   It keeps these sections in this order; a States row that does not apply
+   is deleted, a section never is. The
+   [Design System Documentation Standard](design-system-documentation-standard.md),
+   section 6, fixes the form of each section, the tables and their columns:
 
    | Section | Holds |
    |---|---|
-   | Overview | What it is, one paragraph, and its status (section 7) |
+   | Overview | Its status (section 7), what it is in one paragraph, and the default rendering in light and dark |
    | When to use | The cases it is for, and when to use another component instead |
    | Anatomy | Its named parts |
-   | Variants | Every `variant` and `size`, rendered |
-   | States | Default, hover, focus, active, disabled, loading, error, empty, as they apply |
+   | Variants | One block per `variant`: what it is, when to use it, when not to, its rendering in light and dark, and the tokens it reads |
+   | Sizes | Every `size` with its height token, in light and dark |
+   | States | Default, hover, focus, active, pressed, selected, disabled, loading, invalid, read-only, empty, as they apply, in light and dark |
+   | Shared tokens | The tokens every variant reads, with their light and dark values |
    | Props | The table generated from the TypeScript types (`ArgTypes`) |
-   | Accessibility | Keyboard interaction, focus order, what a screen reader announces, the WAI-ARIA pattern it follows, common misuses |
-   | Content | How to write its labels and messages |
-   | Do and don't | Paired examples of correct and incorrect use |
+   | Accessibility | The WCAG criteria it meets, keyboard interaction, focus order, what a screen reader announces, the WAI-ARIA pattern it follows, common misuses |
+   | Content | How to write its labels and messages, which come in through props |
+   | Do and don't | Four paired examples of correct and incorrect use |
+
+   The page stays in the light theme; the dark rendering is shown inside
+   `ThemePreview` cards that apply the dark theme to themselves only.
 
 3. **Stories** cover every variant, size and state as separate stories, so
-   each one is tested (section 8). Autodocs pages generated with no written
-   content are not used: a Docs page always carries the sections above.
+   each one is tested (section 8). The sidebar shows two entries per
+   component, `Docs` and `Playground` (every prop editable in Controls);
+   every other story is tagged `!dev`, so it is tested and shown by the Docs
+   page but not listed. Autodocs pages generated with no written content are
+   not used: a Docs page always carries the sections above.
 4. **Docs are part of the change.** A pull request that changes a
    component's props, behaviour or appearance updates its Docs page and
    stories in the same pull request.
@@ -293,7 +311,7 @@ Every pull request into `dev`, and every promotion into `stg` and `main`, must p
 - **Formatting and linting:** `pnpm run format:check` and `pnpm run lint` (`--max-warnings=0`, including strict `jsx-a11y` rules).
 - **Type and declaration check:** `pnpm run typecheck` and `pnpm run build` (verifying emitted `.d.ts` files).
 - **Unit, interaction and SSR coverage:** `pnpm run test:coverage` with minimum thresholds of **80% lines, 80% functions, 80% statements and 75% branches**, including `renderToStaticMarkup` SSR assertions.
-- **Storybook build and WCAG 2.2 AA audit:** `pnpm run build-storybook` followed by `pnpm run test:a11y` (Playwright + `axe-core`; every story in light and dark, set through `data-theme` on the root element, and every documentation page in light).
+- **Storybook build and WCAG 2.2 AA audit:** `pnpm run build-storybook` followed by `pnpm run test:a11y` (Playwright + `axe-core`; every story in light and dark, set through `data-theme` on the root element, every documentation page in light, and both cards of every `ThemePreview`).
 - **Interaction tests:** every story with a `play` function runs as a test through `@storybook/addon-vitest`, from the library's `test:stories` script. Behaviour (keyboard, focus, open and close, form state) is asserted in `play` functions, not only rendered.
 - **Visual regression:** the library's `test:visual` script screenshots every story of the built Storybook with Playwright `toHaveScreenshot` in light and dark and compares them with the committed baselines. Baselines are generated and checked only inside the `dev` image, so fonts and rendering match between a workstation and CI; a pull request that changes a baseline shows the image diff for review.
 - **WCAG layout checks:** three criteria axe cannot measure are asserted by Playwright on the built Storybook, in the library's `test:a11y`:
@@ -369,7 +387,7 @@ A library adopts the 2026-12-15 amendment (the Foundations page structure of sec
 
 A library adopts the 2026-12-16 amendment (Brand holds the marks, `Guides/Brand files` holds what is generated from them) in one PR that adds `Guides` first in `storySort`, moves the generated files table and their usage out of the Brand page into `Guides/Brand files`, and changes nothing else.
 
-A library adopts the 2026-12-18 amendment in one PR: the documentation restructured as the [Design System Documentation Standard](design-system-documentation-standard.md) says (section 10 there), the theme addon removed and the catalog forced light, the required semantic tokens of section 4, rule 7, `cn` on `tailwind-merge` with its test, `./base.css` exported and included in `styles.css`, and its components moved under `src/components/`.
+A library adopts the 2026-12-18 amendment in one PR: the documentation restructured as the [Design System Documentation Standard](design-system-documentation-standard.md) says (section 11 there), the theme addon removed and the catalog forced light, the required semantic tokens of section 4, rule 7, `cn` on `tailwind-merge` with its test, `./base.css` exported and included in `styles.css`, and its components moved under `src/components/`.
 
 A library adopts the 2026-12-13 amendment (sections 4 to 10) in its own pull requests, foundations first, then one atomic layer at a time: every existing component starts as `experimental` or `beta` by the criteria of section 7, and moves up as it meets them.
 
