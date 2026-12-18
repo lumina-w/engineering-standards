@@ -1,2 +1,8 @@
 export { Button } from '@/components/atoms/button';
-export type { ButtonProps, ButtonVariant } from '@/components/atoms/button';
+export type {
+  ButtonDisabledProps,
+  ButtonIcon,
+  ButtonIconProps,
+  ButtonProps,
+  ButtonVariant,
+} from '@/components/atoms/button';

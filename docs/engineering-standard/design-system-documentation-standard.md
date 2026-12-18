@@ -43,6 +43,7 @@
   - [Variants](#variants)
   - [Tones](#tones)
   - [Light and dark](#light-and-dark)
+  - [One component per page](#one-component-per-page)
 - [7. Documentation blocks](#7-documentation-blocks)
 - [8. Token names the documentation relies on](#8-token-names-the-documentation-relies-on)
 - [9. Ready for the first atom](#9-ready-for-the-first-atom)
@@ -441,9 +442,11 @@ Atoms
 - Story names are the value in PascalCase. The variant name comes from the
   `variant` prop, never from a colour (`Danger`, not `Red`).
 - Hover, focus and active are not reachable without a pointer, so their
-  stories force them with `storybook-addon-pseudo-states`
-  (`parameters: { pseudo: { hover: true } }`), at the same version as
-  `storybook`. Every other state is a prop.
+  stories force them with `storybook-addon-pseudo-states`, at the same
+  version as `storybook`, on the control only: `parameters: { pseudo: {
+  hover: ['button'] } }`, never `true`, which forces the state on every
+  element of the story (the wrapper gets a focus ring, an icon gets an
+  outline). Every other state is a prop.
 - Behaviour (keyboard, click, focus, loading) is asserted in `play`
   functions, not only rendered.
 
@@ -455,14 +458,14 @@ one size.`):
 
 | H2 | Holds | Form |
 |---|---|---|
-| `Overview` | Status, what it is and what it does for the person using the interface | `**Status:** \`<status>\``, one paragraph of two or three sentences, then `<ThemePreview of={Stories.Playground} />` |
+| `Overview` | Status, what it is and what it does for the person using the interface | `**Status:** \`<status>\``, then one paragraph of two or three sentences. No `ThemePreview`: Anatomy shows the component, and the page never renders the same story twice in a row |
 | `When to use` | The cases it is for, and the cases another component is for | Bullets `- **<Case>:** <sentence>`, sorted by case; a bullet for a case another component covers names it with a link: `Use [<Component>](?path=/docs/<layer>-<component>--docs) instead.` |
 | `Anatomy` | Its named parts | A numbered list in the order the parts appear on screen (`1. **Container:** <sentence>`), then `<ThemePreview of={Stories.Playground} />` |
 | `Variants` | Every value of the `variant` prop, then every value of the `tone` prop when the component has one | One H3 per variant, then one `### Tones` H3 (below). A component with no variants says so in one sentence |
 | `Sizes` | Every value of the `size` prop | The sizes table |
 | `States` | Every state the component has | The states table |
 | `Shared tokens` | The tokens every variant reads (radius, focus ring, text style, height) | `<ComponentTokens rows={...} />` |
-| `Props` | The props, generated from the TypeScript types | `<ArgTypes of={Stories} />`, then a paragraph only for a prop whose type does not explain it |
+| `Props` | The props, generated from the TypeScript types | `<PropsTable of={Stories} />`, with `requiredWhen` for a prop a type union requires only in some cases (`{ disabledReason: 'When disabled is true' }`), then a paragraph only for a prop whose type does not explain it |
 | `Accessibility` | The WCAG criteria, the keyboard, what a screen reader announces | Bullets in the form of section 5, then the keyboard table, then one paragraph naming the WAI-ARIA Authoring Practices pattern with its link |
 | `Content` | How to write its labels and messages, which always come in through props | Bullets `- **<Label>:** <sentence>`, sorted by label |
 | `Do and don't` | Four paired examples | The table of section 5 |
@@ -547,8 +550,28 @@ The `Light` and `Dark` cells are one `ThemePreview` per row with
   a selector that matches any element, not only the root (section 9).
 - The page around the cards stays light: the page chrome, the prose, the
   tables and the Do and don't samples.
+- The pseudo-states addon marks only the first rendering of a story, so
+  each card marks the elements its story names itself; the dark card shows
+  the same forced state as the light one.
+- A card clips its content to its radius (`overflow: hidden`). Anything
+  that floats over the page, such as a tooltip, renders in the top layer
+  and is not clipped.
 - axe checks both cards of every `ThemePreview` on the page. The visual
   baselines are taken from the stories in both modes, not from the page.
+
+### One component per page
+
+- A page renders only its own component. A pairing with another component
+  (a label and its field, a checkbox and its text) is a molecule and is
+  shown on the molecule's page; on the atom's page a Do and don't sample of
+  it is code, not a rendering.
+- Every mention of a foundation is a link to its page, such as "a text
+  style of the `[Typography](?path=/docs/foundations-typography--docs)`
+  foundation".
+- Previews and samples carry the `sb-unstyled` class, and every rule of the
+  documentation stylesheet skips it (`:not(.sb-unstyled *)`), so the page
+  never recolours the component or changes its margins.
+- Numbered lists keep their markers, and table cells align to the top.
 
 ## 7. Documentation blocks
 
@@ -573,7 +596,8 @@ row order are fixed; the rendering details follow the library's tokens.
 | `BrandContrast` | Brand, `Mark contrast` | `Background`, `Ring contrast`, `Dot contrast`, `Preview` (one column per coloured part of the mark) | Alphabetical by background |
 | `ResponsiveSpacing` | Spacing, `Responsive values` | A device selector (`Mobile`, `Tablet`, `Desktop`, `aria-pressed`), a live ruler of the selected role, then the table `Role`, `Mobile (<width>)`, `Tablet (<width>)`, `Desktop (<width>)` with values measured in the browser | Layout roles, then the shell sizes |
 | `PracticeExample` | Every Do and don't cell | A bordered `inert` sample box marked `data-practice-example`, which the page test counts. `inert`, not `aria-hidden`: a sample may hold buttons or fields, and `aria-hidden` around a focusable control fails axe (`aria-hidden-focus`) | Not applicable |
-| `ThemePreview` | Component pages: Overview, Anatomy, each variant, the sizes and states tables | Not a table: two cards captioned `Light` and `Dark`, each `data-theme` scoped and marked `data-theme-preview`, rendering the story passed in `of`. With `layout="cells"` it renders the two cards as the `Light` and `Dark` cells of a table row | Not applicable |
+| `ThemePreview` | Component pages: Anatomy, each variant, the sizes and states tables | Not a table: two cards captioned `Light` and `Dark`, each `data-theme` scoped and marked `data-theme-preview`, rendering the story passed in `of`. With `layout="cells"` it renders the two cards as the `Light` and `Dark` cells of a table row | Not applicable |
+| `PropsTable` | Component pages: `Props` | `Name`, `Required` (`Required`, `Optional`, or the condition passed in `requiredWhen`), `Type`, `Default`, `Description`, read from the stories' argTypes. Storybook generates them with `react-docgen-typescript`, which resolves type unions that `react-docgen` reports as unknown or drops, filtered to the library's own props plus `children` | Required first, then alphabetical |
 | `ComponentTokens` | Component pages: each variant and `Shared tokens` | `Part`, `CSS custom property`, `Tailwind`, `Light`, `Dark`. Each mode cell is a preview and its value, read from the token source; the `rows` prop gives the part and the token name only | In the order of the Anatomy parts |
 
 Previews render through `var(<variable>)`, never the literal value, so a
