@@ -177,7 +177,7 @@ marks are used.
 | H2 | Holds | Form |
 |---|---|---|
 | `Files` | Every file generated from the marks | The files table, then two paragraphs: how the raster files are produced (frames of the ICO, mark share, maskable safe zone, opaque Apple icon, no upscaling), and the geometry master path with the generate and check commands |
-| `In a page` | The `<head>` tags and the web app manifest | Paragraph, `html` block (`icon` with `sizes` and `type`, `apple-touch-icon`, `manifest`), paragraph with a link to the web app manifest guidance, `json` block (the manifest `icons` array: `any` 192 and 512, `maskable` 512) |
+| `In a page` | The `<head>` tags and the web app manifest | Paragraph, `html` block (`icon` with `sizes` and `type`, `apple-touch-icon`, `manifest`, and when the product has share cards `og:image`, `og:image:width`, `og:image:height`, `og:image:alt`, `og:locale` and `twitter:card` `summary_large_image`), paragraph with a link to the web app manifest guidance, `json` block (the manifest `icons` array: `any` 192 and 512, `maskable` 512) |
 | `Access from code` | How code reaches a file | Paragraph, `ts` block importing the SVG mark URL, a paragraph saying an interface renders the mark through the Logo component, a paragraph on how files reach each consumer (sync script or build step), a closing link to Installation |
 | `Do and don't` | Four rows | Section 5 |
 
@@ -186,14 +186,38 @@ The files table:
 | Column | Cell |
 |---|---|
 | `File` | A link to the served file, then the package subpath in code formatting on its own line |
-| `Format and size` | `PNG, 180 × 180`, `ICO, 16 × 16, 32 × 32, 48 × 48` or `SVG, scalable` |
-| `Use` | What reads the file: browser tab, iOS home screen, manifest `any`, manifest `maskable`, in-page mark |
-| `Preview` | The file at 48 px with `alt=""`; an ICO shows each frame at its own size |
+| `Format and size` | `PNG, 180 × 180`, `ICO, 16 × 16, 32 × 32, 48 × 48`, `SVG, scalable` or `PNG, 1200 × 630` |
+| `Use` | What reads the file: browser tab, iOS home screen, manifest `any`, manifest `maskable`, in-page mark, link preview (with its language) |
+| `Preview` | The file at 48 px with `alt=""`; an ICO shows each frame at its own size; a share card at 300 px wide |
 
 The required files, in the table's alphabetical order: `apple-touch-icon.png`
 (180 × 180, opaque), `favicon.ico` (16, 32 and 48), `icon-192.png`,
-`icon-512.png`, `icon-maskable-512.png`, `mark.svg`, and `social-card.png`
-(1200 × 630) when the product publishes pages people share.
+`icon-512.png`, `icon-maskable-512.png`, `mark.svg`, and one
+`social-card-<locale>.png` per product language (`social-card-en.png`,
+`social-card-es.png`) when the product publishes pages people share.
+
+Icon shapes: the favicon frames, `icon-192.png` and `icon-512.png` are a full
+circle (radius 100 %, transparent outside it) with the mark at most 72 % of
+the icon. `apple-touch-icon.png` is an opaque square and
+`icon-maskable-512.png` fills its square with the mark inside the central 80 %
+safe circle, because iOS and the launcher apply their own mask: a circle
+drawn inside them would get black corners on iOS or be cut by the mask.
+
+A share card follows the link preview requirements of the platforms that read
+it (the [Open Graph protocol](https://ogp.me/), Meta's
+[images in link shares](https://developers.facebook.com/docs/sharing/webmasters/images),
+X's [summary card with large image](https://developer.x.com/en/docs/x-for-websites/cards/overview/summary-card-with-large-image)
+and WhatsApp's [link previews](https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/)):
+
+| Rule | Value |
+|---|---|
+| Size and ratio | 1200 × 630 px (1.91:1), sRGB |
+| Format and weight | PNG (or JPEG for a photographic background), at most 300 KB so WhatsApp shows it (its limit is 600 KB; Meta allows 8 MB, X 5 MB); never SVG, WebP or an animated image |
+| Safe area | Logo and text inside the central 1080 × 510 px (60 px margins), so the 2:1 crop of X and a square thumbnail keep them |
+| Content | The logo (mark and product name), one headline of at most eight words taken from the product copy in that language, optionally a short supporting line and one product visual; no URL (the platform prints the domain), no buttons, no fine print, no claims the page does not make |
+| Type and colour | The library's display and text families, and only its colour tokens; headline at least 56 px and supporting text at least 32 px, so it reads at a 500 px wide preview; text contrast meets 4.5:1 |
+| Language | One card per language, the same layout, the headline and `og:image:alt` translated; the page of each language points `og:image` at its own card |
+| Source | Designed, not generated from the marks: the card lives in `src/brands/source/` and the brand check fails when its size, format or weight breaks this table |
 
 ### Installation
 
@@ -270,8 +294,9 @@ Notes that belong to a page:
   custom property, its Tailwind utilities and both mode values." The
   `Palette` note says which primitives exist and that components never use
   them.
-- **Motion:** the `Durations` intro says the bars share one timeline and the
-  previews loop unless reduced motion is requested.
+- **Motion:** the `Durations` intro says the bars share one timeline, the
+  previews loop unless reduced motion is requested, and the button in the
+  `Preview` header pauses them.
 - **Spacing:** `Responsive values` holds the interactive block (section 6)
   and a note on which values are fixed and which are fluid. `Breakpoints`
   notes that custom properties cannot be used in media queries.
@@ -363,6 +388,16 @@ preview shows what the published CSS produces. The cell of a token with no
 utility says `CSS variable`. Motion previews loop on their own, with a pause
 at each end, and stay still under reduced motion.
 
+A table of looping previews (`TokenTable` with `duration` or `easing`
+previews) has exactly one pause control, never one per row, which meets WCAG
+2.2.2 Pause, Stop, Hide (the previews start on their own and run for more
+than five seconds):
+
+- a button inside the table's `Preview` header;
+- labelled `Pause animations`, then `Play animations`, with a pause or play
+  icon (`aria-hidden`), at least `control-sm` high;
+- it pauses and resumes every preview of that table and nothing else.
+
 ## 7. Token names the documentation relies on
 
 Role names describe purpose, never appearance or brand (no `teal`, `dark`,
@@ -404,6 +439,7 @@ test where one is named:
 | The last table of each page has four rows and a `PracticeExample` in every cell | `e2e/foundations.a11y.spec.ts` |
 | axe (WCAG 2.2 A and AA) passes on every page, and every icon has 3:1 against its background | `e2e/foundations.a11y.spec.ts` |
 | The documentation stays light under a dark operating system preference | `e2e/foundations.a11y.spec.ts` |
+| Every table of looping previews has one pause button in its header and none in its rows, and pausing it stops its previews | `e2e/foundations.a11y.spec.ts` |
 | Every contrast pair meets its minimum in both modes, every duration is `0ms` under reduced motion, every colour role and text style has a utility, the control heights and the layer order hold | `tests/foundations.test.ts` |
 | A block throws on a token that `tokens.css` does not publish | `src/foundations/blocks.tsx`, through the page tests |
 
