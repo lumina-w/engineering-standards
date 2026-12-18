@@ -22,6 +22,19 @@
     hidden with `!dev` and shown by the Docs page; every variant has its own
     block on the Docs page; dark rendering is shown in `ThemePreview` cards
     (section 6).
+  - Amended a third time on 2026-12-18: buttons lead with an icon except
+    the ghost variants, and a group puts its primary button at the right
+    end; every disabled or loading control stays focusable and says why in
+    a tooltip; interactive controls show the pointer cursor (section 5). The
+    Overview of a Docs page shows no rendering, and its Props table has a
+    `Required` column (section 6).
+  - Amended a fourth time on 2026-12-18: every state change eases in and
+    out; links carry no resting underline and no icon but the external
+    one; a field requires a name, says why it is read-only and holds its
+    own password toggle, a `field` icon button with no fill; a tooltip
+    takes four sides (section 5). A component page shows only its
+    component, and every foundation it names is a link (section 6 of the
+    Design System Documentation Standard).
 - Scope: every UI library of the `lumina-w` organization, the role `ui` in
   [`rules/environments.json`](/rules/environments.json). The template is
   `templates/react-design-system/`.
@@ -196,6 +209,64 @@ an agent can predict a component it has never used.
 6. **Composition over configuration.** A component with more than three
    optional regions exposes them as composed parts (`Card`, `CardHeader`,
    `CardBody`) instead of more props.
+7. **Buttons.**
+   - A filled or outlined button (`primary`, `secondary`, `danger`) leads
+     with an icon on the left of its label; its type requires `icon`.
+   - The ghost variants (`ghost`, `dangerGhost`) carry no icon; their type
+     refuses it.
+   - In a group, the primary button sits at the right end. From right to
+     left the order follows emphasis: primary, secondary, then the rest.
+   - Every interactive control shows the pointer cursor on hover, and the
+     `not-allowed` cursor while disabled.
+8. **Unavailable controls say why.**
+   - A disabled control sets `aria-disabled`, not the native `disabled`
+     attribute: it stays focusable and ignores activation, so keyboard and
+     screen reader users still reach it.
+   - Its type requires the reason when it is disabled (`{ disabled: true;
+     disabledReason: string }`), and the component shows it in a tooltip on
+     hover and on focus, linked with `aria-describedby`.
+   - A loading button is disabled the same way: it looks disabled, ignores
+     clicks, sets `aria-busy` and requires a `loadingReason` for its tooltip.
+   - The tooltip meets WCAG 2.2 1.4.13 Content on Hover or Focus (Escape
+     closes it, the pointer can move onto it) and renders in the top layer
+     (the popover API), so no container with hidden overflow clips it.
+   - A read-only field is not a disabled one: its value is selected,
+     copied and sent with the form, and its text keeps full contrast. Its
+     type still requires a `readOnlyReason`, shown in the same tooltip.
+9. **State changes ease in and out.**
+   - Every visual state change of a control (hover, focus, press, checked,
+     pressed, shown, hidden) is a transition on the way in and on the way
+     out, with the `micro` duration and the `standard` easing tokens; one
+     utility (such as `transition-control`) lists the animated properties.
+   - A pressed control gives feedback: a button scales down slightly while
+     pressed (about 97%, 94% for an icon button), a checkbox box shrinks
+     and its check grows and fades in.
+   - A toggle that swaps two glyphs (eye and eye-off) keeps both mounted and
+     cross-fades them; revealed text fades in.
+   - Under reduced motion only the colour changes: no scale and no
+     movement.
+10. **Links.**
+    - No resting underline. On hover and on focus an underline draws from
+      left to right and leaves towards the right, with the `base` duration.
+    - The underline belongs to an inner span around the text, so it keeps
+      the same distance from the text in every variant, whatever the height
+      of the hit area.
+    - A link never carries an icon, except the external link icon, centred
+      vertically on the text.
+    - When the link colour has less than 3:1 against the body text, an
+      inline link is set semibold, so it is not told apart by colour alone
+      (WCAG 2.2 1.4.1).
+11. **Fields.**
+    - A text field requires an accessible name in its type: `aria-label`,
+      `aria-labelledby` or an `id` a label points at.
+    - A password field holds its own reveal toggle, named by a prop, with
+      `aria-pressed`.
+    - A control inside a field is an icon button of the `field` variant,
+      kept for that use only: it has no fill in any state, so it never
+      covers the field; hover and pressed only darken the icon.
+12. **Tooltip sides.** A tooltip takes `top` (the default), `right`,
+    `bottom` or `left`, centred on its trigger; the documentation shows it
+    on a neutral trigger, not on another atom.
 
 ## 6. Component documentation
 
@@ -262,14 +333,14 @@ drifts from the code.
 
    | Section | Holds |
    |---|---|
-   | Overview | Its status (section 7), what it is in one paragraph, and the default rendering in light and dark |
+   | Overview | Its status (section 7) and what it is in one paragraph; no rendering, since Anatomy shows the component |
    | When to use | The cases it is for, and when to use another component instead |
-   | Anatomy | Its named parts |
+   | Anatomy | Its named parts and the default rendering in light and dark |
    | Variants | One block per `variant`: what it is, when to use it, when not to, its rendering in light and dark, and the tokens it reads |
    | Sizes | Every `size` with its height token, in light and dark |
    | States | Default, hover, focus, active, pressed, selected, disabled, loading, invalid, read-only, empty, as they apply, in light and dark |
    | Shared tokens | The tokens every variant reads, with their light and dark values |
-   | Props | The table generated from the TypeScript types (`ArgTypes`) |
+   | Props | The table generated from the TypeScript types (`PropsTable`), with a `Required` column that names when a conditionally required prop is required |
    | Accessibility | The WCAG criteria it meets, keyboard interaction, focus order, what a screen reader announces, the WAI-ARIA pattern it follows, common misuses |
    | Content | How to write its labels and messages, which come in through props |
    | Do and don't | Four paired examples of correct and incorrect use |
