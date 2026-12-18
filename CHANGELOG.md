@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.5 (2026-12-18)
+
+- Design System Documentation Standard, section 6, corrected to the blocks a library actually has: `ResponsiveSpacing` (was `ResponsiveValues`), the missing `ColorRoles` block, the columns of the hand-written Product icons table, and the `data-practice-example` attribute the page test counts in every Do and don't cell. The Foundations template imports `ResponsiveSpacing`.
+- Design System Documentation Standard: a table of looping motion previews has one pause control, a button in its `Preview` header (`Pause animations` / `Play animations`), never one per row (WCAG 2.2.2). Brand files: one share card per product language (`social-card-<locale>.png`) with the link preview rules of Open Graph, Meta, X and WhatsApp: 1200 × 630 px, PNG of at most 300 KB, a 1080 × 510 px safe area, logo and one headline from the product copy, the library's type and colour tokens, and the `og:image` and `twitter:card` tags in `In a page`. Icon shapes: the favicon and `any` icons are full circles; the Apple touch and maskable icons stay full squares because the platform masks them.
+
 ## 4.3.4 (2026-12-18)
 
 - Workstation requirement: the Agent standard ("Develop inside the container"), the Container Dependencies Standard (section 5) and the Environment Standard ("Running every environment in Docker") now say the workstation has Docker Engine with the Compose v2 and Buildx plugins, and git. Without Buildx, Compose falls back to the classic builder and reuses the layer cache poorly.
