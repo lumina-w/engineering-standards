@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.7 (2026-12-18)
 
 - Design System Documentation Standard, section 6, amended from the first fourteen atoms built with it: a `tone` prop is documented as one last `### Tones` H3 under `## Variants`, a table `Tone`, `Use`, `Role`, `Light`, `Dark` with a `ThemePreview` per row, instead of an H3 per tone; a Docs page imports its stories by relative path with the `allow-parent-path` marker, because Storybook's indexer resolves the CSF file of `of={}` without the bundler's aliases (Path Standard, second exception); `PracticeExample` is `inert` instead of `aria-hidden`, which fails axe (`aria-hidden-focus`) as soon as a sample holds a button or a field; the page test reads only the page's own headings, never one a story renders inside a preview. The template `docs/component-docs.mdx` imports its stories that way.
 
