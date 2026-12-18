@@ -1,11 +1,21 @@
-import { withThemeByDataAttribute } from '@storybook/addon-themes';
 import type { Preview } from '@storybook/react-vite';
+import { themes } from 'storybook/theming';
 import '@/styles/index.css';
+
+// The documentation always renders in the light theme; dark values are documented as data.
+document.documentElement.setAttribute('data-theme', 'light');
 
 const preview: Preview = {
   parameters: {
     layout: 'padded',
     a11y: { test: 'error' },
+    docs: { theme: themes.light },
+    options: {
+      storySort: {
+        method: 'alphabetical',
+        order: ['Guides', 'Foundations', 'Atoms', 'Molecules', 'Organisms', 'Templates'],
+      },
+    },
   },
   decorators: [
     (Story) => (
@@ -13,11 +23,6 @@ const preview: Preview = {
         <Story />
       </div>
     ),
-    withThemeByDataAttribute({
-      themes: { light: 'light', dark: 'dark' },
-      defaultTheme: 'light',
-      attributeName: 'data-theme',
-    }),
   ],
 };
 

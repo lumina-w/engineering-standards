@@ -19,6 +19,9 @@ approves exceptions. These standards define their subjects in detail:
   [release standard](/docs/release-standard.md).
 - [API Reference Standard](api-reference-standard.md): every backend serves
   its OpenAPI reference.
+- [Design System Documentation Standard](design-system-documentation-standard.md):
+  the Guides and Foundations pages of every component library, their
+  headings, tables, columns, wording and the checks that enforce them.
 - [React Design System Standard](react-design-system-standard.md): the
   `@lumina-w/*-ui` libraries, their version matrix and publication.
 - [Path Standard](path-standard.md): imports through the `@/` alias and

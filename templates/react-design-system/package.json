@@ -19,6 +19,7 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./base.css": "./dist/base.css",
     "./tokens.css": "./dist/tokens.css",
     "./theme.css": "./dist/theme.css",
     "./styles.css": "./dist/styles.css"
@@ -46,7 +47,6 @@
     "@playwright/test": "1.63.0",
     "@storybook/addon-a11y": "10.6.6",
     "@storybook/addon-docs": "10.6.6",
-    "@storybook/addon-themes": "10.6.6",
     "@storybook/react-vite": "10.6.6",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "10.4.2",
@@ -81,5 +81,8 @@
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "tailwind-merge": "3.7.3"
   }
 }

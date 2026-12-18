@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- New Design System Documentation Standard (`docs/engineering-standard/design-system-documentation-standard.md`): how every React component library documents `Guides/` (exactly `Brand files` and `Installation`) and `Foundations/` (the eight pages). It fixes the sidebar and files, the H2 of each page and the H3 under Tokens in order, when to write text and when a table, the columns and row order of every documentation block, the Accessibility, In code and Do and don't patterns (four rows, a sentence and a sample per cell), the token names the pages rely on, a readiness checklist before the first atom and the checks that enforce it. The documentation renders only in the light theme; dark values are documented as data.
+- React Design System Standard, amended (2026-12-18). Section 2: no theme addon, and `tailwind-merge` 3 for `cn`. Section 3: components live under `src/components/<layer>/`, and the package exports `./base.css` (page colours, links, selection, focus outline), included in `styles.css`. Section 4, new rule 7: an `on-<fill>` role per fill, the control heights `control-sm`, `control-md` and `control-lg`, the composite text styles and a layer order with popovers, toasts and tooltips above a modal are required. Section 5: `cn` merges classes with `tailwind-merge` extended with the theme's keys, proven by a test. Sections 6 and 8: documentation pages follow the new standard and are tested in light; stories are still tested in light and dark through `data-theme`.
+- `templates/react-design-system`: `docs/foundation-docs.mdx` rewritten to the new structure, new `docs/guide-docs.mdx`, `cn` on `tailwind-merge` with a test, `src/styles/base.css` exported as `./base.css`, Storybook forced light (`addon-themes` removed, `manager.ts` added, `storySort` set), the accessibility test sets `data-theme` per mode, and the `primary-on` role renamed `on-primary`.
+
+### Adoption
+
+- Applies to the repos with a design system library: `luminaw` (`ui/`) and `terracore` (`ui/`).
+- One PR per library, as section 10 of the Design System Documentation Standard and section 13 of the React Design System Standard say.
+
 ## 4.3.3 (2026-12-16)
 
 - Global agent instructions (`docs/claude-instructions.md`), "Git: push and PR only when I authorize": Claude commits on the task branch but never pushes or opens a PR until the owner explicitly authorizes it, even when everything is green; then it opens one single PR per repo. Before pushing to a task's open PR it checks the PR is still open, and never pushes to a branch whose PR merged. A server kept up for review runs from the task's worktree, not the main checkout.
