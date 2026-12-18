@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.8 (2026-12-18)
 
 - React Design System Standard, section 5, new rules 7 and 8: a filled or outlined button leads with a required icon on the left and the ghost variants carry none; a group of buttons puts the primary one at the right end, ordered from right to left by emphasis; interactive controls show the pointer cursor; every disabled control stays focusable with `aria-disabled`, requires a `disabledReason` in its type and shows it in a tooltip on hover and focus; a loading button is disabled the same way and requires a `loadingReason`; the tooltip renders in the top layer so no clipping container hides it.
 - Design System Documentation Standard, section 6: the component Overview shows no rendering (Anatomy shows it); the Props section uses the new `PropsTable` block (`Name`, `Required`, `Type`, `Default`, `Description`, with `requiredWhen` for conditionally required props), fed by `react-docgen-typescript`; pseudo-state stories name the control (`pseudo: { hover: ['button'] }`), never `true`; `ThemePreview` forces those states in both cards and clips to its radius.
