@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Design System Documentation Standard, new section 6, Component pages: one folder per component (`<component>.tsx`, `.stories.tsx`, `.mdx`, `.test.tsx`, `index.ts`) and an `index.ts` per layer; the sidebar shows only `Docs` and `Playground` per component, every other story is tagged `!dev`, still tested and shown by the Docs page; the H2 of a component page (`Overview`, `When to use`, `Anatomy`, `Variants`, `Sizes`, `States`, `Shared tokens`, `Props`, `Accessibility`, `Content`, `Do and don't`) with their forms, a fixed block per variant (what it is, when to use, when not to use, `ThemePreview`, `ComponentTokens`), the sizes, states and keyboard tables; hover, focus and active forced with `storybook-addon-pseudo-states`. The dark rendering is shown in `ThemePreview` cards that scope `data-theme="dark"` to themselves, so every token inside resolves to its dark value; the page stays light. New blocks `ThemePreview` and `ComponentTokens`, readiness items and checks (`e2e/components.a11y.spec.ts`); former sections 6 to 10 are now 7 to 11.
+- React Design System Standard, amended: folder per component (section 3, rule 1), variants ordered by emphasis (rule 6), the Docs page sections and the `Docs` and `Playground` sidebar (section 6), axe on both `ThemePreview` cards (section 8).
+- React design system template: the Button atom lives in `src/components/atoms/button/` with its tests and an `index.ts`, `src/components/atoms/index.ts` exports the layer, the stories add `Playground` and hide the others with `!dev`, and `docs/component-docs.mdx` follows the new page structure.
+
 ## 4.3.5 (2026-12-18)
 
 - Design System Documentation Standard, section 6, corrected to the blocks a library actually has: `ResponsiveSpacing` (was `ResponsiveValues`), the missing `ColorRoles` block, the columns of the hand-written Product icons table, and the `data-practice-example` attribute the page test counts in every Do and don't cell. The Foundations template imports `ResponsiveSpacing`.

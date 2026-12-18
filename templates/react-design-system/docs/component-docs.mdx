@@ -1,40 +1,119 @@
-import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+import { ArgTypes, Meta } from '@storybook/addon-docs/blocks';
 
-import * as ButtonStories from '@/components/atoms/button.stories';
+import * as ButtonStories from '@/components/atoms/button/button.stories';
+import { ComponentTokens, PracticeExample, ThemePreview } from '@/foundations/blocks';
+
+{/_ Copy into the component's folder as <component>.mdx. The form of every
+section is fixed by the Design System Documentation Standard, section 6. _/}
 
 <Meta of={ButtonStories} />
 
 # Button
 
+## Overview
+
 **Status:** `beta`
 
-One paragraph: what the component is and what it does for the person using
-the interface.
+One paragraph of two or three sentences: what the component is and what it
+does for the person using the interface.
+
+<ThemePreview of={ButtonStories.Playground} />
 
 ## When to use
 
-- The cases it is for.
-- When to use another component instead, and which one.
+- **Confirming a form:** one sentence on the case it is for.
+- **Moving to another page:** Use [Link](?path=/docs/atoms-link--docs) instead.
 
 ## Anatomy
 
 1. **Container:** the clickable area.
-2. **Label:** the visible text.
+2. **Label:** the visible text, passed as children.
 3. **Icon (optional):** before or after the label.
+
+<ThemePreview of={ButtonStories.Playground} />
 
 ## Variants
 
-<Canvas of={ButtonStories.Primary} />
-<Canvas of={ButtonStories.Secondary} />
+### Primary
+
+One sentence: what the variant is.
+
+**When to use:** the main action of a view.
+
+**When not to use:** a second action next to it; use `secondary` instead.
+
+<ThemePreview of={ButtonStories.Primary} />
+
+<ComponentTokens
+  rows={[
+    { part: 'Container', token: '--<prefix>-color-primary' },
+    { part: 'Container on hover', token: '--<prefix>-color-primary-hover' },
+    { part: 'Label', token: '--<prefix>-color-on-primary' },
+  ]}
+/>
+
+### Secondary
+
+One sentence: what the variant is.
+
+**When to use:** an action that supports the primary one.
+
+**When not to use:** the only action of a view; use `primary` instead.
+
+<ThemePreview of={ButtonStories.Secondary} />
+
+<ComponentTokens
+  rows={[
+    { part: 'Container', token: '--<prefix>-color-surface' },
+    { part: 'Border', token: '--<prefix>-color-border' },
+    { part: 'Label', token: '--<prefix>-color-ink' },
+  ]}
+/>
+
+## Sizes
+
+This component has one size.
+
+{/_ With a size prop: a table with the columns Size, Height token, Use,
+Light and Dark, ascending by height, one ThemePreview layout="cells" per row. _/}
 
 ## States
 
-| State    | Story                                  |
-| -------- | -------------------------------------- |
-| Default  | <Canvas of={ButtonStories.Primary} />  |
-| Disabled | <Canvas of={ButtonStories.Disabled} /> |
+<table>
+  <thead>
+    <tr>
+      <th>State</th>
+      <th>When</th>
+      <th>Light</th>
+      <th>Dark</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Default</td>
+      <td>The action is available.</td>
+      <ThemePreview of={ButtonStories.Playground} layout="cells" />
+    </tr>
+    <tr>
+      <td>
+        Disabled (<code>disabled</code>)
+      </td>
+      <td>The action is not available yet; the button stays focusable.</td>
+      <ThemePreview of={ButtonStories.Disabled} layout="cells" />
+    </tr>
+  </tbody>
+</table>
 
-Also document hover, focus, active, loading, error and empty, where they apply.
+## Shared tokens
+
+<ComponentTokens
+  rows={[
+    { part: 'Container', token: '--<prefix>-radius-control' },
+    { part: 'Container', token: '--<prefix>-size-control-md' },
+    { part: 'Focus ring', token: '--<prefix>-color-focus-ring' },
+    { part: 'Label', token: '--<prefix>-text-style-control' },
+  ]}
+/>
 
 ## Props
 
@@ -42,19 +121,61 @@ Also document hover, focus, active, loading, error and empty, where they apply.
 
 ## Accessibility
 
-- **Keyboard:** which keys do what (`Enter` and `Space` activate it).
-- **Focus:** where focus goes before, during and after the interaction.
-- **Screen reader:** what is announced (role, name, state).
-- **Pattern:** the WAI-ARIA Authoring Practices pattern it follows, with its link.
-- **Common misuses:** for example, an icon-only button without `aria-label`.
+- [2.4.7 Focus Visible](https://www.w3.org/TR/WCAG22/#focus-visible). Every keyboard focusable control has a visible focus indicator. The `focus-ring` outline meets 3:1 on every background. Verified by `e2e/components.a11y.spec.ts`.
+- [2.5.8 Target Size (Minimum)](https://www.w3.org/TR/WCAG22/#target-size-minimum). A target is at least 24 by 24 CSS pixels. Every size keeps a hit area of at least `tap`. Verified by `src/components/atoms/button/button.test.tsx`.
+
+<table>
+  <thead>
+    <tr>
+      <th>Key</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <kbd>Enter</kbd>
+      </td>
+      <td>Activates the button.</td>
+    </tr>
+    <tr>
+      <td>
+        <kbd>Space</kbd>
+      </td>
+      <td>Activates the button.</td>
+    </tr>
+  </tbody>
+</table>
+
+It follows the WAI-ARIA Authoring Practices [button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/).
 
 ## Content
 
-How to write its label: a verb that names the action, sentence case, at most
-three words.
+- **Case:** sentence case.
+- **Length:** at most three words.
+- **Verb:** the label names the action it performs.
 
 ## Do and don't
 
-| Do                          | Don't                                  |
-| --------------------------- | -------------------------------------- |
-| One primary button per view | Two primary buttons next to each other |
+<table>
+  <thead>
+    <tr>
+      <th>Do</th>
+      <th>Don't</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        Use one primary button per view.
+        <PracticeExample>...</PracticeExample>
+      </td>
+      <td>
+        Put two primary buttons next to each other.
+        <PracticeExample>...</PracticeExample>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+{/* Exactly four rows. */}

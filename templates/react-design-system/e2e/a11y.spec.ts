@@ -1,7 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const STORIES = ['atoms-button--primary', 'atoms-button--secondary', 'atoms-button--disabled'];
+const STORIES = [
+  'atoms-button--playground',
+  'atoms-button--primary',
+  'atoms-button--secondary',
+  'atoms-button--disabled',
+];
 
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`WCAG 2.2 AA (${theme})`, () => {
