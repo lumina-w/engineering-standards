@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Design System Documentation Standard, section 6, amended from the first fourteen atoms built with it: a `tone` prop is documented as one last `### Tones` H3 under `## Variants`, a table `Tone`, `Use`, `Role`, `Light`, `Dark` with a `ThemePreview` per row, instead of an H3 per tone; a Docs page imports its stories by relative path with the `allow-parent-path` marker, because Storybook's indexer resolves the CSF file of `of={}` without the bundler's aliases (Path Standard, second exception); `PracticeExample` is `inert` instead of `aria-hidden`, which fails axe (`aria-hidden-focus`) as soon as a sample holds a button or a field; the page test reads only the page's own headings, never one a story renders inside a preview. The template `docs/component-docs.mdx` imports its stories that way.
+
 ## 4.3.6 (2026-12-18)
 
 - Design System Documentation Standard, new section 6, Component pages: one folder per component (`<component>.tsx`, `.stories.tsx`, `.mdx`, `.test.tsx`, `index.ts`) and an `index.ts` per layer; the sidebar shows only `Docs` and `Playground` per component, every other story is tagged `!dev`, still tested and shown by the Docs page; the H2 of a component page (`Overview`, `When to use`, `Anatomy`, `Variants`, `Sizes`, `States`, `Shared tokens`, `Props`, `Accessibility`, `Content`, `Do and don't`) with their forms, a fixed block per variant (what it is, when to use, when not to use, `ThemePreview`, `ComponentTokens`), the sizes, states and keyboard tables; hover, focus and active forced with `storybook-addon-pseudo-states`. The dark rendering is shown in `ThemePreview` cards that scope `data-theme="dark"` to themselves, so every token inside resolves to its dark value; the page stays light. New blocks `ThemePreview` and `ComponentTokens`, readiness items and checks (`e2e/components.a11y.spec.ts`); former sections 6 to 10 are now 7 to 11.
