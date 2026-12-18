@@ -94,10 +94,11 @@ Import the theme and point Tailwind at the library's compiled sources:
 @import '<package>/tokens.css' layer(base);
 @import '<package>/theme.css';
 @import '<package>/base.css' layer(base);
-@source '../node_modules/<package>/dist';
+@source '<node_modules>/<package>/dist';
 ```
 
-Why `@source` is needed: Tailwind does not scan `node_modules`, so without it
+Why `@source` is needed (`<node_modules>` is the path from this file to the
+product's `node_modules`): Tailwind does not scan `node_modules`, so without it
 the utilities the components use are never generated.
 
 ### Compiled stylesheet
