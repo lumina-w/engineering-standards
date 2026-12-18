@@ -344,17 +344,19 @@ row order are fixed; the rendering details follow the library's tokens.
 |---|---|---|---|
 | `TokenTable` | Every token group with one value per token | `CSS custom property`, `Tailwind`, `Value`, `Use` (when `uses` is passed), `Preview` | Ascending by value with `scale`, otherwise alphabetical |
 | `TokenTable` with `darkValues` | A token group with a value per mode (shadows) | `CSS custom property`, `Tailwind`, `Light`, `Dark`, `Use` (when passed). Each mode cell holds its preview and its value | Same |
-| `ColorTable` | Colour roles and the palette | `CSS custom property`, `Tailwind`, then `Light` and `Dark` for roles or `Value` for the palette. Each value cell is a swatch and its hexadecimal value | Alphabetical by role |
+| `ColorRoles` | Colors, `Semantic roles` and `Product roles` | A `ColorTable` of the light and dark roles, split by its `product` prop into interface roles and roles of one product | Alphabetical by role |
+| `ColorTable` | Colour roles, category swatches and the palette | `CSS custom property`, `Tailwind`, then `Light` and `Dark` for roles or `Value` for the palette. Each value cell is a swatch and its hexadecimal value | Alphabetical by role |
 | `ContrastPairs` | Colors, `Contrast pairs` | `Foreground / background`, `Minimum`, `Light`, `Dark`. Each mode cell is a preview on the background with the ratio to two decimals and `Pass`, `Below minimum` or `not required` | Alphabetical by foreground, then background |
 | `TextStyles` | Typography, `Text styles` | `CSS custom property` (`--<prefix>-text-style-<name>-*`), `Tailwind` (`text-style-<name>`), `Value` (family, size/line height, weight, tracking, case), `Use`, `Preview` | Ascending by size, then name |
 | `TypeSpecimens`, `NumericSpecimens` | Typography, `Text sizes` and `Numeric styles` | `CSS custom property` (size and line height), `Tailwind`, `Size`, `Line height`, `Preview` | Ascending by size |
 | `AnimationTable` | Motion, `Animations` | `CSS custom property` (`--animate-<name>`), `Tailwind`, `Value`, `Reduced motion` (`Opacity fade`, `Stopped` or `Duration 0 ms`, read from the theme), `Use` | Alphabetical |
 | `IconColors` | Iconography, `Color variants` | `Use`, `Icon / background`, `Light`, `Dark`. Each mode cell is the icon on its background with its ratio | Fixed: neutral roles, then action, then each status |
+| Product icons table (hand-written) | Iconography, `Product icons` | `Export`, `File`, `Use`, `Preview` (the icon at its size, `alt=""`) | Alphabetical by export |
 | `IconCatalog` | Iconography, `Catalog` | Not a table: a grid of the icon and its exact import name | Alphabetical |
 | `BrandMarks` | Brand, `Marks` | Not a table: one figure per treatment on its own background, caption with the treatment name and its export name | Alphabetical by treatment |
 | `BrandContrast` | Brand, `Mark contrast` | `Background`, `Ring contrast`, `Dot contrast`, `Preview` (one column per coloured part of the mark) | Alphabetical by background |
-| `ResponsiveValues` | Spacing, `Responsive values` | A device selector (`Mobile`, `Tablet`, `Desktop`, `aria-pressed`), a live ruler of the selected role, then the table `Role`, `Mobile (<width>)`, `Tablet (<width>)`, `Desktop (<width>)` with values measured in the browser | Layout roles, then the shell sizes |
-| `PracticeExample` | Every Do and don't cell | A bordered `aria-hidden` sample box | Not applicable |
+| `ResponsiveSpacing` | Spacing, `Responsive values` | A device selector (`Mobile`, `Tablet`, `Desktop`, `aria-pressed`), a live ruler of the selected role, then the table `Role`, `Mobile (<width>)`, `Tablet (<width>)`, `Desktop (<width>)` with values measured in the browser | Layout roles, then the shell sizes |
+| `PracticeExample` | Every Do and don't cell | A bordered `aria-hidden` sample box marked `data-practice-example`, which the page test counts | Not applicable |
 
 Previews render through `var(<variable>)`, never the literal value, so a
 preview shows what the published CSS produces. The cell of a token with no

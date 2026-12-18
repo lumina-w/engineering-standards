@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Design System Documentation Standard, section 6, corrected to the blocks a library actually has: `ResponsiveSpacing` (was `ResponsiveValues`), the missing `ColorRoles` block, the columns of the hand-written Product icons table, and the `data-practice-example` attribute the page test counts in every Do and don't cell. The Foundations template imports `ResponsiveSpacing`.
+
 ## 4.3.4 (2026-12-18)
 
 - Workstation requirement: the Agent standard ("Develop inside the container"), the Container Dependencies Standard (section 5) and the Environment Standard ("Running every environment in Docker") now say the workstation has Docker Engine with the Compose v2 and Buildx plugins, and git. Without Buildx, Compose falls back to the classic builder and reuses the layer cache poorly.
