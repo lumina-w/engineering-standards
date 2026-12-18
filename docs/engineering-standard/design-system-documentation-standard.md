@@ -1,0 +1,414 @@
+# Design System Documentation Standard
+
+- Status: approved by the owner on 2026-12-18.
+- Scope: the written Storybook documentation of every React component
+  library of the `lumina-w` organization, whatever the product, whether the
+  library is its own repository or the `ui/` component of a product monorepo.
+  It details section 6 of the
+  [React Design System Standard](react-design-system-standard.md), which
+  stays the source of the page list and the WCAG criteria.
+- Placeholders: `<prefix>` is the library's CSS custom property prefix
+  (`--<prefix>-color-action`), `<package>` its npm name, `<Product>` the
+  product name a mark spells, `<library-root>` the folder that holds the
+  library's `package.json`.
+
+## Contents
+
+<!-- toc -->
+- [1. Principles](#1-principles)
+- [2. Sidebar and files](#2-sidebar-and-files)
+- [3. Rules every page follows](#3-rules-every-page-follows)
+  - [Headings](#headings)
+  - [Text forms](#text-forms)
+  - [Links, paths and commands](#links-paths-and-commands)
+  - [Tables](#tables)
+- [4. Guides](#4-guides)
+  - [Brand files](#brand-files)
+  - [Installation](#installation)
+- [5. Foundations](#5-foundations)
+  - [Sections](#sections)
+  - [Tokens and When to use which, per page](#tokens-and-when-to-use-which-per-page)
+  - [Accessibility](#accessibility)
+  - [In code](#in-code)
+  - [Do and don't](#do-and-dont)
+- [6. Documentation blocks](#6-documentation-blocks)
+- [7. Token names the documentation relies on](#7-token-names-the-documentation-relies-on)
+- [8. Ready for the first atom](#8-ready-for-the-first-atom)
+- [9. Enforcement](#9-enforcement)
+- [10. Adoption](#10-adoption)
+<!-- tocstop -->
+
+## 1. Principles
+
+1. **Written pages.** The documentation is Storybook MDX written by hand.
+   No page is an Autodocs page without written content.
+2. **English, fixed headings.** Every page, heading, column header and
+   sentence is in English. Headings are the exact strings of this standard,
+   in sentence case.
+3. **Light theme only.** The documentation always renders in the default
+   light theme, whatever the operating system prefers:
+   - `.storybook/preview.tsx` sets `data-theme="light"` on the root element
+     when it loads and `parameters.docs.theme` to `themes.light`.
+   - `.storybook/manager.ts` sets the manager theme to `themes.light`.
+   - No theme toolbar or theme decorator exists.
+   - Dark values are still documented, as data: a `Light` and a `Dark` column
+     (section 6). A Do and don't sample never paints a dark background.
+   - Component stories are still tested in both modes (section 8 of the React
+     Design System Standard): the test sets `data-theme`, not a toolbar.
+4. **Generated, never copied.** Every variable name, value, Tailwind utility,
+   contrast ratio and preview of a token is rendered from the token source by
+   the library's documentation blocks (section 6). A block throws when a
+   token it renders is not published in `tokens.css`. Hand-written content is
+   limited to prose, the `uses` strings, code snippets, the two Guides
+   reference tables and the Do and don't rows.
+5. **Honest status.** Anything pending is written as pending, with what will
+   close it: "Not yet verified by a test: the Heading component checks it
+   when it is built." A page never claims a test, a style or a file that
+   does not exist.
+6. **Alphabetical order** (section 3, rule 6 of the React Design System
+   Standard), except the fixed orders this standard defines: the sidebar
+   sections, the H2 of each page, the H3 under `Tokens`, a scale, and the
+   rows of Do and don't.
+
+## 2. Sidebar and files
+
+`parameters.options.storySort` is
+`{ method: 'alphabetical', order: ['Guides', 'Foundations', 'Atoms', 'Molecules', 'Organisms', 'Templates'] }`,
+so pages sort alphabetically inside each section.
+
+| Section | Storybook title | File |
+|---|---|---|
+| Guides | `Guides/Brand files` | `src/guides/brand-files.mdx` |
+| Guides | `Guides/Installation` | `src/guides/installation.mdx` |
+| Foundations | `Foundations/Brand` | `src/foundations/brand.mdx` |
+| Foundations | `Foundations/Colors` | `src/foundations/colors.mdx` |
+| Foundations | `Foundations/Elevation` | `src/foundations/elevation.mdx` |
+| Foundations | `Foundations/Iconography` | `src/foundations/iconography.mdx` |
+| Foundations | `Foundations/Motion` | `src/foundations/motion.mdx` |
+| Foundations | `Foundations/Shape` | `src/foundations/shape.mdx` |
+| Foundations | `Foundations/Spacing` | `src/foundations/spacing.mdx` |
+| Foundations | `Foundations/Typography` | `src/foundations/typography.mdx` |
+
+No other Guides or Foundations page exists. The shared files are:
+
+| File | Holds |
+|---|---|
+| `src/foundations/blocks.tsx` | The documentation blocks of section 6 and the `tokens` re-export |
+| `src/foundations/contrast.ts` | `contrastRatio(foreground, background)`: WCAG relative luminance, a translucent `#RRGGBBAA` foreground composited over an opaque background |
+| `src/foundations/contrast-pairs.ts` | Every foreground and background pair the colour roles define, each `text` (4.5:1), `non-text` (3:1) or `decorative` |
+| `.storybook/preview.tsx` | The light theme, `storySort`, the styles import |
+| `.storybook/manager.ts` | The light manager theme |
+| `.storybook/docs.css` | The documentation chrome restyled with the library's own tokens (surface, text, links, table borders, zebra rows, inline code) |
+
+Every page file starts the same way:
+
+1. `import { Meta } from '@storybook/addon-docs/blocks';`
+2. The page's other imports, the blocks imported by name from
+   `@/foundations/blocks` in alphabetical order.
+3. `<Meta title="<Section>/<Page>" />`
+4. `# <Page>`: the H1 is the last segment of the title.
+
+## 3. Rules every page follows
+
+### Headings
+
+- One H1. The H2 are exactly the list of the page (sections 4 and 5), in
+  that order. A section with nothing to say keeps its heading and says so in
+  one sentence.
+- Under `## Tokens` there is one H3 per rendered block, so every table or
+  grid has a heading. An installation guide's `## CSS integration` is the
+  only other H2 with H3.
+- No H4.
+
+### Text forms
+
+| Content | Form |
+|---|---|
+| Overview | One paragraph, two or three sentences: what the foundation governs, then the principle or the source fact behind it |
+| When to use which | Bullets `- **<Label>:** <sentences>`, sorted by label, role names in code formatting; an optional last bullet with no label for the general rule |
+| Intro of an H3 | Optional, one or two sentences, before the block |
+| Note after a block | Optional, one paragraph: what the preview shows, where related tokens live, what is pending |
+| Modes and preferences | One paragraph: light and dark, `prefers-reduced-motion`, `forced-colors`, in that order, each saying what changes and what does not |
+| Accessibility | One bullet per WCAG criterion (section 5) |
+| In code | Code blocks (section 5), then one closing paragraph |
+| Do and don't | The table of section 5 |
+
+### Links, paths and commands
+
+- An internal link is `[<Page title>](?path=/docs/<section>-<page>--docs)`,
+  for example `[Brand files](?path=/docs/guides-brand-files--docs)`. The
+  label is the exact page title, never "this guide" or a paraphrase. In an
+  HTML table the same target goes in `<a href="?path=...">`.
+- An external link is a plain Markdown link to a stable public page (WCAG,
+  web.dev, this standard).
+- A path is written from `<library-root>`: `src/tokens/...`, `tests/...`.
+- A command is written exactly as the repository runs it from its root
+  (`pnpm --filter <package> run <script>` in a monorepo,
+  `pnpm run <script>` in a library repository).
+- A token is named in prose by its role in code formatting (`action`,
+  `fg-muted`, `control-md`); the full variable (`--<prefix>-color-action`)
+  appears only in tables and code blocks.
+
+### Tables
+
+- Generated tables come from a block (section 6). Hand-written tables are
+  raw HTML `<table>` with `<thead>` and `<tbody>`, never Markdown pipe
+  tables, so a cell can hold a preview.
+- Column headers are the exact strings of section 6.
+- Rows sort ascending by value when the table is a scale, otherwise
+  alphabetically by the first column.
+- A preview that needs the full width (a layout width, a breakpoint) goes in
+  a second row under its token, spanning every column; that table has no
+  `Preview` column.
+
+## 4. Guides
+
+Guides are how a product integrates the library: files it copies and code it
+writes. A Guides page has no Overview H2: an introduction paragraph sits
+under the H1. Its last H2 is `Do and don't` (section 5), with four rows.
+
+### Brand files
+
+Introduction paragraph: how many browser and installation files and scalable
+marks the library publishes, the package subpath that serves them
+(`<package>/brands/*`), and a link to the Brand foundation page for how the
+marks are used.
+
+| H2 | Holds | Form |
+|---|---|---|
+| `Files` | Every file generated from the marks | The files table, then two paragraphs: how the raster files are produced (frames of the ICO, mark share, maskable safe zone, opaque Apple icon, no upscaling), and the geometry master path with the generate and check commands |
+| `In a page` | The `<head>` tags and the web app manifest | Paragraph, `html` block (`icon` with `sizes` and `type`, `apple-touch-icon`, `manifest`), paragraph with a link to the web app manifest guidance, `json` block (the manifest `icons` array: `any` 192 and 512, `maskable` 512) |
+| `Access from code` | How code reaches a file | Paragraph, `ts` block importing the SVG mark URL, a paragraph saying an interface renders the mark through the Logo component, a paragraph on how files reach each consumer (sync script or build step), a closing link to Installation |
+| `Do and don't` | Four rows | Section 5 |
+
+The files table:
+
+| Column | Cell |
+|---|---|
+| `File` | A link to the served file, then the package subpath in code formatting on its own line |
+| `Format and size` | `PNG, 180 × 180`, `ICO, 16 × 16, 32 × 32, 48 × 48` or `SVG, scalable` |
+| `Use` | What reads the file: browser tab, iOS home screen, manifest `any`, manifest `maskable`, in-page mark |
+| `Preview` | The file at 48 px with `alt=""`; an ICO shows each frame at its own size |
+
+The required files, in the table's alphabetical order: `apple-touch-icon.png`
+(180 × 180, opaque), `favicon.ico` (16, 32 and 48), `icon-192.png`,
+`icon-512.png`, `icon-maskable-512.png`, `mark.svg`, and `social-card.png`
+(1200 × 630) when the product publishes pages people share.
+
+### Installation
+
+Introduction paragraph: what the package is (private workspace package or
+public npm package), what it exposes (CSS tokens, a Tailwind theme, base
+styles, self-hosted fonts, brand assets, components) and which kinds of
+consumer read it.
+
+| H2 | Holds | Form |
+|---|---|---|
+| `Workspace access` or `Package access` | `Workspace access` inside a monorepo: the build command and the `workspace:^` dependency. `Package access` for a published library: the install command | Sentence, `sh` block, sentence, `json` block of the dependency, a status paragraph |
+| `Entry points` | Every subpath of `package.json` `exports` | The entry points table |
+| `CSS integration` | One subsection per way of loading the styles | A paragraph, then three H3 in this order: `Framework-neutral CSS` (`css` block importing fonts, tokens and base styles, and a rule reading a variable), `Tailwind v4` (`css` block: `tailwindcss`, fonts, `tokens.css` in `layer(base)`, `theme.css`, `base.css` in `layer(base)`, and `@source` pointing at the library's `dist`, then a paragraph explaining why `@source` is needed), `Compiled stylesheet` (`ts` block importing `styles.css`, then a paragraph). Each H3 opens with a sentence ending in a colon |
+| `<Frameworks>` | How each consuming framework renders the components, named after them (`React and Astro`) | Two paragraphs: server rendering and hydration, then static files that need no JavaScript, with a link to Brand files |
+| `Themes and user preferences` | `data-theme` on the root, the system preference, reduced motion | Paragraph, `html` block with `<html data-theme="light">`, two paragraphs, links to Motion, Colors and Spacing |
+| `Token source and verification` | The token source, what is generated from it, what fails when | Paragraph naming the source and generated files and what `build` and `test` enforce, sentence, `sh` block with the generate and check commands |
+| `Do and don't` | Four rows | Section 5 |
+
+The entry points table:
+
+| Column | Cell |
+|---|---|
+| `Package entry` | The subpath in code formatting |
+| `Use` | What it is for, one sentence |
+| `Example` | An import, a file name or, for a stylesheet, the consumer it suits |
+| `Preview` | A live sample read from that entry |
+
+The required entries, alphabetically: `<package>`, `<package>/assets`,
+`<package>/base.css`, `<package>/brands/*`, `<package>/fonts.css`,
+`<package>/fonts/*`, `<package>/icons/*`, `<package>/styles.css`,
+`<package>/theme.css`, `<package>/tokens.css`, and
+`<package>/illustrations/*` when the library ships illustrations.
+
+## 5. Foundations
+
+### Sections
+
+Every Foundations page has exactly these H2, in this order:
+
+| H2 | Holds |
+|---|---|
+| `Overview` | What the foundation governs and its principle |
+| `When to use which` | How to pick each role by purpose, and which to use instead |
+| `Tokens` | The H3 of the page (below), semantic roles first, primitives last |
+| `Modes and preferences` | What changes in dark mode, under reduced motion and under forced colors |
+| `Accessibility` | The WCAG criteria of the page |
+| `In code` | How a component reads the tokens |
+| `Do and don't` | Four paired examples |
+
+### Tokens and When to use which, per page
+
+The H3 under `Tokens` are fixed and in this order. A conditional H3 exists
+only when the library has that kind of token. The labels of `When to use
+which` are the minimum set, sorted alphabetically; a library adds a label
+for a role group of its own.
+
+| Page | H3 under `Tokens`, in order | Labels of `When to use which` |
+|---|---|---|
+| Brand | `Marks`, `Mark contrast` | `Clear space and minimum size`, `Dark`, `Default`, `Monochrome`, `On-action` |
+| Colors | `Semantic roles`, `Product roles` (conditional), `Category swatches` (conditional: colors a person picks), `Contrast pairs`, `Palette` | `Actions`, `Feedback`, `Focus and boundaries`, `Surfaces`, `Text`, `Tracks and placeholders` |
+| Elevation | `Layers`, `Shadows`, `Opacity` | `Float`, `Focus and marker`, `Opacity`, `Small, medium and large`, `Stacking` |
+| Iconography | `Sizes`, `Color variants`, `Catalog`, `Product icons` (conditional: glyphs the icon set lacks) | `Actions`, `Brand`, `Color`, `Graphics`, `Interaction`, `Sizes` |
+| Motion | `Durations`, `Easings`, `Animations` | One label per duration and easing role |
+| Shape | `Radii`, `Border widths` | `Border width`, then one label per radius role |
+| Spacing | `Gap roles`, `Inset roles`, `Offset roles`, `Layout roles`, `Responsive values`, `Shared sizes`, `Scale`, `Breakpoints` | `Container roles`, `Control sizes`, `Gap roles`, `Gutter and sections`, `Inset roles`, `Offset roles`, `Responsive layout`, `Space scale` |
+| Typography | `Text styles`, `Text sizes`, `Numeric styles` (conditional), `Families`, `Letter spacing`, `Weights` | `Code and fixed-width values`, `Display`, `Interface`, `Numbers`, `Scale` |
+
+Notes that belong to a page:
+
+- **Brand:** the Tokens intro names the colour roles the mark reads and says
+  the brand has no colour tokens of its own. Generated files are never here:
+  they are in Brand files.
+- **Colors:** `Semantic roles` opens with "Each row shows the generated CSS
+  custom property, its Tailwind utilities and both mode values." The
+  `Palette` note says which primitives exist and that components never use
+  them.
+- **Motion:** the `Durations` intro says the bars share one timeline and the
+  previews loop unless reduced motion is requested.
+- **Spacing:** `Responsive values` holds the interactive block (section 6)
+  and a note on which values are fixed and which are fluid. `Breakpoints`
+  notes that custom properties cannot be used in media queries.
+- **Typography:** the `Text styles` intro says components use a text style
+  and the primitives exist to build them.
+
+### Accessibility
+
+One bullet per criterion, in ascending criterion number:
+
+```md
+- [<number> <name>](https://www.w3.org/TR/WCAG22/#<anchor>). <What the criterion requires.> <The value the tokens meet.> Verified by `<test file>`.
+```
+
+When no test checks it yet, the last sentence is "Not yet verified by a test:
+`<what will check it, and when>`." There is no extra bullet about tests. The
+criteria of each page are the table of section 6 of the React Design System
+Standard; Motion carries 2.3.3, which is AAA, and says so.
+
+### In code
+
+1. A `css` block: a rule reading the page's custom properties, with the
+   `@media (prefers-reduced-motion: reduce)` or `@media (forced-colors:
+   active)` rule the page's preferences require.
+2. An `html` block: the same result with Tailwind utilities.
+3. Optionally a `ts` or `tsx` block: the import a consumer writes (Brand:
+   the asset exports; Iconography: the icon component).
+4. One closing paragraph: what has no utility and how to reach it, and a
+   link to Installation for loading the styles.
+
+### Do and don't
+
+The last H2 of every Guides and Foundations page:
+
+```mdx
+<table>
+  <thead>
+    <tr>
+      <th>Do</th>
+      <th>Don't</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <Imperative sentence.>
+        <PracticeExample>...</PracticeExample>
+      </td>
+      <td>
+        <Imperative sentence.>
+        <PracticeExample>...</PracticeExample>
+      </td>
+    </tr>
+  </tbody>
+</table>
+```
+
+- Exactly four rows. Row by row, the Don't is the mistake the Do prevents.
+- Each cell is one imperative sentence ending in a period, then one
+  `PracticeExample` holding a rendered sample or a code snippet.
+- A sample uses the light theme. One that must show a mark or a fill uses
+  the light artwork on its intended background.
+
+## 6. Documentation blocks
+
+`src/foundations/blocks.tsx` exports these blocks. Names, props, columns and
+row order are fixed; the rendering details follow the library's tokens.
+
+| Block | Used in | Columns, in order | Rows |
+|---|---|---|---|
+| `TokenTable` | Every token group with one value per token | `CSS custom property`, `Tailwind`, `Value`, `Use` (when `uses` is passed), `Preview` | Ascending by value with `scale`, otherwise alphabetical |
+| `TokenTable` with `darkValues` | A token group with a value per mode (shadows) | `CSS custom property`, `Tailwind`, `Light`, `Dark`, `Use` (when passed). Each mode cell holds its preview and its value | Same |
+| `ColorTable` | Colour roles and the palette | `CSS custom property`, `Tailwind`, then `Light` and `Dark` for roles or `Value` for the palette. Each value cell is a swatch and its hexadecimal value | Alphabetical by role |
+| `ContrastPairs` | Colors, `Contrast pairs` | `Foreground / background`, `Minimum`, `Light`, `Dark`. Each mode cell is a preview on the background with the ratio to two decimals and `Pass`, `Below minimum` or `not required` | Alphabetical by foreground, then background |
+| `TextStyles` | Typography, `Text styles` | `CSS custom property` (`--<prefix>-text-style-<name>-*`), `Tailwind` (`text-style-<name>`), `Value` (family, size/line height, weight, tracking, case), `Use`, `Preview` | Ascending by size, then name |
+| `TypeSpecimens`, `NumericSpecimens` | Typography, `Text sizes` and `Numeric styles` | `CSS custom property` (size and line height), `Tailwind`, `Size`, `Line height`, `Preview` | Ascending by size |
+| `AnimationTable` | Motion, `Animations` | `CSS custom property` (`--animate-<name>`), `Tailwind`, `Value`, `Reduced motion` (`Opacity fade`, `Stopped` or `Duration 0 ms`, read from the theme), `Use` | Alphabetical |
+| `IconColors` | Iconography, `Color variants` | `Use`, `Icon / background`, `Light`, `Dark`. Each mode cell is the icon on its background with its ratio | Fixed: neutral roles, then action, then each status |
+| `IconCatalog` | Iconography, `Catalog` | Not a table: a grid of the icon and its exact import name | Alphabetical |
+| `BrandMarks` | Brand, `Marks` | Not a table: one figure per treatment on its own background, caption with the treatment name and its export name | Alphabetical by treatment |
+| `BrandContrast` | Brand, `Mark contrast` | `Background`, `Ring contrast`, `Dot contrast`, `Preview` (one column per coloured part of the mark) | Alphabetical by background |
+| `ResponsiveValues` | Spacing, `Responsive values` | A device selector (`Mobile`, `Tablet`, `Desktop`, `aria-pressed`), a live ruler of the selected role, then the table `Role`, `Mobile (<width>)`, `Tablet (<width>)`, `Desktop (<width>)` with values measured in the browser | Layout roles, then the shell sizes |
+| `PracticeExample` | Every Do and don't cell | A bordered `aria-hidden` sample box | Not applicable |
+
+Previews render through `var(<variable>)`, never the literal value, so a
+preview shows what the published CSS produces. The cell of a token with no
+utility says `CSS variable`. Motion previews loop on their own, with a pause
+at each end, and stay still under reduced motion.
+
+## 7. Token names the documentation relies on
+
+Role names describe purpose, never appearance or brand (no `teal`, `dark`,
+`big`, or an easing named after the product). These names are
+required, so every library's pages read the same way:
+
+| Group | Required names |
+|---|---|
+| Colour content on a fill | `on-<fill>` for every fill that holds text or icons (`on-action`, `on-danger`, `on-success`) |
+| Colour variants | `<role>-text` (text on surfaces), `<role>-subtle` (tinted surface), `<role>-strong` (filled control), `<role>-hover` |
+| Colour boundaries | `border` (separates content), `border-control` (identifies a control), `focus-ring` (halo that only supplements the outline) |
+| Control heights | `control-sm`, `control-md`, `control-lg`; `control-md` is at least the touch target `tap` |
+| Layers, bottom to top | `header`, `sheet`, `modal`, `popover`, `toast`, `tooltip` (a library inserts its own between them) |
+| Text styles | `display`, `heading-1`, `heading-2`, `heading-3`, `title`, `body`, `body-sm`, `control`, `label`, `caption`, `eyebrow` |
+| Easings | `standard`, `linear` |
+
+## 8. Ready for the first atom
+
+A library starts its atoms only when all of these hold, each checked by a
+test where one is named:
+
+- `styles.css` includes the base styles (page colours, links, selection and
+  the `:focus-visible` outline) and `base.css` is exported on its own.
+- `cn` merges classes with `tailwind-merge`, configured with the theme's own
+  keys, and a unit test proves the consumer's class wins.
+- Every fill that holds content has its `on-<fill>` role, and its pair is in
+  `contrast-pairs.ts`, passing in both modes.
+- The control heights and the text styles of section 7 exist, with their
+  utilities.
+- The layer order puts popovers, toasts and tooltips above a modal.
+- The Tailwind v4 snippet of Installation has its `@source` line.
+- Every page passes the checks of section 9.
+
+## 9. Enforcement
+
+| Check | Where |
+|---|---|
+| The H2 of each Foundations and Guides page are exactly the lists of sections 4 and 5, in order | `e2e/foundations.a11y.spec.ts` |
+| The last table of each page has four rows and a `PracticeExample` in every cell | `e2e/foundations.a11y.spec.ts` |
+| axe (WCAG 2.2 A and AA) passes on every page, and every icon has 3:1 against its background | `e2e/foundations.a11y.spec.ts` |
+| The documentation stays light under a dark operating system preference | `e2e/foundations.a11y.spec.ts` |
+| Every contrast pair meets its minimum in both modes, every duration is `0ms` under reduced motion, every colour role and text style has a utility, the control heights and the layer order hold | `tests/foundations.test.ts` |
+| A block throws on a token that `tokens.css` does not publish | `src/foundations/blocks.tsx`, through the page tests |
+
+## 10. Adoption
+
+A library adopts this standard in one pull request that restructures its
+`src/guides/` and `src/foundations/` pages, adds the blocks and checks it
+lacks, and changes nothing else. A token it lacks (section 7 or 8) is added
+in the same pull request, with its pairs and tests, before the page that
+documents it.

@@ -6,6 +6,8 @@
   mandatory `.dockerignore`, dev containers, toolchain versions read from
   their files); amended on 2026-12-14 (baseline majors of the shared
   services and the major upgrade procedure, section 8)
+  - Amended on 2026-12-17: workstation Docker Engine with Compose v2 and
+    Buildx, local build cache (section 5)
 - Scope: every Lúmina W product repository: backends, frontends, landings,
   documentation sites, internal tools, and the shared workflows in
   `lumina-w/engineering-standards` (in `lumina-w/agents` until 2026-12-05)
@@ -140,9 +142,17 @@ health checks and the server. They never run `pip install`, `npm install`,
   worked around by installing on the workstation. The agent rules are in the
   [Agent standard](/docs/agent-standard.md#develop-inside-the-container).
 - Docker is mandatory in every environment, `local` and `dev` included, so
-  that a repository behaves as it does in production. Nothing is installed on
-  the workstation besides Docker and git. Hostnames, ports and env files
+  that a repository behaves as it does in production. The workstation has
+  Docker Engine with the Compose v2 and Buildx plugins, and git, and nothing
+  else is installed on it. Without Buildx, Compose falls back to the classic
+  builder and reuses the layer cache poorly. Hostnames, ports and env files
   follow the [Environment Standard](environment-standard.md).
+- The `dev` images (`<product>-<component>:dev`) and the BuildKit cache
+  persist on the workstation between sessions: an unchanged lockfile reuses
+  them, so a new session or worktree installs nothing again. Cleanup is
+  `docker builder prune` or removing one product's images, never a routine
+  `docker system prune -a`, which throws away every product's images and
+  cache.
 
 ### 6. CI
 

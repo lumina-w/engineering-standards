@@ -1,56 +1,158 @@
+{/_
+Template of a Foundations page. Copy it to src/foundations/<page>.mdx, keep
+every H2 in this order and replace each placeholder. The H3 under Tokens and
+the labels of When to use which are fixed per page by the Design System
+Documentation Standard (section 5). This example is the Spacing page.
+_/}
+
 import { Meta } from '@storybook/addon-docs/blocks';
 
-import { TokenTable } from '@/foundations/blocks';
+import { PracticeExample, ResponsiveValues, TokenTable, tokens } from '@/foundations/blocks';
 
 <Meta title="Foundations/Spacing" />
 
 # Spacing
 
-One paragraph: what this foundation governs and the one principle behind it
-(for example, "Space is measured in steps of 4px; a product never invents a
-measure").
+## Overview
+
+What this foundation governs, in two or three sentences, then the principle
+behind it: "Space is measured in steps of 4 px; a component never invents a
+measure."
 
 ## When to use which
 
-- How to pick a role by purpose, never by how it looks today.
-- One line per role group: what it is for, and the role to use instead when
-  it is not.
+- **Container roles:** what they are for, and the role to use instead.
+- **Control sizes:** `control-sm`, `control-md` and `control-lg`; `control-md`
+  is at least the touch target `tap`.
+- **Gap roles:** space between siblings.
+- **Gutter and sections:** the page edge and the space between sections.
+- **Inset roles:** padding inside a control, a card or a sheet.
+- **Offset roles:** how far a floating layer sits from its anchor.
+- **Responsive layout:** which values are fluid and between which widths.
+- **Space scale:** primitives that only semantic roles point at.
+- Optional last bullet with no label: the general rule.
 
 ## Tokens
 
-Semantic roles first, the primitives they point at last. Every table and
-swatch is rendered from the token source, never copied by hand.
+### Gap roles
 
-<TokenTable group="gap" preview="bar" />
+<TokenTable values={tokens.spacing.gap} uses={{ inline: 'Between an icon and its label.' }} />
 
-<TokenTable group="space" preview="bar" />
+### Inset roles
+
+<TokenTable values={tokens.spacing.inset} uses={{ control: 'Padding inside a control.' }} />
+
+### Offset roles
+
+<TokenTable values={tokens.spacing.offset} uses={{ popover: 'Distance from the anchor.' }} />
+
+### Layout roles
+
+<TokenTable values={tokens.layout} uses={{ pageGutter: 'Space at the page edge.' }} />
+
+### Responsive values
+
+<ResponsiveValues />
+
+One paragraph: which values are fixed and which are fluid.
+
+### Shared sizes
+
+<TokenTable values={tokens.size} uses={{ controlMd: 'Height of a default control.' }} />
+
+### Scale
+
+<TokenTable values={tokens.space} scale />
+
+### Breakpoints
+
+<TokenTable values={tokens.breakpoint} scale />
+
+Custom properties cannot be used inside a media query; write the value there.
 
 ## Modes and preferences
 
-What changes in dark mode, under `prefers-reduced-motion: reduce` and under
-`forced-colors: active`, and what stays the same. When nothing changes, say
-so in one sentence.
+One paragraph: what changes in dark mode, under `prefers-reduced-motion` and
+under `forced-colors`, in that order, and what does not.
 
 ## Accessibility
 
-The WCAG 2.2 success criteria this foundation carries (the table in section 6
-of the React Design System Standard), each with the value the tokens meet and
-the test that checks it:
-
-- **2.5.8 Target Size (Minimum):** every interactive target is at least
-  `size-touch-target`.
-- **1.4.10 Reflow:** layout tokens are fluid, so content reflows at 320 CSS
-  pixels without horizontal scrolling.
+- [1.4.10 Reflow](https://www.w3.org/TR/WCAG22/#reflow). Content reflows at
+  320 CSS pixels without horizontal scrolling. The layout roles are fluid
+  between 320 and 1440 px. Verified by `e2e/a11y.spec.ts`.
+- [2.5.8 Target Size (Minimum)](https://www.w3.org/TR/WCAG22/#target-size-minimum).
+  A target is at least 24 by 24 CSS pixels. `tap` is 44 px and `control-md`
+  is 44 px. Verified by `tests/foundations.test.ts`.
 
 ## In code
 
-How a component or a product reads the tokens: the CSS custom property
-(`var(--w-gap-md)`), the Tailwind utility (`gap-md`) and the atom that applies
-them, if one does.
+```css
+.toolbar {
+  gap: var(--<prefix>-gap-inline);
+  padding-inline: var(--<prefix>-layout-page-gutter);
+}
+```
+
+```html
+<div class="gap-inline px-page-gutter">...</div>
+```
+
+What has no utility and how to reach it, then: "Load the package styles first
+([Installation](?path=/docs/guides-installation--docs))."
 
 ## Do and don't
 
-| Do                                         | Don't                             |
-| ------------------------------------------ | --------------------------------- |
-| Space siblings with a `gap-*` role         | Use a value of the scale directly |
-| Ask for a new token when a role is missing | Hard-code `13px` in one component |
+<table>
+  <thead>
+    <tr>
+      <th>Do</th>
+      <th>Don't</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        Space siblings with a gap role.
+        <PracticeExample>
+          <code>gap-inline</code>
+        </PracticeExample>
+      </td>
+      <td>
+        Hard-code a measure in one component.
+        <PracticeExample>
+          <code>gap-[13px]</code>
+        </PracticeExample>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Second rule, one imperative sentence.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+      <td>
+        The mistake it prevents.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Third rule.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+      <td>
+        The mistake it prevents.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Fourth rule.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+      <td>
+        The mistake it prevents.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+    </tr>
+  </tbody>
+</table>

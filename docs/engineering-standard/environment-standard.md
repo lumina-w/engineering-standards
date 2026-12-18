@@ -6,6 +6,8 @@
   product, containers per process, servers listen on every interface,
   product networks, `APP_ENV`, external services, data, backups,
   observability, parity and container settings).
+  - Amended on 2026-12-17: workstation Docker Engine with Compose v2 and
+    Buildx.
 - Scope: every Lúmina W product repository (backends, frontends, landings,
   documentation sites and UI libraries).
 - Replaces: the unmerged local development environment draft
@@ -193,8 +195,9 @@ Examples: `api.mikairo.localhost:8000`, `app.os.localhost:5173`,
 ## Running every environment in Docker
 
 Every repository runs in Docker in every environment, including `local` and
-`dev`, so that it behaves as it does in production. Nothing is installed on
-the workstation besides Docker and git.
+`dev`, so that it behaves as it does in production. The workstation has
+Docker Engine with the Compose v2 and Buildx plugins, and git, and nothing
+else is installed on it.
 
 - Each repository has a multi-stage `Dockerfile` with the stages `deps`, `dev`,
   `build` and `runtime` and a `compose.yml` for `local` and `dev`, as the

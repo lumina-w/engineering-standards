@@ -1,0 +1,197 @@
+{/_
+Template of the Guides/Installation page. Copy it to
+src/guides/installation.mdx and replace each placeholder. Guides/Brand files
+follows section 4 of the Design System Documentation Standard the same way.
+Guides pages have no Overview H2: the introduction sits under the H1.
+_/}
+
+import { Meta } from '@storybook/addon-docs/blocks';
+
+import { PracticeExample } from '@/foundations/blocks';
+
+<Meta title="Guides/Installation" />
+
+# Installation
+
+What the package is (private workspace package or public npm package), what
+it exposes (CSS tokens, a Tailwind theme, base styles, fonts, brand assets,
+components) and which kinds of consumer read it.
+
+## Package access
+
+Install it:
+
+```sh
+pnpm add <package>
+```
+
+The dependency it adds:
+
+```json
+{ "dependencies": { "<package>": "^1.0.0" } }
+```
+
+A status paragraph: what is stable and what is still experimental.
+
+## Entry points
+
+<table>
+  <thead>
+    <tr>
+      <th>Package entry</th>
+      <th>Use</th>
+      <th>Example</th>
+      <th>Preview</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <code>{'<package>'}</code>
+      </td>
+      <td>The React components.</td>
+      <td>
+        <code>{"import { Button } from '<package>';"}</code>
+      </td>
+      <td>A live sample read from this entry.</td>
+    </tr>
+    <tr>
+      <td>
+        <code>{'<package>/base.css'}</code>
+      </td>
+      <td>Page colours, links, selection and the focus outline.</td>
+      <td>A consumer that loads the tokens on its own.</td>
+      <td>A live sample read from this entry.</td>
+    </tr>
+  </tbody>
+</table>
+
+One row per `exports` subpath, alphabetically.
+
+## CSS integration
+
+One sentence: there are three ways to load the styles.
+
+### Framework-neutral CSS
+
+Import the tokens and base styles, then read a variable:
+
+```css
+@import '<package>/tokens.css';
+@import '<package>/base.css';
+
+.card {
+  color: var(--<prefix>-color-fg);
+}
+```
+
+### Tailwind v4
+
+Import the theme and point Tailwind at the library's compiled sources:
+
+```css
+@import 'tailwindcss';
+@import '<package>/tokens.css' layer(base);
+@import '<package>/theme.css';
+@import '<package>/base.css' layer(base);
+@source '<node_modules>/<package>/dist';
+```
+
+Why `@source` is needed (`<node_modules>` is the path from this file to the
+product's `node_modules`): Tailwind does not scan `node_modules`, so without it
+the utilities the components use are never generated.
+
+### Compiled stylesheet
+
+Import the precompiled stylesheet when the product does not run Tailwind:
+
+```ts
+import '<package>/styles.css';
+```
+
+What it contains and when to prefer it.
+
+## React and Astro
+
+How server rendering and hydration work in each consuming framework, then how
+static files that need no JavaScript are served (link to
+[Brand files](?path=/docs/guides-brand-files--docs)).
+
+## Themes and user preferences
+
+The root element carries the theme:
+
+```html
+<html data-theme="light"></html>
+```
+
+What happens without the attribute (the system preference), and what reduced
+motion changes. Links to [Motion](?path=/docs/foundations-motion--docs) and
+[Colors](?path=/docs/foundations-colors--docs).
+
+## Token source and verification
+
+The token source, the files generated from it, and what `build` and `test`
+enforce. Regenerate and check them:
+
+```sh
+pnpm run tokens:build
+pnpm run tokens:check
+```
+
+## Do and don't
+
+<table>
+  <thead>
+    <tr>
+      <th>Do</th>
+      <th>Don't</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        Read tokens through their custom properties.
+        <PracticeExample>
+          <code>color: var(--{'<prefix>'}-color-fg)</code>
+        </PracticeExample>
+      </td>
+      <td>
+        Copy a token value into the product.
+        <PracticeExample>
+          <code>color: #101828</code>
+        </PracticeExample>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Second rule.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+      <td>
+        The mistake it prevents.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Third rule.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+      <td>
+        The mistake it prevents.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Fourth rule.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+      <td>
+        The mistake it prevents.
+        <PracticeExample>Sample</PracticeExample>
+      </td>
+    </tr>
+  </tbody>
+</table>
