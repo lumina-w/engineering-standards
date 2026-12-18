@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.6 (2026-12-18)
 
 - Design System Documentation Standard, new section 6, Component pages: one folder per component (`<component>.tsx`, `.stories.tsx`, `.mdx`, `.test.tsx`, `index.ts`) and an `index.ts` per layer; the sidebar shows only `Docs` and `Playground` per component, every other story is tagged `!dev`, still tested and shown by the Docs page; the H2 of a component page (`Overview`, `When to use`, `Anatomy`, `Variants`, `Sizes`, `States`, `Shared tokens`, `Props`, `Accessibility`, `Content`, `Do and don't`) with their forms, a fixed block per variant (what it is, when to use, when not to use, `ThemePreview`, `ComponentTokens`), the sizes, states and keyboard tables; hover, focus and active forced with `storybook-addon-pseudo-states`. The dark rendering is shown in `ThemePreview` cards that scope `data-theme="dark"` to themselves, so every token inside resolves to its dark value; the page stays light. New blocks `ThemePreview` and `ComponentTokens`, readiness items and checks (`e2e/components.a11y.spec.ts`); former sections 6 to 10 are now 7 to 11.
 - React Design System Standard, amended: folder per component (section 3, rule 1), variants ordered by emphasis (rule 6), the Docs page sections and the `Docs` and `Playground` sidebar (section 6), axe on both `ThemePreview` cards (section 8).
