@@ -11,6 +11,12 @@
     deprecation, design and code parity, libraries inside a product monorepo.
   - Amended on 2026-12-16: the Brand foundation holds the marks only; the
     files generated from them are documented under `Guides/` (section 6).
+  - Amended on 2026-12-18: the documentation of `Guides/` and
+    `Foundations/` follows the
+    [Design System Documentation Standard](design-system-documentation-standard.md),
+    always in the light theme; text styles, control heights and an
+    `on-<fill>` role per fill are required semantic tokens; `cn` merges
+    classes with `tailwind-merge`; the package exports `./base.css`.
 - Scope: every UI library of the `lumina-w` organization, the role `ui` in
   [`rules/environments.json`](/rules/environments.json). The template is
   `templates/react-design-system/`.
@@ -66,7 +72,8 @@ The matrix fixes major versions only. The exact versions live in the lockfile an
 | TypeScript | `6` | Strict mode plus declaration emit (`tsconfig.build.json`) |
 | Tailwind CSS | `4` | CSS variable tokens in `./tokens.css`, `@theme` in `./theme.css` |
 | Bundler | Vite `8` | Library mode (`es`), `preserveModules: true` |
-| Component catalog | Storybook `10` | `@storybook/react-vite`, `addon-docs`, `addon-a11y`, `addon-themes`, `addon-vitest` |
+| Component catalog | Storybook `10` | `@storybook/react-vite`, `addon-docs`, `addon-a11y`, `addon-vitest`; no theme addon, the catalog renders light |
+| Class merging | tailwind-merge `3` | `cn` in `src/lib/cn.ts`, extended with the theme's own keys (section 5, rule 3) |
 | Headless primitives | Radix UI `1` | One `@radix-ui/react-*` package per complex widget, plus `@radix-ui/react-slot` for `asChild` |
 | Design tokens | DTCG `2025.10` | The Design Tokens Community Group format, the single source of every token |
 | Unit and SSR tests | Vitest `5` | `@vitest/coverage-v8`, Testing Library, `jsdom` |
@@ -77,14 +84,15 @@ The matrix fixes major versions only. The exact versions live in the lockfile an
 
 ## 3. Architecture and boundaries
 
-1. **Atomic Design hierarchy:** `src/atoms/`, `src/molecules/`, `src/organisms/`, `src/templates/`, `src/styles/` and `src/lib/`. A layer only imports from layers below it (`atoms` -> `molecules` -> `organisms` -> `templates`).
+1. **Atomic Design hierarchy:** `src/components/atoms/`, `src/components/molecules/`, `src/components/organisms/`, `src/components/templates/`, plus `src/foundations/` and `src/guides/` (documentation), `src/styles/` and `src/lib/`. A layer only imports from layers below it (`atoms` -> `molecules` -> `organisms` -> `templates`).
 2. **Zero business coupling:** Never import product OpenAPI schemas, IndexedDB/outbox modules, application routers (`react-router`, `next/navigation`), global state stores, environment singletons or `react-i18next`. Pass labels, accessible names and polymorphic link renderers through explicit props.
 3. **SSR and hydration safety:** Components must render cleanly via `renderToStaticMarkup` in Node without reading `window`, `document` or `localStorage` during render. Browser APIs belong inside `useEffect` or event handlers.
 4. **Tree-shakeable package exports:**
    - `.`: ESM module graph (`preserveModules: true`) and `.d.ts` declarations.
    - `./tokens.css`: framework-neutral CSS custom properties (light, dark, system preference and reduced-motion rules) consumable by React, Next.js and Astro without JavaScript.
-   - `./theme.css`: Tailwind v4 `@theme` mapping and base layers for Tailwind v4 consumers.
-   - `./styles.css`: precompiled stylesheet fallback when a consumer does not run Tailwind v4 over library sources.
+   - `./theme.css`: Tailwind v4 `@theme` mapping and utilities for Tailwind v4 consumers.
+   - `./base.css`: the page defaults (page colours, links, `::selection`, the `:focus-visible` outline), imported in `layer(base)`.
+   - `./styles.css`: precompiled stylesheet fallback when a consumer does not run Tailwind v4 over library sources; it includes the base styles.
    - Declare `"sideEffects": ["**/*.css"]` so bundlers preserve consumer bundle budgets.
 5. **Composition only:** a new component is built from the library's foundation tokens (colour, motion, radius, shadow, spacing, typography) and its existing atoms and, for an organism or template, its molecules. It never carries one-off styles: no hard-coded values, no CSS outside the tokens, no visual that does not come from a lower layer. A new atom uses foundation tokens only. When a component needs a value the foundations do not have, the token is proposed and added to the foundations first.
 6. **Alphabetical order:** every list of names is sorted alphabetically (case-insensitive, by the English name), in the documentation and in the code, so a person or an agent finds an entry without reading the whole list, and two pull requests that add entries do not fight over where to put them:
@@ -138,6 +146,18 @@ one.
    it. Under `forced-colors: active` every component stays usable: states
    that relied on a shadow, a background or colour alone get a border or
    outline in system colours.
+7. **Required semantic tokens.** Besides the categories above, every
+   library defines these before its first atom, with the names fixed in
+   section 7 of the
+   [Design System Documentation Standard](design-system-documentation-standard.md):
+   - an `on-<fill>` colour role for every fill that holds text or icons,
+     with its pair in the contrast test;
+   - the control heights `control-sm`, `control-md` and `control-lg`, with
+     `control-md` at least the touch target `tap`;
+   - the composite text styles (`display`, `heading-1` to `heading-3`,
+     `title`, `body`, `body-sm`, `control`, `label`, `caption`, `eyebrow`),
+     each with a `text-style-<name>` utility;
+   - a layer order that puts popovers, toasts and tooltips above a modal.
 
 ## 5. Component API conventions
 
@@ -155,7 +175,10 @@ an agent can predict a component it has never used.
    opens.
 3. **Native element contract.** A component accepts `ref` (a regular prop in
    React 19), spreads the remaining native attributes on its root element and
-   merges `className` through the library's `cn` (the consumer's class wins).
+   merges `className` through the library's `cn`, built on `tailwind-merge`
+   and extended with every key the theme adds (text sizes, radii, spacing,
+   shadows, text styles), so the consumer's class wins; a unit test proves
+   it.
    A component renders one root element.
 4. **Polymorphism.** One mechanism: `asChild` (`@radix-ui/react-slot`), so a
    product renders a library button as its router's link. No `as` prop.
@@ -191,13 +214,13 @@ drifts from the code.
 
    The test for a foundation is that it is a decision components or people apply when they design: a token, a scale, a rule of use. A file a product copies into its build is not a decision but a delivery, so it is documented where a product integrates the library:
 
-   - **`Guides/`** is the first Storybook section, before `Foundations/`, with written MDX pages on how a product installs and wires up the library. `Guides/Brand files` lists every file the library generates from the marks: its package subpath, its size and format, what it is for (browser tab, iOS home screen, web app manifest `any` or `maskable`, Open Graph card, in-page raster) and the `<head>` and manifest snippet that uses it. The Brand page links to it and repeats none of it.
+   - **`Guides/`** is the first Storybook section, before `Foundations/`, with exactly two written MDX pages on how a product installs and wires up the library: `Guides/Brand files` and `Guides/Installation` (built from `templates/react-design-system/docs/guide-docs.mdx`). `Guides/Brand files` lists every file the library generates from the marks: its package subpath, its size and format, what it is for (browser tab, iOS home screen, web app manifest `any` or `maskable`, Open Graph card, in-page raster) and the `<head>` and manifest snippet that uses it. The Brand page links to it and repeats none of it.
    - **A mark shown in an interface** goes through a component (the `Logo` molecule), never an `<img>` of a generated file, so its alternative text and clear space are applied once.
    - **The brand itself** (voice and tone, illustration, photography, marketing layouts) is not part of a component library: it lives in the brand guidelines of the organization.
 
    This follows the split the large public systems make. Material 3 keeps colour, type, icons, motion and shape as [styles](https://m3.material.io/styles), and Carbon calls them [elements](https://carbondesignsystem.com/elements/color/overview/). Atlassian documents its [logo use](https://atlassian.design/foundations/logos) (clearance, colour, alignment) apart from the [Logo component](https://atlassian.design/components/logo/) that renders it in a product. GitHub keeps [Primer foundations](https://primer.style/foundations) apart from its [brand toolkit](https://brand.github.com/). GOV.UK Frontend documents its favicons and manifest icons in the [page template](https://design-system.service.gov.uk/styles/page-template) a service copies, not among its styles.
 
-   Each page is built from `templates/react-design-system/docs/foundation-docs.mdx` and keeps these sections in this order; a section is never deleted, and one with nothing to say says so in one sentence:
+   Each page is built from `templates/react-design-system/docs/foundation-docs.mdx` and keeps these sections in this order; a section is never deleted, and one with nothing to say says so in one sentence. The [Design System Documentation Standard](design-system-documentation-standard.md) fixes the rest: the H3 under Tokens, the tables and their columns, the wording of each section and the checks that enforce them:
 
    | Section | Holds |
    |---|---|
@@ -270,7 +293,7 @@ Every pull request into `dev`, and every promotion into `stg` and `main`, must p
 - **Formatting and linting:** `pnpm run format:check` and `pnpm run lint` (`--max-warnings=0`, including strict `jsx-a11y` rules).
 - **Type and declaration check:** `pnpm run typecheck` and `pnpm run build` (verifying emitted `.d.ts` files).
 - **Unit, interaction and SSR coverage:** `pnpm run test:coverage` with minimum thresholds of **80% lines, 80% functions, 80% statements and 75% branches**, including `renderToStaticMarkup` SSR assertions.
-- **Storybook build and WCAG 2.2 AA audit:** `pnpm run build-storybook` followed by `pnpm run test:a11y` (Playwright + `axe-core` in light and dark themes).
+- **Storybook build and WCAG 2.2 AA audit:** `pnpm run build-storybook` followed by `pnpm run test:a11y` (Playwright + `axe-core`; every story in light and dark, set through `data-theme` on the root element, and every documentation page in light).
 - **Interaction tests:** every story with a `play` function runs as a test through `@storybook/addon-vitest`, from the library's `test:stories` script. Behaviour (keyboard, focus, open and close, form state) is asserted in `play` functions, not only rendered.
 - **Visual regression:** the library's `test:visual` script screenshots every story of the built Storybook with Playwright `toHaveScreenshot` in light and dark and compares them with the committed baselines. Baselines are generated and checked only inside the `dev` image, so fonts and rendering match between a workstation and CI; a pull request that changes a baseline shows the image diff for review.
 - **WCAG layout checks:** three criteria axe cannot measure are asserted by Playwright on the built Storybook, in the library's `test:a11y`:
@@ -346,6 +369,8 @@ A library adopts the 2026-12-15 amendment (the Foundations page structure of sec
 
 A library adopts the 2026-12-16 amendment (Brand holds the marks, `Guides/Brand files` holds what is generated from them) in one PR that adds `Guides` first in `storySort`, moves the generated files table and their usage out of the Brand page into `Guides/Brand files`, and changes nothing else.
 
+A library adopts the 2026-12-18 amendment in one PR: the documentation restructured as the [Design System Documentation Standard](design-system-documentation-standard.md) says (section 10 there), the theme addon removed and the catalog forced light, the required semantic tokens of section 4, rule 7, `cn` on `tailwind-merge` with its test, `./base.css` exported and included in `styles.css`, and its components moved under `src/components/`.
+
 A library adopts the 2026-12-13 amendment (sections 4 to 10) in its own pull requests, foundations first, then one atomic layer at a time: every existing component starts as `experimental` or `beta` by the criteria of section 7, and moves up as it meets them.
 
-Known gaps: the template has no Dockerfile yet, so a new library adds the four stages before its first release; and it does not have the `test:stories`, `test:visual` and token checks of section 8 or a Docs page yet, so a new library adds them with its first component.
+Known gaps: the template has no Dockerfile yet, so a new library adds the four stages before its first release; it has no `src/foundations/blocks.tsx` (the documentation blocks of section 6 of the Design System Documentation Standard) and no token source, so a new library writes them before it copies `docs/foundation-docs.mdx` and `docs/guide-docs.mdx`; and it does not have the `test:stories`, `test:visual` and token checks of section 8 or a Docs page yet, so a new library adds them with its first component.

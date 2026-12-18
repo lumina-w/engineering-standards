@@ -7,5 +7,5 @@
   --color-ink: var(--ds-ink);
   --color-primary: var(--ds-primary);
   --color-primary-hover: var(--ds-primary-hover);
-  --color-primary-on: var(--ds-primary-on);
+  --color-on-primary: var(--ds-on-primary);
 }
