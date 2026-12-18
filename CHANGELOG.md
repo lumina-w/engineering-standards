@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.4 (2026-12-18)
 
 - Workstation requirement: the Agent standard ("Develop inside the container"), the Container Dependencies Standard (section 5) and the Environment Standard ("Running every environment in Docker") now say the workstation has Docker Engine with the Compose v2 and Buildx plugins, and git. Without Buildx, Compose falls back to the classic builder and reuses the layer cache poorly.
 - Container Dependencies Standard, section 5: the `dev` images (`<product>-<component>:dev`) and the BuildKit cache persist between sessions and an unchanged lockfile reuses them; cleanup is `docker builder prune` or removing one product's images, never a routine `docker system prune -a`.
