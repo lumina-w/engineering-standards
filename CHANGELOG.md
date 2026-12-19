@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.9 (2026-12-19)
 
 - Design System Documentation Standard, section 6, new "Completeness": a component page is checked against the component's source when it is written, when the component changes and when it is reviewed, on every component: every library component it renders is named and linked with its role; every variant, tone, size and state has its previews, and a state the component keeps inside gets the prop that renders it; every prop has a description and a real type (a prop that shadows a native attribute is omitted from the native type so docgen keeps it); every claim is true and every `Verified by` names a test that asserts it; a defect found while documenting is fixed in the component with its test, never written down as behaviour. Section 10 adds the checks: composition links, Props rows, no horizontal scroll, axe per component's stories, and the 2.4.7 focus outline.
 - React design system template: `docs/component-docs.mdx` lists the library components the component is built from, with links, after the Overview paragraph.
