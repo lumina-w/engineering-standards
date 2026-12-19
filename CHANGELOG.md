@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.9 (2026-12-19)
+
+- Design System Documentation Standard, section 6, new "Completeness": a component page is checked against the component's source when it is written, when the component changes and when it is reviewed, on every component: every library component it renders is named and linked with its role; every variant, tone, size and state has its previews, and a state the component keeps inside gets the prop that renders it; every prop has a description and a real type (a prop that shadows a native attribute is omitted from the native type so docgen keeps it); every claim is true and every `Verified by` names a test that asserts it; a defect found while documenting is fixed in the component with its test, never written down as behaviour. Section 10 adds the checks: composition links, Props rows, no horizontal scroll, axe per component's stories, and the 2.4.7 focus outline.
+- React design system template: `docs/component-docs.mdx` lists the library components the component is built from, with links, after the Overview paragraph.
+- Agent standard, "User interface": inside a library, every component an agent creates or changes leaves with a page that passes that checklist, and a review or documentation task runs it on every component and reports the work done only once the page checks pass.
+
 ## 4.3.8 (2026-12-18)
 
 - React Design System Standard, section 5, new rules 7 and 8: a filled or outlined button leads with a required icon on the left and the ghost variants carry none; a group of buttons puts the primary one at the right end, ordered from right to left by emphasis; interactive controls show the pointer cursor; every disabled control stays focusable with `aria-disabled`, requires a `disabledReason` in its type and shows it in a tooltip on hover and focus; a loading button is disabled the same way and requires a `loadingReason`; the tooltip renders in the top layer so no clipping container hides it.
