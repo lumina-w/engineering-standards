@@ -136,6 +136,17 @@ an interface: application, page, docs site and backend templates or emails.
 - Inside a library, a new component is built only from the library's own
   foundation tokens and its existing atoms and molecules, never as a
   one-off with its own styles.
+- Inside a library, every component the agent creates or changes leaves with
+  a complete Docs page, held to the
+  [completeness checklist](engineering-standard/design-system-documentation-standard.md#completeness)
+  of the Design System Documentation Standard:
+  - It checks the page against the component's source: composition, every
+    variant, size and state, every prop, every claim and its test.
+  - It fixes in the component, with a test, any defect the page would
+    otherwise have to describe.
+  - Asked to review or document a library, it runs the checklist on every
+    component, never on a sample.
+  - It reports the work done only once the library's page checks pass.
 
 ## Develop inside the container
 
