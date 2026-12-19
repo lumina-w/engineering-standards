@@ -3,6 +3,8 @@
 - Status: approved by the owner on 2026-12-18. Component pages (section 6)
   approved by the owner on 2026-12-18. Amended on 2026-12-18: tones under
   `Variants`, inert practice samples and the relative stories import.
+  Amended on 2026-12-19 by the owner: the completeness checklist of
+  section 6 and its checks.
 - Scope: the written Storybook documentation of every React component
   library of the `lumina-w` organization, whatever the product, whether the
   library is its own repository or the `ui/` component of a product monorepo.
@@ -40,6 +42,7 @@
   - [Files](#files)
   - [Sidebar and stories](#sidebar-and-stories)
   - [Page sections](#page-sections)
+  - [Completeness](#completeness)
   - [Variants](#variants)
   - [Tones](#tones)
   - [Light and dark](#light-and-dark)
@@ -501,6 +504,50 @@ The keyboard table:
 | `Key` | The key in `<kbd>` (`Enter`, `Space`, `Tab`, `Shift + Tab`, `Escape`) |
 | `Action` | What it does, one sentence |
 
+### Completeness
+
+A page documents everything its component does, and only what it does. Its
+author goes through this list against the component's source, not against
+the page as it stands, when the page is written, whenever the component
+changes and whenever the page is reviewed. A review of a library's pages
+runs it on every component, never on a sample, and a page is not done while
+an item fails:
+
+1. **Composition.** Every library component the source renders, imported
+   or received through a prop (an action slot, a trigger), is named and
+   linked in `Overview` or `Anatomy` with the part it plays:
+   `[Icon](?path=/docs/atoms-icon--docs): the glyph of each tone`. An atom
+   or molecule that others build on says which ones use it when that helps
+   a reader choose.
+2. **Variants, tones and sizes.** Every value of every union prop has its
+   H3 or its row, with its `Light` and `Dark` previews, the default
+   included.
+3. **States.** Every state the source styles or handles has its row with
+   its previews: each `hover`, `focus-visible`, `active`, pressed,
+   selected, disabled, loading, invalid, read-only and empty state, and
+   every internal one (open, appearing, leaving). A state that cannot be
+   previewed because the component keeps it inside is a defect of the
+   component: it gets the prop that renders it (`defaultOpen`), never a
+   paragraph in place of the preview.
+4. **Props.** Every prop has a JSDoc description and a real type in the
+   Props table; no row is empty, `unknown` or missing. A prop that also
+   exists on the native element (`disabled`, `rows`) is omitted from the
+   native props type, so the docgen filter, which drops native
+   attributes, keeps it. The paragraph after the table explains only what
+   the types do not: precedence between props, controlled and uncontrolled
+   use, what a callback receives and when it runs.
+5. **Claims.** Every sentence is true of the current source and tokens.
+   Every `Verified by` names a test that asserts that exact claim; a claim
+   no test asserts says `Not yet verified` and what would verify it. A
+   `Verified by` that points at a suite which does not check the claim is
+   a false claim, not a weaker one.
+6. **Defects found while documenting.** When the source does not do what
+   the page should say (an action that still runs while disabled, a value
+   outside its range, focus lost when an element leaves, a state no prop
+   can show), the component is fixed, with its test, in the same change.
+   A defect is never written down as behaviour, and one that cannot be
+   fixed in the change is reported to the owner, never left silently.
+
 ### Variants
 
 Each variant is an H3 named after it (`### Primary`), ordered by emphasis,
@@ -665,6 +712,11 @@ test where one is named:
 | Every component page has the H2 of section 6 in order, an H3 per variant with a `ThemePreview` and a `ComponentTokens`, a `ThemePreview` per row of `Tones`, and four Do and don't rows. The test reads only the page's own headings, never one a story renders inside a preview (a heading component shows real `h2`) | `e2e/components.a11y.spec.ts` |
 | Every component's only sidebar stories are `Docs` and `Playground`: the Storybook index lists every other story with the `!dev` tag | `e2e/components.a11y.spec.ts` |
 | Every `ThemePreview` has one `light` and one `dark` card, and axe passes on both | `e2e/components.a11y.spec.ts` |
+| Every library component a component's source imports is linked on its page (Completeness, item 1) | `tests/component-docs.test.ts` |
+| Every row of each Props table has a description and a type other than `unknown` (item 4) | `e2e/components.a11y.spec.ts` |
+| No preview of a component page scrolls horizontally | `e2e/components.a11y.spec.ts` |
+| Every story of every component passes axe in both modes, in one test per component so no component waits on another's time budget | `e2e/components.a11y.spec.ts` |
+| The first control of each `Playground` shows a focus outline of at least 2 px on keyboard focus, on itself, its visible box or its container (WCAG 2.4.7) | `e2e/components.a11y.spec.ts` |
 
 ## 11. Adoption
 
