@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.10 (2026-12-22)
 
 - Global agent instructions (`docs/claude-instructions.md`), "Local servers and containers are stopped when the work ends": the WSL2 workstation runs Ubuntu's own Docker Engine (context `default`), not Docker Desktop or a rootless daemon; on another machine an agent checks every context `docker context ls` lists.
 
