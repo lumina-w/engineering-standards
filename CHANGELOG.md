@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Global agent instructions (`docs/claude-instructions.md`), "Local servers and containers are stopped when the work ends": the WSL2 workstation runs Ubuntu's own Docker Engine (context `default`), not Docker Desktop or a rootless daemon; on another machine an agent checks every context `docker context ls` lists.
+
 ## 4.3.9 (2026-12-19)
 
 - Design System Documentation Standard, section 6, new "Completeness": a component page is checked against the component's source when it is written, when the component changes and when it is reviewed, on every component: every library component it renders is named and linked with its role; every variant, tone, size and state has its previews, and a state the component keeps inside gets the prop that renders it; every prop has a description and a real type (a prop that shadows a native attribute is omitted from the native type so docgen keeps it); every claim is true and every `Verified by` names a test that asserts it; a defect found while documenting is fixed in the component with its test, never written down as behaviour. Section 10 adds the checks: composition links, Props rows, no horizontal scroll, axe per component's stories, and the 2.4.7 focus outline.
