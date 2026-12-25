@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.11 (2026-12-25)
 
 - `shared-release-flow.yml`: a merge commit whose PR number does not exist in the repo (HTTP 404), such as the ones a monorepo keeps from the repos it was built from, is left out of the release with a warning instead of failing it. Any other API error still stops the release.
 
