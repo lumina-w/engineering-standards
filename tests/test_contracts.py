@@ -1863,7 +1863,10 @@ parts = path.split('/')
 if parts[-1] == 'files':
     print('\\n'.join(json.load(open('{repo.parent / 'files.json'}'))[parts[-2]]))
 else:
-    print(json.dumps(json.load(open('{repo.parent / 'prs.json'}'))[parts[-1]]))
+    pr = json.load(open('{repo.parent / 'prs.json'}')).get(parts[-1], 404)
+    if isinstance(pr, int):
+        sys.exit(f'gh: failed (HTTP {{pr}})')
+    print(json.dumps(pr))
 """)
         gh.chmod(0o755)
         out, summary = repo.parent / 'out', repo.parent / 'summary'
@@ -1948,6 +1951,24 @@ else:
         api = next(r for r in releases if r['component'] == 'api')
         self.assertIn('- feat(api): add a (#10)', api['notes'])
         self.assertNotIn('fix(ui)', api['notes'])
+
+    def test_merge_commits_of_imported_repos_are_left_out(self):
+        repo = self.new_repo()
+        self.git(repo, 'switch', '-q', '-c', 'stg')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #96 from lumina-w/old-repo-branch')
+        self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #10 from lumina-w/feature/a')
+        prs = {'10': {'title': 'feat(api): a', 'body': '', 'base': {'ref': 'dev'}, 'merged_at': 'x'}}
+        files = {'10': ['api/a.py']}
+        run, out, releases = self.run_compute(repo, 'stg', prs, files)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertEqual([r['tag'] for r in releases], ['api-v1.0.0-rc.1'])
+        self.assertNotIn('#96', releases[0]['notes'])
+        self.assertEqual(run.stdout.count('::warning::#96 '), 1)
+
+        # Any other API failure still stops the release.
+        run, out, releases = self.run_compute(repo, 'stg', dict(prs, **{'96': 502}), files)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn('::error::Could not read PR #96', run.stdout)
 
     def test_manifest_is_no_component_change(self):
         repo = self.new_repo()
