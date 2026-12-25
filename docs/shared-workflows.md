@@ -355,7 +355,9 @@ the caller passes `components`, a JSON array with one entry per component:
 
 Each component is computed on its own from the PRs that changed a file under
 its `paths`, with tags `<name>-vX.Y.Z-rc.N` and `<name>-vX.Y.Z`; `changelog`
-defaults to `<first path>/CHANGELOG.md`. A component gets a new pre-release
+defaults to `<first path>/CHANGELOG.md`. A merge commit whose PR number does not
+exist in the repo (imported history of the repos it was built from) is left
+out with a warning. A component gets a new pre-release
 on `stg` only when a PR touched it since its last one. `tag` lists every
 created tag separated by spaces, one release PR carries every changelog,
 version file and the manifest, and `image-tags` is the matrix for the image

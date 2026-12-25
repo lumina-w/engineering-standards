@@ -271,9 +271,19 @@ jobs:
 
               def get(self, number):
                   if number not in self.data:
-                      self.data[number] = json.loads(subprocess.run(
+                      run = subprocess.run(
                           ["gh", "api", f"repos/{self.repo}/pulls/{number}"],
-                          check=True, capture_output=True, text=True).stdout)
+                          capture_output=True, text=True)
+                      if run.returncode == 0:
+                          self.data[number] = json.loads(run.stdout)
+                      elif "(HTTP 404)" in run.stderr:
+                          # A monorepo keeps the merge commits of the repos it
+                          # was built from, and their PR numbers are not its own.
+                          print(f"::warning::#{number} is not a pull request of {self.repo}; its merge commit is left out of the release.")
+                          self.data[number] = {}
+                      else:
+                          print(f"::error::Could not read PR #{number} of {self.repo}: {run.stderr.strip()}")
+                          raise SystemExit(1)
                   return self.data[number]
 
               def changed(self, number):

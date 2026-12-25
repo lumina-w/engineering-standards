@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `shared-release-flow.yml`: a merge commit whose PR number does not exist in the repo (HTTP 404), such as the ones a monorepo keeps from the repos it was built from, is left out of the release with a warning instead of failing it. Any other API error still stops the release.
+
 ## 4.3.10 (2026-12-22)
 
 - Global agent instructions (`docs/claude-instructions.md`), "Local servers and containers are stopped when the work ends": the WSL2 workstation runs Ubuntu's own Docker Engine (context `default`), not Docker Desktop or a rootless daemon; on another machine an agent checks every context `docker context ls` lists.
