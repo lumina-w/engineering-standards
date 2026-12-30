@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.4.0 (2026-12-30)
 
 - `shared-security-audit-python.yml`: new input `pip-audit-ignore-vulns`, a space-separated list of advisory ids that `pip-audit` ignores, each one validated and reported as a warning. It is for an exception the owner accepted while no fixed version exists. Callers that do not set it are unchanged.
 
