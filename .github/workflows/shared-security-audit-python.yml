@@ -43,6 +43,10 @@ on:
       pip-audit-blocking:
         type: boolean
         default: true
+      pip-audit-ignore-vulns:
+        description: Space-separated advisory ids pip-audit ignores (CVE-2026-1234 GHSA-xxxx-xxxx-xxxx). Only for an accepted exception with no fixed version; the caller comments the reason and when to remove it
+        type: string
+        default: ''
       bandit-version:
         type: string
         default: 1.9.4
@@ -77,6 +81,7 @@ jobs:
     env:
       PIP_AUDIT_VERSION: ${{ inputs.pip-audit-version }}
       REQUIREMENTS_FILE: ${{ inputs.requirements-file }}
+      IGNORE_VULNS: ${{ inputs.pip-audit-ignore-vulns }}
       UV_LOCK: ${{ inputs.uv-lock }}
       UV_VERSION: ${{ inputs.uv-version }}
     steps:
@@ -110,10 +115,18 @@ jobs:
       - name: Audit dependencies
         continue-on-error: ${{ !inputs.pip-audit-blocking }}
         run: |
+          set -euo pipefail
+          ignore=()
+          read -ra ids <<< "$IGNORE_VULNS"
+          for id in "${ids[@]}"; do
+            [[ "$id" =~ ^(CVE|GHSA|PYSEC)-[A-Za-z0-9-]+$ ]] || { echo "::error::Not an advisory id: $id"; exit 1; }
+            echo "::warning::pip-audit ignores $id (accepted exception of the caller)"
+            ignore+=(--ignore-vuln "$id")
+          done
           if [ "$UV_LOCK" = "true" ]; then
-            pip-audit --requirement "$REQUIREMENTS_FILE" --no-deps --disable-pip --strict --progress-spinner off
+            pip-audit --requirement "$REQUIREMENTS_FILE" --no-deps --disable-pip --strict --progress-spinner off "${ignore[@]}"
           else
-            pip-audit --requirement "$REQUIREMENTS_FILE" --strict --progress-spinner off
+            pip-audit --requirement "$REQUIREMENTS_FILE" --strict --progress-spinner off "${ignore[@]}"
           fi
 
   bandit:
