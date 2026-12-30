@@ -894,6 +894,14 @@ class StandardsTests(unittest.TestCase):
         self.assertIn('--no-deps --disable-pip --strict', workflow)
         self.assertIn('pip-audit --requirement "$REQUIREMENTS_FILE" --strict --progress-spinner off', workflow)
 
+    def test_python_audit_ignores_only_named_advisories(self):
+        workflow = (ROOT / '.github/workflows/shared-security-audit-python.yml').read_text()
+        self.assertIn('pip-audit-ignore-vulns:', workflow)
+        # The ids reach the shell through env and are validated one by one.
+        self.assertIn('IGNORE_VULNS: ${{ inputs.pip-audit-ignore-vulns }}', workflow)
+        self.assertIn('^(CVE|GHSA|PYSEC)-[A-Za-z0-9-]+$', workflow)
+        self.assertEqual(workflow.count('--progress-spinner off "${ignore[@]}"'), 2)
+
     def test_dast_refuses_active_scan_without_non_production(self):
         workflow = (ROOT / '.github/workflows/shared-dast-zap.yml').read_text()
         self.assertIn('non-production:', workflow)
