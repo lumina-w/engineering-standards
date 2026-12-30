@@ -1009,6 +1009,7 @@ blocking by default) and `bandit` (SAST, informational by default).
 | `uv-version` | string | `0.13.13` | uv version used for the export |
 | `pip-audit-version` | string | `2.9.0` | pip-audit version |
 | `pip-audit-blocking` | boolean | `true` | `false` makes pip-audit informational |
+| `pip-audit-ignore-vulns` | string | `''` | Space-separated advisory ids pip-audit ignores, each one reported as a warning. Only for an exception the owner accepted while no fixed version exists |
 | `bandit-version` | string | `1.9.4` | bandit version |
 | `bandit-path` | string | `'.'` | Path bandit scans, relative to the repo root |
 | `bandit-exclude` | string | `*/tests/*,*/migrations/*,*/.venv/*,*/venv/*` | Paths excluded from bandit |
